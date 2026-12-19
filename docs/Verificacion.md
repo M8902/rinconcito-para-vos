@@ -21,6 +21,7 @@ El controlador se probó con un documento y promesas simuladas: la solicitud ocu
 ### Prueba de esta ampliación en el sitio publicado
 
 - En el navegador, el juego entró en pantalla completa nativa: `#game-view` coincidió con `:fullscreen`, ocultó la navegación y ocupó toda el área. Escape quitó la pantalla completa y dejó la partida en pausa con el puntaje conservado. También se agregó F como acceso directo desde el juego, para usarlo cuando la arena captura el mouse.
+- Al probar F en la arena se detectó que el atajo anterior del motor también disparaba. El control de pantalla completa ahora intercepta F antes de llegar al motor, de modo que no ejecuta la acción del juego ni consume munición.
 - Ella rompió el primer muro con E y sumó los puntos de la rotura. Con Dante, el segundo salto activó el impulso, dejó el contador en cero de dos saltos y mostró el mensaje correspondiente.
 - El primer gatito volvió automáticamente al mapa al llegar a ocho mimos, manteniendo los ocho puntos. Se recogió un ovillo en el barrio y se usó en otro encuentro: el contador pasó a dieciséis, permitió superar ocho y volvió automáticamente al terminar. La mochila pasó de uno a cero y se conservaron treinta puntos totales, incluidos los bonus.
 - A 320 × 720 se revisaron los controles del plataformero y la nueva franja de mimos. El botón del ovillo mide 44 px de alto y el contador cabe sin desbordar. Esta revisión de tamaños se hizo en navegador, no en un teléfono físico.

@@ -689,8 +689,10 @@ window.addEventListener('pagehide', () => { saveProgress(); music.pause(); });
 window.addEventListener('pageshow', syncMusic);
 document.addEventListener('keydown', (event) => {
   if (event.key?.toLowerCase() === 'f' && currentMode && !photoDialog.open && !profileDialog.open && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) {
-    event.preventDefault(); void gameFullscreen.toggle(); return;
+    event.preventDefault(); event.stopImmediatePropagation(); void gameFullscreen.toggle();
   }
+}, true);
+document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || photoDialog.open || profileDialog.open || event.repeat) return;
   if (expanded) { event.preventDefault(); void gameFullscreen.exit(); if (status === 'playing') pauseGame(); }
   else if (status === 'playing') { event.preventDefault(); pauseGame(); }
