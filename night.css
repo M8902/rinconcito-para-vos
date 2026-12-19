@@ -79,7 +79,7 @@ body.game-fullscreen #game-view{background:#141a2b}
 #juegos .game-card-cats{--arcade-halo:#3e4c62}
 #juegos .game-card-platform{--arcade-halo:#30564c}
 #juegos .game-card-spa{--arcade-halo:#5b3b4e}
-#juegos .game-card-art>:not(.game-card-logo):not(.card-number){display:none!important}
+#juegos .game-card-art>:not(.game-card-logo):not(.approved-game-logo):not(.card-number){display:none!important}
 #juegos .game-card-art .card-number{z-index:3;top:12px;left:12px;color:#f1d0a3;font-size:10px;letter-spacing:1px;opacity:.8}
 #juegos .game-card-logo{display:block;position:relative;z-index:2;width:98%;max-width:280px;height:auto;max-height:230px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 9px 12px #0508119c);transition:transform .25s ease}
 #juegos .game-card:hover .game-card-logo{transform:translateY(-5px) scale(1.055)}
@@ -124,3 +124,6 @@ body:has(#home-view:not([hidden])) #profile-button{display:none!important}
 /* Logos raster originales; carga directa, sin esperar JavaScript. */
 #juegos .game-card-art>.game-card-logo{display:none!important}
 #juegos .game-card-art>.approved-game-logo{display:block!important;background-image:url('./assets/approved-logos-8bit.avif')!important}
+
+/* Reparacion de especificidad: el atlas aprobado debe ser visible. */
+#juegos .game-card-art > span.approved-game-logo{display:block!important;visibility:visible!important;opacity:1!important;background-image:url("./assets/approved-logos-8bit.avif")!important}
