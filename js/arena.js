@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { getLevelConfig } from './progress.js?v=20261219-e';
 import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-e';
-import { SoftwareRenderer } from './software-renderer.js?v=20261219-e';
+import { SoftwareRenderer } from './software-renderer.js?v=20261219-f';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
@@ -131,6 +131,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let supplyCooldown = 0;
   let nextDrinkSpawn = 0;
   let inputFrame = 0;
+  let renderDirty = true;
   let level = 1;
   let pointsInLevel = 0;
   let total = 0;
@@ -434,6 +435,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function makeGarden() {
+    renderDirty = true;
     clearLevel();
     mapSize = getLevelConfig(level).mapSize;
     worldSide = CELL * mapSize;
@@ -1145,7 +1147,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     if (disposed || touch) return;
     const first = !dragLookMode;
     dragLookMode = true;
-    if (first) toast('Arrastrá para mirar · clic o F para actuar.', true);
+    if (first) toast('Arrastrá para mirar · clic para actuar · F para pantalla completa.', true);
   }
 
   function startPlaying() {
@@ -1216,6 +1218,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touch ? 1.25 : 1.5) * (touch ? 0.82 : 0.92));
     renderer.setSize(width, height, false);
+    renderDirty = true;
   }
 
   function frame(now) {
@@ -1258,9 +1261,13 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       if (time >= bannerUntil) banner.classList.remove('is-visible');
       if (time > toolActionUntil) flash.classList.remove('is-lit');
     }
-    drawTool();
-    updateAbility();
-    renderer.render(scene, camera);
+    if ((started && !paused) || renderDirty) {
+      drawTool();
+      updateAbility();
+      // Canvas may throttle a very recent frame; retain an invalidated scene
+      // until it was actually painted. WebGL's void return counts as painted.
+      renderDirty = renderer.render(scene, camera) === false;
+    }
     raf = requestAnimationFrame(frame);
   }
 

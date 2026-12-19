@@ -65,12 +65,42 @@ function polygonPath(context, points) {
   context.closePath();
 }
 
+function clipRectangle(points, box) {
+  let result = points;
+  for (const [axis, value, sign] of [['x', box.left, 1], ['x', box.right, -1], ['y', box.top, 1], ['y', box.bottom, -1]]) {
+    if (!result.length) break;
+    const output = []; let previous = result[result.length - 1], previousInside = (previous[axis] - value) * sign >= 0;
+    for (const point of result) {
+      const inside = (point[axis] - value) * sign >= 0;
+      if (inside !== previousInside) {
+        const t = (value - previous[axis]) / (point[axis] - previous[axis]);
+        output.push({ x: previous.x + (point.x - previous.x) * t, y: previous.y + (point.y - previous.y) * t });
+      }
+      if (inside) output.push(point);
+      previous = point; previousInside = inside;
+    }
+    result = output;
+  }
+  return result;
+}
+
+// All subpaths use the same winding: nonzero fill then represents their union,
+// including overlapping triangles, instead of XOR holes at intersections.
+function unionPolygonPath(context, points) {
+  let area = 0;
+  for (let i = 0; i < points.length; i++) { const a = points[i], b = points[(i + 1) % points.length]; area += a.x * b.y - b.x * a.y; }
+  polygonPath(context, area < 0 ? points.slice().reverse() : points);
+}
+
 export class SoftwareRenderer {
   constructor() {
     this.domElement = document.createElement('canvas');
     this.context = this.domElement.getContext('2d', { alpha: false, desynchronized: true });
     if (!this.context) throw new Error('No se pudo crear el lienzo del juego.');
     this.context.imageSmoothingEnabled = false;
+    this.spriteSurface = document.createElement('canvas');
+    this.spriteContext = this.spriteSurface.getContext('2d', { alpha: true, desynchronized: true });
+    if (!this.spriteContext) throw new Error('No se pudo crear el lienzo de sprites.');
     this.width = 1;
     this.height = 1;
     this.pixelRatio = 1;
@@ -108,6 +138,9 @@ export class SoftwareRenderer {
     if (this.domElement.width !== this.width) this.domElement.width = this.width;
     if (this.domElement.height !== this.height) this.domElement.height = this.height;
     this.context.imageSmoothingEnabled = false;
+    if (this.spriteSurface.width !== this.width) this.spriteSurface.width = this.width;
+    if (this.spriteSurface.height !== this.height) this.spriteSurface.height = this.height;
+    this.spriteContext.imageSmoothingEnabled = false;
     if (updateStyle) {
       this.domElement.style.width = `${width}px`;
       this.domElement.style.height = `${height}px`;
@@ -268,7 +301,7 @@ export class SoftwareRenderer {
     object.getWorldPosition(this.worldPosition);
     const point = transformPoint(this.worldPosition.x, this.worldPosition.y, this.worldPosition.z, this.view);
     const depth = -point.z;
-    if (depth <= this.near || depth >= this.far) return;
+    if (depth <= Math.max(this.near, object.userData.environmentProp ? .45 : .16) || depth >= this.far) return;
     object.getWorldScale(this.worldScale);
     const width = Math.abs(this.worldScale.x) * this.fx / depth;
     const height = Math.abs(this.worldScale.y) * this.fy / depth;
@@ -325,38 +358,58 @@ export class SoftwareRenderer {
   }
 
   drawSprite(command) {
-    const context = this.context;
-    context.save();
-    // World geometry has already been painted. Subtract every opaque surface
-    // closer than this billboard, clipping surfaces that cross its depth.
-    // This keeps a Dante behind a wall even when a long face straddles him.
+    const box = {
+      left: Math.max(0, Math.floor(command.bounds.left)), top: Math.max(0, Math.floor(command.bounds.top)),
+      right: Math.min(this.width, Math.ceil(command.bounds.right)), bottom: Math.min(this.height, Math.ceil(command.bounds.bottom)),
+    };
+    const width = box.right - box.left, height = box.bottom - box.top;
+    if (!(width > 0 && height > 0)) return;
+    const context = this.spriteContext;
+    context.setTransform(1, 0, 0, 1, 0, 0); context.globalAlpha = command.material.opacity ?? 1;
+    context.globalCompositeOperation = 'source-over'; context.clearRect(box.left, box.top, width, height);
+    const image = this.imageFor(command.material);
+    const paint = source => {
+      if (Math.abs(command.rotation) < .0001) {
+        // A billboard near the camera can project to tens of thousands of
+        // pixels. Crop its source first, so the raster destination is bounded.
+        const x = command.anchor.x + command.x, y = command.anchor.y + command.y;
+        const left = Math.max(box.left, x), top = Math.max(box.top, y), right = Math.min(box.right, x + command.width), bottom = Math.min(box.bottom, y + command.height);
+        if (right <= left || bottom <= top) return;
+        const sw = source.width || source.videoWidth, sh = source.height || source.videoHeight;
+        context.drawImage(source, (left - x) / command.width * sw, (top - y) / command.height * sh, (right - left) / command.width * sw, (bottom - top) / command.height * sh, left, top, right - left, bottom - top);
+      } else {
+        context.save(); context.beginPath(); context.rect(box.left, box.top, width, height); context.clip();
+        context.translate(command.anchor.x, command.anchor.y); context.rotate(command.rotation);
+        context.drawImage(source, command.x, command.y, command.width, command.height); context.restore();
+      }
+    };
+    if (image) paint(image);
+    else {
+      context.fillStyle = command.material.color?.getStyle(THREE.SRGBColorSpace) || '#c985a1';
+      context.fillRect(box.left, box.top, width, height);
+    }
+    const fog = command.material.fog !== false ? this.fogAmount(command.depth) : 0;
+    if (fog > .005 && image) { context.globalCompositeOperation = 'source-atop'; context.globalAlpha = fog; paint(this.imageFor(command.material, true)); }
+
+    // Subtract the union of closer faces on a reusable, viewport-sized surface.
+    // Unlike a clip stack per face, this has bounded raster memory and does not
+    // grow an increasingly complex nested mask for every decorative sprite.
+    context.globalAlpha = 1; context.globalCompositeOperation = 'destination-out'; context.fillStyle = '#000'; context.beginPath();
+    let masks = 0;
     for (const obstacle of this.occluders) {
-      if (obstacle.minDepth >= command.depth - 0.025 || !overlaps(command.bounds, obstacle.bounds)) continue;
+      if (obstacle.minDepth >= command.depth - 0.025 || !overlaps(box, obstacle.bounds)) continue;
       const nearer = obstacle.maxDepth < command.depth - 0.025
         ? obstacle.points
         : clipDepth(obstacle.viewPoints, command.depth - 0.025, true).map(point => this.project(point));
       if (nearer.length < 3) continue;
-      context.beginPath();
-      context.rect(0, 0, this.width, this.height);
-      polygonPath(context, nearer);
-      context.clip('evenodd');
+      const bounded = clipRectangle(nearer, box);
+      if (bounded.length < 3) continue;
+      unionPolygonPath(context, bounded); masks++;
     }
-    context.translate(command.anchor.x, command.anchor.y);
-    context.rotate(command.rotation);
-    context.globalAlpha = command.material.opacity ?? 1;
-    const image = this.imageFor(command.material);
-    if (image) context.drawImage(image, command.x, command.y, command.width, command.height);
-    else {
-      context.fillStyle = command.material.color?.getStyle(THREE.SRGBColorSpace) || '#c985a1';
-      context.fillRect(command.x, command.y, command.width, command.height);
-    }
-    const fog = command.material.fog !== false ? this.fogAmount(command.depth) : 0;
-    if (fog > 0.005 && image) {
-      const fogImage = this.imageFor(command.material, true);
-      context.globalAlpha = fog * (command.material.opacity ?? 1);
-      context.drawImage(fogImage, command.x, command.y, command.width, command.height);
-    }
-    context.restore();
+    if (masks) context.fill('nonzero');
+    context.globalCompositeOperation = 'source-over';
+    this.context.globalAlpha = 1;
+    this.context.drawImage(this.spriteSurface, box.left, box.top, width, height, box.left, box.top, width, height);
   }
 
   drawBackground(background, camera) {
@@ -380,11 +433,11 @@ export class SoftwareRenderer {
   }
 
   render(scene, camera) {
-    if (this.disposed) return;
+    if (this.disposed) return false;
     const now = performance.now();
     // Rendering can run at 30 Hz; the arena's input and physics still use their
     // original animation loop and elapsed time.
-    if (now - this.lastDraw < 30) return;
+    if (now - this.lastDraw < 30) return false;
     this.lastDraw = now;
     scene.updateMatrixWorld(true);
     camera.updateMatrixWorld(true);
@@ -434,12 +487,14 @@ export class SoftwareRenderer {
     this.spriteCommands.sort((a, b) => b.depth - a.depth);
     for (const command of this.spriteCommands) this.drawSprite(command);
     context.globalAlpha = 1;
+    return true;
   }
 
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
     this.context.clearRect(0, 0, this.width, this.height);
+    this.spriteContext.clearRect(0, 0, this.width, this.height);
     this.geometryCache = new WeakMap();
     this.imageCache = new WeakMap();
     this.meshCommands.length = 0;
