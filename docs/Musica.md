@@ -1,4 +1,4 @@
-# Música del rinconcito
+# Música de Con amor para vos
 
 La música está compuesta para este sitio y se sintetiza directamente mediante Web Audio. No utiliza canciones conocidas, archivos de terceros, muestras descargadas ni voces. Comparte una pequeña familia de motivos para que los cuatro juegos se sientan parte del mismo regalo.
 
@@ -9,10 +9,10 @@ Cada arreglo tiene **16 compases de 4 tiempos**, con una melodía escrita y vari
 | Escena | Nombre | Pulso | Carácter |
 | --- | --- | --- | --- |
 | Portada | Un lugarcito | 84 BPM | Melodía suave, acordes espaciados y bajo redondo. |
-| Operación Cachete | Pasitos y pavadas | 112 BPM | Pulso juguetón y notas cortitas de onda cuadrada filtrada. |
-| Dante a la fuga | ¿Dónde se metió? | 120 BPM | Más movimiento, respuestas entre frases y percusión ligera. |
-| Dante de goma | Dante de resorte | 102 BPM | Notas saltarinas y un registro un poco más bajo. |
-| Mimos a los michis | Siesta entre mimos | 72 BPM | Más silencio entre notas, timbre suave y acordes largos. |
+| Mano larga simulator | Pasitos y pavadas | 112 BPM | Pulso juguetón y notas cortitas de onda cuadrada filtrada. |
+| Caga a tiros al novio | ¿Dónde se metió? | 120 BPM | Más movimiento, respuestas entre frases y percusión ligera. |
+| Desquitate con el novio | Dante de resorte | 102 BPM | Notas saltarinas y un registro un poco más bajo. |
+| Acaricia al gatito | Siesta entre mimos | 72 BPM | Más silencio entre notas, timbre suave y acordes largos. |
 
 Los arreglos usan melodía, bajo y acordes sencillos. La onda cuadrada de los juegos tiene menos volumen que las ondas suaves para evitar un sonido áspero. Un filtro pasa bajos atenúa los agudos; en el jardín de gatos se cierra un poco más. No hay golpes fuertes, gritos ni voces.
 

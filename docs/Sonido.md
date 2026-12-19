@@ -21,10 +21,16 @@ Los efectos son breves y de volumen contenido, con tonos suaves de arcade. Los d
 | `notice`, `sip` | Pistas suaves de un Dante escondido o tomando bebida |
 | `empty` | Clic al intentar disparar sin munición |
 | `level` | Fanfarria corta al pasar de nivel |
-| `tap`, `glove`, `hammer` | Tres materiales distintos para las herramientas de Dante de goma |
+| `tap`, `glove`, `hammer` | Tres materiales distintos para las herramientas de «Desquitate con el novio» |
 | `cuddle` | Acorde suave al darle mimos al muñeco |
 | `pet` | Brillo y roce leve al acariciar un gato |
 | `purr` | Ronroneo sintetizado de 1,1 segundos |
+| `brush`, `toy`, `snack` | Roce de cepillo, cascabel y dos crujiditos suaves para las nuevas acciones con gatitos |
+| `meow` | Miau breve sintetizado con tonos, sin grabaciones |
+| `spring`, `ball` | Rebote de resorte y pelota de goma, con alturas y materiales distintos |
+| `magnet` | Zumbido corto que asciende al atraer al muñeco |
+| `confetti` | Pop de juguete con pequeñas campanitas |
+| `combo` | Arpegio breve para una buena racha |
 
 Las alertas de los Dantes se desplazan entre el canal izquierdo y el derecho según su posición respecto a la cámara. La distancia reduce su volumen. Esto ayuda a encontrarlos sin agregar indicadores debajo de la pantalla. Las tres bebidas tienen exactamente la misma señal positiva.
 

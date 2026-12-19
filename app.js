@@ -1,4 +1,4 @@
-import { GAME_NAMES, getRecord, recordResult, getShareURL } from './js/progress.js';
+import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261218-c';
 import { createMusic } from './js/music.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -26,13 +26,13 @@ const profileDialog = $('#profile-dialog');
 const gameCopy = {
   grab: {
     title: GAME_NAMES.grab,
-    tagline: 'Un Dante. Una mano. Una misión muy importante.',
+    tagline: 'Buscá a Dante y agarralo del jean.',
     description: 'Encontrá a los Dantes de espaldas y agarrales el jean. Acercate, apuntá con la mano y hacé clic. Ellos van a intentar escaparse.',
     face: 'face-smile',
     progress: 'AGARRADOS',
     desktop: '<kbd>WASD</kbd> moverte · mouse mirar · clic agarrar · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para mirar y usá los botones para agarrar y saltar.',
-    progression: 'Nivel 1: 10. Nivel 2: 20. Nivel 3: 30… Mapas de 4×4 al empezar, 5×5 desde el nivel 4 y 6×6 desde el 6.',
+    progression: 'Nivel 1: 10. Nivel 2: 20. Nivel 3: 30… Mapas de 6×6 al empezar, 7×7 desde el nivel 4 y 8×8 desde el 6. Nuevos caminos y alturas en cada ronda.',
     helper: 'En compu, hacé clic en el escenario para mirar con el mouse. Esc para pausar.'
   },
   shoot: {
@@ -43,30 +43,30 @@ const gameCopy = {
     progress: 'ENCONTRADOS',
     desktop: '<kbd>WASD</kbd> moverte · mouse apuntar · clic disparar · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para apuntar y usá los botones de disparo y salto.',
-    progression: 'Sumás 10 objetivos por nivel. Los mapas pasan de 4×4 a 5×5 y después a 6×6. La próxima ronda empieza sola.',
+    progression: 'Sumás 10 objetivos por nivel. Empezás en un mapa de 6×6, que crece a 7×7 y después a 8×8. Caminos y plataformas nuevos en cada ronda.',
     helper: 'Buscá munición en el mapa. En compu, clic en el escenario para mirar y Esc para pausar.'
   },
   buddy: {
     title: GAME_NAMES.buddy,
-    tagline: 'Tu muñeco de confianza. Yo me la banco.',
-    description: 'Tocá, arrastrá y soltá a tu Dante de goma. Hacé pavadas con él, probá las herramientas y sumá puntos.',
+    tagline: 'Herramientas, lanzamientos y combos.',
+    description: 'Agarrá a Dante de una mano, un pie o la cabeza y lanzalo por el cuarto. Probá las herramientas, encadená rebotes y sumá puntos para desbloquear nuevos inventos.',
     face: 'face-silly',
     progress: 'PUNTOS',
-    desktop: 'Arrastrá el muñeco con el mouse y soltalo. Elegí una herramienta y hacé clic para usarla.',
-    mobile: 'Tocá o arrastrá el muñeco con el dedo. Las herramientas están dentro del juego.',
-    progression: 'Cada nuevo nivel te pide 10 puntos más. Tu mejor puntaje queda guardado para seguir superándolo.',
-    helper: 'Arrastrá, soltá y probá las herramientas. Podés pausar y compartir tu récord cuando quieras.'
+    desktop: 'Elegí una herramienta al costado. Con la mano, arrastrá una parte del muñeco y soltala para lanzarlo.',
+    mobile: 'Elegí una herramienta y tocá el escenario. Con la mano, mantené el dedo sobre Dante, arrastrá y soltá.',
+    progression: '10 puntos, después 20, 30… Nuevas herramientas, escenarios y combos. El muñeco siempre se recupera para seguir haciendo pavadas.',
+    helper: 'Probá distintas herramientas y encadená los rebotes. La mano te permite agarrar y lanzar a Dante.'
   },
   cats: {
     title: GAME_NAMES.cats,
-    tagline: 'Un jardincito lleno de cariño y ronroneos.',
-    description: 'Pasá tu mano sobre los gatitos para acariciarlos. Cada mimo suma un corazoncito. Ellos ponen los ronroneos; vos, todo el cariño.',
+    tagline: 'Los gatitos que nos cruzamos cuando caminamos.',
+    description: 'Recorré el barrio y tocá un gatito para acercarte. En cada encuentro podés acariciarlo, cepillarlo, jugar y darle un snack. Sumá puntos y volvé al paseo para conocer a los demás.',
     face: 'cat-face',
     progress: 'MIMOS',
-    desktop: 'Hacé clic y deslizá la mano sobre un gatito. Con teclado: flechas para elegir y <kbd>Enter</kbd> para acariciar.',
-    mobile: 'Apoyá el dedo y deslizalo sobre los gatitos para darles mimos.',
-    progression: 'Primero 10 mimos, después 20, 30… Los gatitos siempre tienen ganas de un ratito más.',
-    helper: 'Deslizá la mano con suavidad. También podés elegir un gatito con las flechas y acariciarlo con Enter.'
+    desktop: '<kbd>WASD</kbd> o flechas para caminar. Clic en un gatito para acercarte; <kbd>Enter</kbd> para saludar al más cercano.',
+    mobile: 'Tocá el mapa para caminar y un gatito para acercarte. En el encuentro, elegí mano, cepillo, juguete o snack.',
+    progression: 'Primero 10 mimos, después 20, 30… Atendé sus pedidos, descubrí sus favoritos y completá pequeños encargos para sumar más cariño.',
+    helper: 'Caminá por el barrio y tocá un gato. En cada encuentro podés elegir una herramienta y volver al paseo.'
   }
 };
 
@@ -76,7 +76,7 @@ let status = 'home';
 let session = 0;
 let toastTimer = null;
 let expanded = false;
-let currentState = { level: 1, pointsInLevel: 0, target: 10, total: 0, ammo: 0, mapSize: 4 };
+let currentState = { level: 1, pointsInLevel: 0, target: 10, total: 0, ammo: 0, mapSize: getLevelConfig(1).mapSize };
 let recordAtStart = 0;
 let lastSaved = { total: -1, level: -1 };
 let muted = false;
@@ -86,12 +86,13 @@ try { musicMuted = localStorage.getItem('rinconcito-music-muted-v1') === 'true';
 const music = createMusic({ muted: musicMuted, onStateChange: updateMusicButtons });
 let selectedProfile = null;
 let profileWasPlaying = false;
+let profileStartsGame = false;
 let lastPhotoTrigger = null;
 try {
   const saved = localStorage.getItem('rinconcito-profile-v1');
   if (saved === 'dante' || saved === 'ella') selectedProfile = saved;
 } catch { }
-const profileId = () => selectedProfile || 'dante';
+const profileId = () => currentMode === 'grab' ? 'ella' : selectedProfile || 'dante';
 const profileName = () => profileId() === 'ella' ? 'Ella' : 'Dante';
 
 function integer(value, fallback = 0) {
@@ -105,7 +106,8 @@ function displayNumber(value) {
 
 function updateRecordCards() {
   document.querySelectorAll('[data-record-label]').forEach((element) => {
-    const record = getRecord(element.dataset.recordLabel, profileId());
+    const gameId = element.dataset.recordLabel;
+    const record = getRecord(gameId, gameId === 'grab' ? 'ella' : profileId());
     element.textContent = record.score > 0
       ? `Tu récord: ${displayNumber(record.score)} · nivel ${record.level}`
       : 'Tu primer récord te espera';
@@ -284,12 +286,20 @@ function scrollToSection(id, smooth = true) {
   });
 }
 
+function closeProfilePickerForNavigation() {
+  profileWasPlaying = false;
+  profileStartsGame = false;
+  if (profileDialog.open) profileDialog.close();
+}
+
 function showHome(section = 'inicio', smooth = true) {
+  closeProfilePickerForNavigation();
   if (currentMode) destroyGame();
   status = 'home';
   homeView.hidden = false;
   gameView.hidden = true;
-  document.title = 'Un rinconcito para vos ♡';
+  document.title = 'Con amor para vos ♡';
+  updateProfileUI();
   updateRecordCards();
   setNav(section);
   scrollToSection(section, smooth);
@@ -302,18 +312,19 @@ function showIntro(mode) {
   music.pause();
   setGameOverlayVisible(true);
   gameOverlay.classList.remove('is-paused');
-  overlayEyebrow.textContent = `JUGANDO COMO ${profileName().toUpperCase()}`;
+  overlayEyebrow.textContent = mode === 'grab' ? 'JUGÁS COMO ELLA' : 'ELEGÍ TU PERSONAJE AL EMPEZAR';
   overlayTitle.textContent = copy.title;
   overlayDescription.textContent = copy.description;
   overlayFace.className = `overlay-face mini-face ${copy.face}`;
-  const desktop = profileId() === 'ella' ? copy.desktop.replace('saltar dos veces.', 'saltar.') : copy.desktop;
+  const desktop = !selectedProfile || profileId() === 'ella' ? copy.desktop.replace('saltar dos veces.', 'saltar.') : copy.desktop;
   let ability;
   if (mode === 'cats') ability = 'Tu propia mano para acariciar. Acá sólo se suman mimos.';
   else if (mode === 'buddy') ability = profileId() === 'ella' ? 'Doble fuerza. El muñeco siempre es Dante.' : 'Fuerza normal. El muñeco siempre es Dante.';
   else ability = profileId() === 'ella'
     ? 'Salto simple, doble fuerza y más alcance. Un traguito de Coca o Nix y seguimos.'
     : 'Doble salto y fuerza normal. Un traguito de Coca o Nix y seguimos.';
-  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop}</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${profileName().toUpperCase()}</span><span>${ability}</span></div>`;
+  if (!selectedProfile && mode !== 'grab') ability = mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
+  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop}</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || mode === 'grab' ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
   controlsGuide.hidden = false;
   progression.textContent = copy.progression;
   progression.hidden = false;
@@ -322,7 +333,7 @@ function showIntro(mode) {
   startButton.disabled = false;
   setStartButton('A jugar');
   setPauseButton(false);
-  $('#game-helper').textContent = `${profileName()} · ${copy.helper}`;
+  $('#game-helper').textContent = selectedProfile || mode === 'grab' ? `${profileName()} · ${copy.helper}` : copy.helper;
   updateShareLink();
   focusOverlay();
 }
@@ -332,10 +343,12 @@ function openGame(mode) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return;
   }
+  closeProfilePickerForNavigation();
   destroyGame();
   currentMode = mode;
+  updateProfileUI();
   lastSaved = { total: -1, level: -1 };
-  currentState = { level: 1, pointsInLevel: 0, target: 10, total: 0, ammo: 0, mapSize: 4 };
+  currentState = { level: 1, pointsInLevel: 0, target: 10, total: 0, ammo: 0, mapSize: getLevelConfig(1).mapSize };
   recordAtStart = getRecord(mode, profileId()).score;
   homeView.hidden = true;
   gameView.hidden = false;
@@ -347,12 +360,12 @@ function openGame(mode) {
   $('#hud-progress-label').textContent = gameCopy[mode].progress;
   $('#hud-ammo-wrap').hidden = mode !== 'shoot';
   $('#hud-record').textContent = displayNumber(getRecord(mode, profileId()).score);
-  document.title = `${GAME_NAMES[mode]} · Un rinconcito para vos`;
+  document.title = `${GAME_NAMES[mode]} · Con amor para vos`;
   updateGameState(currentState);
   showIntro(mode);
   setNav(mode);
   window.scrollTo({ top: 0, behavior: 'instant' });
-  prepareGame();
+  return prepareGame();
 }
 
 function showGameError(error) {
@@ -393,7 +406,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'buddy' ? await import('./js/buddy.js') : mode === 'cats' ? await import('./js/cats.js') : await import('./js/arena.js');
+    const module = mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-c') : await import('./js/arena.js?v=20261218-c');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
@@ -409,19 +422,26 @@ async function prepareGame() {
     setPauseButton(false);
     if (typeof currentGame.getState === 'function') updateGameState(currentGame.getState());
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return handle;
   } catch (error) {
     if (token === session && currentMode === mode) showGameError(error);
   }
 }
 
 function startGame() {
-  if (!currentMode || !selectedProfile) return;
+  if (!currentMode) return;
   if (status === 'paused') { resumeGame(); return; }
   if (!currentGame) {
     showIntro(currentMode);
     prepareGame();
     return;
   }
+  if (currentMode === 'grab') playPreparedGame();
+  else openProfilePicker(true);
+}
+
+function playPreparedGame() {
+  if (!currentMode || !currentGame || (!selectedProfile && currentMode !== 'grab')) return;
   status = 'playing';
   unlockMusic();
   setGameOverlayVisible(false);
@@ -501,6 +521,7 @@ function goTo(route) {
 }
 
 function updateProfileUI() {
+  $('#profile-button').hidden = currentMode === 'grab';
   $('#profile-button-name').textContent = selectedProfile ? profileName() : 'Elegir personaje';
   $('#active-profile-avatar').className = `active-profile-avatar avatar-${profileId()}`;
   $('#profile-button').setAttribute('aria-label', selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
@@ -511,11 +532,15 @@ function updateProfileUI() {
   });
 }
 
-function openProfilePicker() {
+function openProfilePicker(startOnSelect = false) {
+  if (profileDialog.open || currentMode === 'grab') return;
+  profileStartsGame = startOnSelect === true;
   profileWasPlaying = status === 'playing';
   if (profileWasPlaying) pauseGame();
-  $('#profile-close').hidden = !selectedProfile;
-  $('#profile-note').textContent = currentGame
+  $('#profile-close').hidden = false;
+  $('#profile-note').textContent = profileStartsGame
+    ? 'Elegí con quién jugar esta partida.'
+    : currentGame
     ? 'Cambiar de personaje empieza otra partida. Tu récord queda guardado.'
     : 'Podés cambiar de personaje arriba, cuando quieras.';
   updateProfileUI();
@@ -524,15 +549,18 @@ function openProfilePicker() {
   (profileDialog.querySelector('.profile-choice.is-selected') || profileDialog.querySelector('.profile-choice')).focus();
 }
 
-function selectProfile(profile) {
+async function selectProfile(profile) {
   if (profile !== 'dante' && profile !== 'ella') return;
   music.unlock();
   const previousMode = currentMode;
   const shouldResume = profileWasPlaying;
+  const shouldStart = profileStartsGame;
   profileWasPlaying = false;
+  profileStartsGame = false;
   if (profile === selectedProfile) {
     profileDialog.close();
-    if (shouldResume) resumeGame();
+    if (shouldStart) playPreparedGame();
+    else if (shouldResume) resumeGame();
     syncMusic();
     return;
   }
@@ -543,7 +571,10 @@ function selectProfile(profile) {
   updateProfileUI();
   updateRecordCards();
   profileDialog.close();
-  if (previousMode) openGame(previousMode);
+  if (previousMode) {
+    const preparedGame = await openGame(previousMode);
+    if (shouldStart && preparedGame && currentGame === preparedGame && selectedProfile === profile && status === 'intro') playPreparedGame();
+  }
   else $('#profile-button').focus({ preventScroll: true });
   syncMusic();
 }
@@ -595,12 +626,12 @@ document.querySelectorAll('[data-music-toggle]').forEach((button) => button.addE
 $('#photo-dialog-close').addEventListener('click', () => photoDialog.close());
 photoDialog.addEventListener('click', (event) => { if (event.target === photoDialog) photoDialog.close(); });
 photoDialog.addEventListener('close', () => { if (lastPhotoTrigger?.isConnected && !homeView.hidden) lastPhotoTrigger.focus({ preventScroll: true }); });
-$('#profile-button').addEventListener('click', openProfilePicker);
+$('#profile-button').addEventListener('click', () => openProfilePicker());
 $('#profile-close').addEventListener('click', () => profileDialog.close());
-profileDialog.addEventListener('cancel', (event) => { if (!selectedProfile) event.preventDefault(); });
 profileDialog.addEventListener('close', () => {
   if (profileWasPlaying && status === 'paused') resumeGame();
   profileWasPlaying = false;
+  profileStartsGame = false;
   syncMusic();
 });
 window.addEventListener('hashchange', () => routeFromHash());
@@ -628,4 +659,3 @@ updateMusicButtons();
 updateProfileUI();
 updateRecordCards();
 routeFromHash(false);
-if (!selectedProfile) openProfilePicker();

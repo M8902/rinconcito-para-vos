@@ -1,10 +1,11 @@
 import * as THREE from '../vendor/three.module.js';
-import { getLevelConfig } from './progress.js';
+import { getLevelConfig } from './progress.js?v=20261218-c';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createEffects } from './sound-effects.js';
+import { createEffects } from './sound-effects.js?v=20261218-c';
+import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
-// Both first-person games use the same small, bounded world. Increasing a
-// level increases its quota, never the number of actors being simulated.
+// The arena grows at levels 4 and 6. Its actors remain capped while the
+// random garden adds reachable terraces and stairways from the first round.
 const CELL = 7;
 const PLAYER_RADIUS = 0.34;
 const EYE_HEIGHT = 1.58;
@@ -66,6 +67,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const materials = new Map();
   const geometries = new Map();
   let atlas = { sheets: {} };
+  let playerHands = null;
   let disposed = false;
   let paused = false;
   let started = false;
@@ -92,7 +94,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let pointsInLevel = 0;
   let total = 0;
   let ammo = shoot ? 24 : 0;
-  let mapSize = 4;
+  let mapSize = getLevelConfig(1).mapSize;
   let worldSide = CELL * mapSize;
   let world = new THREE.Group();
   let obstacles = [];
@@ -201,20 +203,24 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   async function loadAssets() {
+    const assetBase = new URL('../', import.meta.url);
     for (const path of ['./assets/atlas.json', './atlas.json']) {
       try {
-        const response = await fetch(new URL(path, document.baseURI));
+        const response = await fetch(new URL(path, assetBase), { cache: 'no-cache' });
         if (!response.ok) continue;
         atlas = await response.json();
         break;
       } catch { /* Try the other static-site layout. */ }
     }
-    await Promise.all(Object.entries(atlas.sheets || {}).map(([name, sheet]) => new Promise(resolve => {
+    const handsReady = loadPlayerHands(selectedProfile, atlas).then(value => { playerHands = value; });
+    await Promise.all([handsReady, ...Object.entries(atlas.sheets || {}).filter(([name]) => name !== 'controles' && name !== 'controles_dante').map(([name, sheet]) => new Promise(resolve => {
       const img = new Image();
       img.onload = () => { images.set(name, img); resolve(); };
       img.onerror = () => resolve();
-      img.src = new URL(sheet.image, document.baseURI).href;
-    })));
+      img.src = new URL(sheet.image, assetBase).href;
+    }))]);
+    root.dataset.handProfile = playerHands.profile;
+    toolCanvas.dataset.handSource = playerHands.source;
   }
 
   function asset(sheetName, frameName) {
@@ -301,6 +307,25 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     return obstacle;
   }
 
+  function addLookout(x, z, turns, steps = 6) {
+    // Each stair rises only 0.55: the single jump reaches ~1.1 units.
+    // The complete footprint stays inside +/-2.35 of its 7-unit sector,
+    // leaving at least 2.3 units of connected ground lane between sectors.
+    const direction = [[1, 0], [0, 1], [-1, 0], [0, -1]][turns];
+    const place = (dx, dz, width, depth, top, color, type) => {
+      const [cos, sin] = direction;
+      return addObstacle(x + dx * cos - dz * sin, z + dx * sin + dz * cos,
+        turns % 2 ? depth : width, turns % 2 ? width : depth, top, color, type);
+    };
+    const height = steps * 0.55;
+    const roof = place(0.775, 0, 3.1, 4.4, height, '#c3afd1', 'lookout');
+    mesh('box', roof.x, height + 0.025, roof.z, roof.hw * 2, 0.05, roof.hd * 2, '#ecdae8');
+    for (let step = 0; step < steps; step++) {
+      place(-1.55, (step - (steps - 1) / 2) * 0.78, 1.55, 0.78,
+        (step + 1) * 0.55, step % 2 ? '#d9bdcf' : '#e4ccd9', 'step');
+    }
+  }
+
   function clearLevel() {
     for (const npc of npcs) npc.sprite.material.dispose();
     for (const pickup of pickups) pickup.sprite?.material.dispose();
@@ -323,6 +348,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     const half = worldSide / 2;
     scene.fog.near = worldSide * 0.8;
     scene.fog.far = worldSide * 1.8;
+    camera.far = Math.max(95, worldSide * 1.9);
+    camera.updateProjectionMatrix();
     mesh('box', 0, -0.3, 0, worldSide + 5, 0.6, worldSide + 5, '#b8d7b9');
     // Every sector connects to wide, unobstructed lanes around its edges.
     for (let line = 0; line <= mapSize; line++) {
@@ -335,32 +362,47 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     mesh('box', -half - 0.6, 0.4, 0, 1.2, 0.8, worldSide + 1.2, '#92bca2');
     mesh('box', half + 0.6, 0.4, 0, 1.2, 0.8, worldSide + 1.2, '#92bca2');
 
+    const sectorOrder = Array.from({ length: mapSize * mapSize }, (_, index) => index);
+    for (let index = sectorOrder.length - 1; index > 0; index--) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [sectorOrder[index], sectorOrder[other]] = [sectorOrder[other], sectorOrder[index]];
+    }
+    const landmark = (mapSize - 2) * mapSize + Math.floor((mapSize - 1) / 2);
+    const lookoutCount = Math.max(4, Math.round(mapSize * mapSize * 0.16));
+    const lookouts = new Set([landmark, ...sectorOrder.filter(index => index !== landmark).slice(0, lookoutCount - 1)]);
     for (let row = 0; row < mapSize; row++) for (let col = 0; col < mapSize; col++) {
       const x = -half + CELL * (col + 0.5);
       const z = -half + CELL * (row + 0.5);
-      const kind = Math.floor(Math.random() * 5);
+      const sector = row * mapSize + col;
+      const kind = lookouts.has(sector) ? 5 : Math.floor(Math.random() * 5);
       if (kind === 0 || kind === 3) {
-        const h = kind === 0 ? 1.35 : 1.75;
-        addObstacle(x + random(-0.6, 0.6), z, 1.8, 1.7, h, kind === 0 ? '#cf9aa7' : '#d9bb8f');
-        mesh('box', x, h + 0.035, z, 1.83, 0.07, 1.73, '#f2d7bb');
-        if (kind === 3) addObstacle(x - 1.9, z + 0.6, 1.0, 1.2, 0.65, '#c9b3d5', 'platform');
+        const h = kind === 0 ? 1.3 : 1.7;
+        const offset = random(-0.35, 0.35);
+        addObstacle(x + offset, z, 1.8, 1.7, h, kind === 0 ? '#cf9aa7' : '#d9bb8f');
+        mesh('box', x + offset, h + 0.025, z, 1.8, 0.05, 1.7, '#f2d7bb');
+        addObstacle(x - 1.75, z + 0.3, 1.0, 1.2, kind === 0 ? 0.55 : 0.85, '#c9b3d5', 'platform');
       } else if (kind === 1) {
-        addObstacle(x, z, 2.9, 2.5, 0.65, '#c5b2d8', 'platform');
-        mesh('box', x, 0.68, z, 3, 0.07, 2.6, '#e9d7e7');
-        addObstacle(x + 1.7, z - 1.5, 0.42, 0.42, 2.2, '#aa836f', 'tree');
-        mesh('sphere', x + 1.7, 2.55, z - 1.5, 2.5, 2.1, 2.4, '#dcaabd');
+        // Broad 0.9-unit ledges leave room to land before the next jump.
+        for (let tier = 0; tier < 3; tier++) {
+          const side = 4.6 - tier * 1.8;
+          const top = (tier + 1) * 0.75;
+          addObstacle(x, z, side, side, top, ['#b4ccb2', '#c6d6b7', '#dfe3c5'][tier], 'terrace');
+        }
       } else if (kind === 2) {
-        addObstacle(x - 0.8, z, 0.45, 0.45, 2.2, '#a9836f', 'tree');
-        mesh('sphere', x - 0.8, 2.7, z, 2.8, 2.5, 2.7, '#9cc5ae');
+        const treeHeight = random(3.1, 4.1);
+        addObstacle(x - 0.8, z, 0.45, 0.45, treeHeight, '#a9836f', 'tree');
+        mesh('sphere', x - 0.8, treeHeight + 0.35, z, 3.1, 2.7, 3, '#9cc5ae');
         addObstacle(x + 1.2, z + 1.1, 1.6, 0.75, 0.65, '#d9ad98', 'platform');
-      } else {
+      } else if (kind === 4) {
         addObstacle(x, z - 0.7, 2.7, 0.7, 1.25, '#a7c6b0');
         mesh('box', x, 1.3, z - 0.7, 2.8, 0.13, 0.8, '#d1dfbf');
+      } else {
+        addLookout(x, z, Math.floor(Math.random() * 4), sector === landmark ? 6 : 4 + Math.floor(Math.random() * 3));
       }
     }
     // Decorative flowers are instanced: a few draw calls even on a phone.
     for (const color of ['#fff0b8', '#eaa4bd', '#dbc5e5']) {
-      const count = mapSize * mapSize * 3;
+      const count = Math.min(48, mapSize * mapSize * 2);
       const flowers = new THREE.InstancedMesh(geometry('sphere'), material(color), count);
       const transform = new THREE.Object3D();
       for (let i = 0; i < count; i++) {
@@ -404,7 +446,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   function findFreePoint({ near, away = player, minDistance = 0 } = {}) {
     const half = worldSide / 2 - 1.2;
     if (near && !isBlocked(near.x, near.z, 0.6)) return { x: near.x, z: near.z };
-    let best = { x: -half, z: -half };
+    const safeLane = -worldSide / 2 + CELL * Math.floor(mapSize / 2);
+    let best = { x: safeLane, z: safeLane };
     let bestDistance = -1;
     for (let attempt = 0; attempt < 160; attempt++) {
       const p = near && attempt < 50
@@ -926,36 +969,18 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
 
   function drawTool() {
     const active = toolActionUntil > time;
-    const controlSheets = selectedProfile === 'dante' ? ['controles_dante', 'controles'] : ['controles', 'mano'];
-    const data = shoot
-      ? findAsset([...controlSheets, 'pistola', 'armas'], active ? ['pistola_disparo', 'disparo', 'gun_fire', 'pistola_reposo'] : ['pistola_reposo', 'reposo', 'pistola', 'gun_idle'])
-      : findAsset(controlSheets, active ? ['mano_agarrando', 'agarrando', 'mano_cerrada', 'mano_reposo'] : ['mano_reposo', 'reposo', 'mano_abierta']);
-    const key = data?.key || `fallback-${shoot}-${active}`;
-    if (lastToolFrame === key) return;
-    lastToolFrame = key;
-    if (data) {
-      const { x, y, w, h } = data.frame;
-      toolCanvas.width = w;
-      toolCanvas.height = h;
-      toolContext.imageSmoothingEnabled = false;
-      toolContext.drawImage(data.image, x, y, w, h, 0, 0, w, h);
-    } else {
-      // Only a loading/error fallback; the shipped atlas supplies the artwork.
-      toolCanvas.width = 64;
-      toolCanvas.height = 72;
-      toolContext.clearRect(0, 0, 64, 72);
-      if (shoot) {
-        toolContext.fillStyle = '#553c5d'; toolContext.fillRect(25, 9, 17, 35);
-        toolContext.fillStyle = '#ac92b1'; toolContext.fillRect(28, 9, 11, 29);
-        toolContext.fillStyle = '#e3b5a7'; toolContext.fillRect(21, 39, 25, 33);
-        toolContext.fillStyle = '#83546d'; toolContext.fillRect(27, 42, 16, 23);
-      } else {
-        toolContext.fillStyle = '#8d5c5b'; toolContext.fillRect(19, 29, 34, 43);
-        toolContext.fillStyle = '#e6b49d'; toolContext.fillRect(22, 27, 28, 45);
-        for (let i = 0; i < 4; i++) { const y = active ? 24 : 8 + Math.abs(1.4 - i) * 4; toolContext.fillRect(22 + i * 7, y, 6, 26); toolContext.fillStyle = '#793047'; toolContext.fillRect(22 + i * 7, y, 6, 6); toolContext.fillStyle = '#e6b49d'; }
-        toolContext.fillRect(11, active ? 33 : 28, 16, 10);
-      }
-    }
+    if (!playerHands) return;
+    const idle = playerHands.frames[shoot ? 'pistola_reposo' : 'mano_reposo'];
+    const action = playerHands.frames[shoot ? 'pistola_disparo' : 'mano_agarrando'];
+    const data = active ? action : idle;
+    if (lastToolFrame === data.key) return;
+    lastToolFrame = data.key;
+    toolCanvas.dataset.handFrame = data.key;
+    // Keep the same pixel scale and wrist baseline while the pose changes.
+    toolCanvas.width = Math.max(idle.w, action.w);
+    toolCanvas.height = Math.max(idle.h, action.h);
+    toolContext.imageSmoothingEnabled = false;
+    toolContext.drawImage(data.image, toolCanvas.width - data.w, toolCanvas.height - data.h);
   }
 
   function unlockAudio() {
@@ -1263,7 +1288,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     geometries.clear();
   }
 
-  await loadAssets();
+  try { await loadAssets(); }
+  catch (error) { destroy(); throw error; }
   makeGarden();
   resize();
   showGate(false);

@@ -1,8 +1,8 @@
 export const GAME_NAMES = Object.freeze({
-  grab: 'Operación Cachete',
-  shoot: 'Dante a la fuga',
-  buddy: 'Dante de goma',
-  cats: 'Mimos a los michis'
+  grab: 'Mano larga simulator',
+  shoot: 'Caga a tiros al novio',
+  buddy: 'Desquitate con el novio',
+  cats: 'Acaricia al gatito'
 });
 
 const PREFIX = 'rinconcito-record-v1:';
@@ -57,6 +57,6 @@ export function getShareURL(gameId, record, profile = 'dante') {
 }
 export function getLevelConfig(level) {
   const n = Math.max(1, integer(level, 1));
-  return { level: n, target: n * 10, mapSize: n <= 3 ? 4 : n <= 5 ? 5 : 6 };
+  return { level: n, target: n * 10, mapSize: n <= 3 ? 6 : n <= 5 ? 7 : 8 };
 }
 

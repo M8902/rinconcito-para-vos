@@ -2,11 +2,11 @@
 
 Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 
-## Interacción en navegador
+## Interacción en navegador de la versión anterior
 
 - Portada, selección de personaje, navegación y carga de los sprites finales.
-- Dante de goma: arrastre con mouse, acciones de teclado, pausa y paso de 10 puntos al nivel 2 con meta de 20.
-- Mimos a los michis: caricia mediante arrastre, ojos cerrados y corazones; paso de 10 mimos al nivel 2 con meta de 20; mano de Ella distinta de la de Dante.
+- Desquitate con el novio: arrastre con mouse, acciones de teclado, pausa y paso de 10 puntos al nivel 2 con meta de 20.
+- Acaricia al gatito: caricia mediante arrastre, ojos cerrados y corazones; paso de 10 mimos al nivel 2 con meta de 20; mano de Ella distinta de la de Dante.
 - Récords independientes al cambiar de personaje y conservación tras recargar.
 - Enlace de WhatsApp con juego, puntaje, nivel y perfil correctos. La prueba leyó el enlace; no envió mensajes.
 - Música y efectos con controles independientes; el indicador de música pasa de activo a pausado al pausar la partida.
@@ -16,11 +16,23 @@ Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 ## Comprobaciones de código
 
 - Sintaxis de todos los módulos mediante `npm run check`.
-- Progresión: 4 × 4 hasta el nivel 3, 5 × 5 desde el 4, 6 × 6 desde el 6; metas de 10 × nivel.
+- Progresión: 6 × 6 hasta el nivel 3, 7 × 7 desde el 4, 8 × 8 desde el 6; metas de 10 × nivel.
+- Flujo de personaje: 46 escenarios con el código real de la aplicación y fábricas de juego simuladas. La portada no abre el selector; aparece al iniciar los juegos con dos personajes. Mano larga simulator fuerza Ella al jugar, guardar y compartir. Se verificaron cancelación, pausa, navegación y descarte de cargas antiguas.
+- Mapas: 72 distribuciones distintas generadas con las funciones reales; 1.092 posiciones de jugador, objetivos y suministros conectadas y sin colisión. Ella sube los escalones de 0.55 en cuatro orientaciones y las terrazas de 0.75, 1.5 y 2.25 con salto simple.
+- Manos: los ocho recortes corresponden al atlas y a hojas distintas por perfil. Se comprobó el reintento de carga y el error explícito después de dos fallos, sin dibujos genéricos de respaldo.
 - Registros separados por juego y perfil; una partida menor no reemplaza el mejor resultado.
 - Disparos con Three.js real y un blanco quieto: Dante elimina un objetivo de HP 3 con tres impactos; Ella, con dos. La eliminación suma exactamente un punto. Una pared bloquea ambos casos y no duplica puntos al volver a disparar sobre el lugar vacío.
 - Simulación de planificación musical de los cinco arreglos: un contexto y un programador, límite de voces, pausa, silencio, cambios de escena y limpieza.
 - Efectos: duraciones finitas, límites de repetición, pausa, silencio y liberación de nodos.
+
+## Ampliación de los juegos
+
+- Paseo de gatitos: código real ejecutado con una escena de cuidados simulada para controlar callbacks y cargas pendientes. Todos los gatos resultaron alcanzables desde el inicio en diez mapas generados. Se comprobó la acumulación de 61 puntos como nivel 4 y un punto sobrante, la vuelta al mapa y la regeneración después de subir nivel. Las actualizaciones repetidas y los callbacks viejos no duplican puntos. Pausa durante la carga, reinicio y destrucción descartan la escena que llega tarde.
+- Cuidados: cuatro herramientas y cuatro encargos aptos para un único gato. La pelotita y el premio sólo dan puntos cuando el gato los alcanza. Pasaron 75 acciones de pedidos con conservación del total y del sobrante; pausa, cancelación de puntero, teclado enfocado, retorno y limpieza. Los sprites se mantienen en el área jugable a 320 × 390, 850 × 500 y 640 × 300.
+- Muñeco: catorce articulaciones finitas y dentro de límites en cuatro escenarios, con pruebas a 600 × 430, 210 × 390 y 220 × 230. Guante y martillo producen fuerzas distintas; pelota, resorte, imán y confeti tienen comportamientos propios. Se comprobó el arranque detenido, pausa de física y mechas, cancelación sin puntos, foco del teclado, desbloqueos persistentes y sobrantes entre niveles. Límites de ocho juguetes, dos resortes, 150 partículas y nueve efectos visuales.
+- Nueve sonidos nuevos: se verificaron 25 fuentes de audio con inicio y fin finitos, límites de repetición y liberación al silenciar o cerrar.
+
+Las pruebas anteriores usan DOM, canvas y audio simulados donde se indica. No equivalen a una prueba táctil en un teléfono físico.
 
 ## Alcance de la revisión
 

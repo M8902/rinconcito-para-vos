@@ -304,4 +304,5 @@ body.game-expanded .game-topline{flex:none}
 @media(max-width:370px){.topbar{padding-inline:16px;gap:7px}.topbar-note{max-width:75px;font-size:8px}.topbar-actions{gap:6px}.music-switch{padding-inline:7px}.music-status{display:none}.profile-switch{padding-inline:7px}.game-actions{gap:3px}.audio-control-label{font-size:7px}}
 @media(max-height:540px) and (orientation:landscape){body.game-expanded .game-topline{padding:8px 13px;flex-direction:row}body.game-expanded .game-actions{width:auto;flex:none;gap:4px}body.game-expanded .game-actions .icon-button,body.game-expanded .game-actions .audio-game-button{width:37px;min-width:37px;height:37px;flex:none}.audio-control-label{font-size:7px}}
 
+@media(max-width:620px){#game-mount .buddy-game{padding:6px;gap:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

@@ -4,8 +4,8 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, Number(value) || 
 const MASTER_LEVEL = 0.24;
 const MAX_VOICES = 8;
 const ALIASES = Object.freeze({ scream: 'alert', chirp: 'notice', can: 'sip', doublejump: 'jump', empty: 'empty', mimos: 'cuddle' });
-const COOLDOWN = Object.freeze({ purr: 1.8, alert: 0.55, notice: 0.35, sip: 0.35, level: 0.65, pickup: 0.1, ammo: 0.1, pet: 0.12, land: 0.15 });
-export const EFFECT_NAMES = Object.freeze(['grab', 'miss', 'shoot', 'hit', 'defeat', 'jump', 'land', 'pickup', 'ammo', 'alert', 'level', 'tap', 'glove', 'hammer', 'cuddle', 'pet', 'purr', 'notice', 'sip', 'empty']);
+const COOLDOWN = Object.freeze({ purr: 1.8, meow: 1.4, alert: 0.55, notice: 0.35, sip: 0.35, level: 0.65, pickup: 0.1, ammo: 0.1, pet: 0.12, land: 0.15, brush: 0.22, toy: 0.18, snack: 0.3, spring: 0.18, ball: 0.1, magnet: 0.35, confetti: 0.3, combo: 0.65 });
+export const EFFECT_NAMES = Object.freeze(['grab', 'miss', 'shoot', 'hit', 'defeat', 'jump', 'land', 'pickup', 'ammo', 'alert', 'level', 'tap', 'glove', 'hammer', 'cuddle', 'pet', 'purr', 'notice', 'sip', 'empty', 'brush', 'toy', 'snack', 'meow', 'spring', 'ball', 'magnet', 'confetti', 'combo']);
 
 /**
  * Each active game owns one lazily created context. Music uses its own bus.
@@ -252,6 +252,46 @@ export function createEffects({ muted: initialMuted = false } = {}) {
           // A low, modulated breath: no meow recording and no voice imitation.
           breath(1.10, 150, 0.10, 0, true);
           tone(83, 80, 0.72, 'sine', 0.045);
+          break;
+        case 'brush':
+          breath(0.18, 1150, 0.065);
+          tone(620, 800, 0.12, 'sine', 0.035, 0.04);
+          break;
+        case 'toy':
+          tone(1250, 1180, 0.12, 'sine', 0.075);
+          tone(1770, 1690, 0.09, 'sine', 0.038, 0.055);
+          break;
+        case 'snack':
+          breath(0.035, 1600, 0.065);
+          breath(0.045, 1350, 0.05, 0.075);
+          tone(250, 380, 0.07, 'triangle', 0.035, 0.04);
+          break;
+        case 'meow':
+          // Two connected sweeps suggest a friendly meow, with no sampled voice.
+          tone(510, 790, 0.10, 'triangle', 0.055);
+          tone(790, 440, 0.22, 'triangle', 0.05, 0.095);
+          tone(1020, 880, 0.22, 'sine', 0.018, 0.08);
+          break;
+        case 'spring':
+          tone(110, 640, 0.065, 'triangle', 0.12);
+          tone(640, 140, 0.22, 'sine', 0.13, 0.06);
+          tone(290, 440, 0.07, 'sine', 0.04, 0.23);
+          break;
+        case 'ball':
+          tone(390, 110, 0.105, 'sine', 0.16);
+          breath(0.027, 500, 0.035);
+          break;
+        case 'magnet':
+          tone(165, 330, 0.25, 'sine', 0.075);
+          tone(173, 346, 0.25, 'sine', 0.05);
+          break;
+        case 'confetti':
+          breath(0.09, 1900, 0.07);
+          tone(360, 95, 0.065, 'triangle', 0.105);
+          [1046.5, 1318.5, 1568].forEach((n, i) => tone(n, n * 0.98, 0.15, 'sine', 0.045, 0.04 + i * 0.04));
+          break;
+        case 'combo':
+          [659.25, 783.99, 1046.5].forEach((n, i) => tone(n, n, 0.16, 'triangle', 0.07, i * 0.045));
           break;
       }
       return true;
