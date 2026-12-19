@@ -1,5 +1,5 @@
 import { getLevelConfig } from './progress.js?v=20261219-e';
-import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 

@@ -1,7 +1,7 @@
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 import { getRecord } from './progress.js?v=20261218-c';
-import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
 
 const FACE_URL = new URL('../assets/dante-caras-8bit.png', import.meta.url).href;
 const BONK_URL = new URL('../assets/dante-eliminado-8bit.png', import.meta.url).href;

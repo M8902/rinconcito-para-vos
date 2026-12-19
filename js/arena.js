@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { getLevelConfig } from './progress.js?v=20261219-e';
-import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-e';
+import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-g';
 import { SoftwareRenderer } from './software-renderer.js?v=20261219-f';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';

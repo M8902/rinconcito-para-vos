@@ -1,6 +1,6 @@
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 import { createSpaAudio } from './spa-audio.js?v=20261219-a';
-import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
 import { SPA_STAGES, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261219-a';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;

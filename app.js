@@ -430,7 +430,7 @@ function showGameError(error) {
   gameOverlay.classList.remove('is-paused');
   overlayEyebrow.textContent = 'DANTE SE TROPEZÓ';
   overlayTitle.textContent = 'Probamos de nuevo.';
-  overlayDescription.textContent = 'No se pudo abrir esta partida. Tocá el botón para intentarlo otra vez.';
+  overlayDescription.textContent = `No se pudo abrir esta partida. ${error?.message ? 'Detalle: ' + String(error.message).slice(0, 180) + '. ' : ''}Tocá el botón para intentarlo otra vez.`;
   controlsGuide.hidden = true;
   progression.hidden = true;
   shareLink.hidden = true;
@@ -460,7 +460,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-e') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-e') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-e') : await import('./js/arena.js?v=20261219-f');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-g') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-g') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-g') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-g') : await import('./js/arena.js?v=20261219-g');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);

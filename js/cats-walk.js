@@ -1,6 +1,6 @@
 import { getLevelConfig } from './progress.js?v=20261219-e';
 import { createCatsGame as createCareGame } from './cats.js?v=20261219-e';
-import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 
 const BASE = new URL('../', import.meta.url);
