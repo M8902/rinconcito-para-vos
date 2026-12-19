@@ -6,13 +6,21 @@ Fecha de revisión: 19 de diciembre de 2026, Uruguay.
 
 - Nuevo juego con siete pasos: dos granitos de la cara, pintura de la mascarilla en la nariz, ventilación, salto de diez minutos, despegado, tres puntos con herramienta y tres con dedos. Cada rutina completa suma diez puntos y el total se conserva entre rutinas y niveles.
 - Modelo ejecutado durante cien rutinas: mil puntos exactos, metas de 10 × nivel, sobrantes correctos, orden de etapas y acciones fuera de etapa sin efecto. Los eventos se consumen y los blancos mantienen un tamaño acotado.
-- Flujo de aplicación: 62 escenarios con las fábricas de juego simuladas. Este juego usa Ella, no abre el selector, conserva el perfil elegido para los demás juegos y guarda/compartir usa el récord de Ella.
+- Flujo de aplicación: 62 escenarios con las fábricas de juego simuladas. Este juego usa Ella, no abre el selector, conserva el perfil elegido para los demás juegos y guarda y comparte el récord de Ella.
 - Audio: ocho efectos sintetizados, con desbloqueo por gesto, límites de repetición, cancelación al silenciar y limpieza al cerrar. Siete escenas musicales completas de dieciséis compases, con un máximo observado de doce voces simultáneas.
 - Controlador con DOM y Canvas simulados: rutina completa mediante gestos, botones y teclado; pausa durante presión, ventilación y cierre de ronda; botón de salto de diez minutos, arrastre largo con pocos eventos, reinicio y destrucción. Se cubrieron cinco tamaños, de 264 × 390 a 1363 × 850, sin coordenadas no finitas.
 - Se corrigió la pérdida de tiempo en navegadores con cuadros espaciados: el controlador conserva hasta 1500 ms reales por cuadro y consume eventos entre subpasos. Casos de 1000 y 1500 ms verifican que una presión termina un único granito, la ventilación dura 1,8 segundos y la siguiente rutina espera 2,2 segundos. La pausa sigue congelando ambos tiempos.
 - Geometría del retrato: los dos granitos caen en piel de las mejillas. La vista acerca la nariz, mantiene las manos de Ella y reserva botones de 44 × 44 px. Ocho poros propios de la mascarilla desaparecen durante el pelado y quedan visibles sobre la tira retirada.
 
-Las comprobaciones anteriores son de código con DOM, Canvas o audio simulados donde corresponde. La revisión visual e interacción del juego publicado se registra al finalizar esta entrega.
+### Prueba en el sitio publicado
+
+- Se completó la rutina entera en el navegador: dos granitos, pintura de la mascarilla con tres arrastres, ventilación, botón de salto de diez minutos, despegado con un arrastre, tres extracciones con herramienta y tres con dedos. El total final fue de diez puntos.
+- La siguiente rutina comenzó automáticamente en nivel 2, con meta de veinte puntos y diez puntos totales conservados. Escape dejó la partida pausada. El enlace de WhatsApp incluyó el juego, diez puntos, nivel 2 y Ella; se inspeccionó sin enviar mensajes.
+- La corrección del tiempo se comprobó con presiones de teclado de 1,2 segundos: cada una terminó un único granito. Se probaron también la pintura y el pelado mediante arrastres reales, y la herramienta con presión durante un movimiento corto.
+- En una vista de 320 × 720, el juego tuvo 263 px útiles de ancho, botones numerados de 44 × 44 y botón de acción de 48 px de alto, sin recortar la bandeja. En 844 × 390, la vista ampliada dejó 822 × 314 de área de juego y acción de 46 px, también sin recorte.
+- El navegador de esta revisión rechazó la pantalla completa nativa y se comprobó la alternativa ampliada con su aviso. La prueba nativa de la versión anterior se conserva abajo. Las vistas pequeñas no sustituyen una prueba en un teléfono físico.
+
+Las comprobaciones de código usan DOM, Canvas o audio simulados donde se indica. La prueba visual e interacción anterior se hizo en el sitio publicado.
 
 ## Límites de mimos, poderes y plataformero 2D
 
