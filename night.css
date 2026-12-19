@@ -97,3 +97,26 @@ body.game-fullscreen #game-view{background:#141a2b}
 @media(max-width:790px){#juegos .games-grid{grid-template-columns:1fr}#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{grid-template-columns:40% minmax(0,1fr);min-height:190px}#juegos .game-card-art{min-height:190px}#juegos .game-card-logo{max-height:190px}#juegos .game-card-copy{padding:14px 14px}#juegos .game-card h3{font-size:21px}#juegos .card-bottom:after{font-size:9px}}
 @media(max-width:420px){#juegos.games-section{margin-inline:-9px;padding:22px 12px 25px;border-radius:17px}#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{grid-template-columns:42% minmax(0,1fr);min-height:178px}#juegos .game-card-art{min-height:178px}#juegos .game-card-logo{width:108%;max-height:175px}#juegos .game-card-copy{padding:12px 10px}#juegos .game-card h3{font-size:18px}#juegos .game-card-copy>p:not(.card-kicker){font-size:10px;line-height:1.55}#juegos .card-kicker{font-size:7px!important;letter-spacing:0}#juegos .record-label{font-size:8px}#juegos .card-bottom{margin-top:10px;padding-top:9px;gap:4px}#juegos .card-bottom:after{font-size:8px}#juegos .round-arrow{width:25px;height:25px}#juegos .arcade-subtitle{font-size:11px}}
 @media(prefers-reduced-motion:reduce){#juegos .game-card,#juegos .game-card-logo{transition:none}}
+
+/* Logos originales aprobados, sin las ilustraciones viejas superpuestas. */
+body:has(#home-view:not([hidden])) #profile-button{display:none!important}
+#juegos .game-card-art{background:radial-gradient(circle at 50% 45%,#433447 0%,#222b3e 85%)!important;overflow:hidden}
+#juegos .game-card-art::before,#juegos .game-card-art::after{content:none!important;display:none!important}
+#juegos .game-card-art>:not(.game-card-logo):not(.approved-game-logo):not(.card-number){display:none!important}
+#juegos .game-card-art>.card-number{display:none!important}
+#juegos .game-card-art>.game-card-logo{display:block!important;position:relative;z-index:1;width:100%;max-height:100%;object-fit:contain}
+#juegos .game-card-art>.approved-game-logo{display:none!important;position:relative;z-index:2;width:min(100%,240px);max-height:100%;aspect-ratio:1/1;background-image:var(--approved-logos-image);background-repeat:no-repeat;background-size:300% 200%;background-position:var(--logo-x,0%) var(--logo-y,0%);filter:drop-shadow(0 12px 15px #03040d99);transform:translateZ(0);transition:transform .25s ease}
+#juegos.logos-ready .game-card-art>.game-card-logo{display:none!important}
+#juegos.logos-ready .game-card-art>.approved-game-logo{display:block!important}
+#juegos .game-card-grab .approved-game-logo{--logo-x:0%;--logo-y:0%}
+#juegos .game-card-shoot .approved-game-logo{--logo-x:50%;--logo-y:0%}
+#juegos .game-card-buddy .approved-game-logo{--logo-x:100%;--logo-y:0%}
+#juegos .game-card-cats .approved-game-logo{--logo-x:0%;--logo-y:100%}
+#juegos .game-card-platform .approved-game-logo{--logo-x:50%;--logo-y:100%}
+#juegos .game-card-spa .approved-game-logo{--logo-x:100%;--logo-y:100%}
+#juegos .game-card:hover .approved-game-logo{transform:translateY(-3px) scale(1.025)}
+.memory-card{position:relative;cursor:zoom-in}
+.memory-card::after{content:"↗";display:grid;place-items:center;position:absolute;top:12px;right:12px;width:27px;height:27px;background:#1b253ad6;color:#ffe1bc;border:1px solid #e7bd9555;border-radius:8px;font:700 16px system-ui,sans-serif;opacity:.9;pointer-events:none}
+.memory-card:hover::after{background:#7b4b65}
+@media(max-width:420px){#juegos .approved-game-logo{width:105%;max-height:185px}}
+@media(prefers-reduced-motion:reduce){#juegos .approved-game-logo{transition:none}}

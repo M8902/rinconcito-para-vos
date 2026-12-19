@@ -1045,7 +1045,7 @@ function goTo(route) {
 }
 
 function updateProfileUI() {
-  $('#profile-button').hidden = usesElla(currentMode);
+  $('#profile-button').hidden = !currentMode || usesElla(currentMode);
   $('#profile-button-name').textContent = selectedProfile ? profileName() : 'Elegir personaje';
   $('#active-profile-avatar').className = `active-profile-avatar avatar-${activeProfileId()}`;
   $('#profile-button').setAttribute('aria-label', currentMode === 'platform' && currentState.started === true ? `${profileName()} va adelante. Intercambiar personajes sin reiniciar` : selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
