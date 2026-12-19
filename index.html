@@ -8,8 +8,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Con amor para vos ♡</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8f0'/%3E%3Cpath d='M6 8h7v4h6V8h7v10h-5v5h-5v4h-5v-4H6z' fill='%23bb4f65'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=20261219-a">
-  <script type="module" src="./app.js?v=20261219-b"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261219-c">
+  <script type="module" src="./app.js?v=20261219-c"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -40,6 +40,7 @@
 
       <nav class="main-nav" aria-label="Navegación principal">
         <a class="nav-link is-active" href="#inicio" data-route="inicio" aria-current="page"><svg class="icon"><use href="#icon-home"/></svg><span>Inicio</span><span class="nav-dot" aria-hidden="true"></span></a>
+        <a class="nav-link" href="#carta" data-route="carta"><svg class="icon" aria-hidden="true"><use href="#icon-heart"/></svg><span>Una cartita</span></a>
         <span class="nav-label">JUEGOS</span>
         <a class="nav-link" href="#grab" data-route="grab"><span class="mini-face face-smile" aria-hidden="true"></span><span>Mano larga simulator</span></a>
         <a class="nav-link" href="#shoot" data-route="shoot"><span class="mini-face face-surprise" aria-hidden="true"></span><span>Caga a tiros al novio</span></a>
@@ -65,7 +66,7 @@
         <div class="topbar-actions">
           <button type="button" class="music-switch" id="music-button" data-music-toggle aria-label="Escuchar música" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-music"/></svg><span>Música</span><span class="music-status" aria-hidden="true"></span></button>
           <button type="button" class="profile-switch" id="profile-button" aria-label="Cambiar personaje"><span class="active-profile-avatar avatar-dante" id="active-profile-avatar" aria-hidden="true"></span><span id="profile-button-name">Elegir personaje</span><span class="profile-chevron" aria-hidden="true">⌄</span></button>
-          <a class="topbar-letter" href="#carta" hidden>Una cartita <svg class="icon"><use href="#icon-heart"/></svg></a>
+          <a class="topbar-letter" href="#carta">Una cartita <svg class="icon"><use href="#icon-heart"/></svg></a>
         </div>
       </header>
 
@@ -88,7 +89,6 @@
               <figure class="polaroid hero-polaroid">
                 <span class="tape" aria-hidden="true"></span>
                 <img src="./assets/nosotros-pancho-8bit.png" width="1086" height="1448" alt="Nosotros comiendo pancho, convertidos en pixel art" class="pixel-image hero-photo" fetchpriority="high">
-                <figcaption><span>Comiendo pancho</span><span aria-hidden="true">♥</span></figcaption>
               </figure>
               <span class="sticker sticker-love" aria-hidden="true" hidden>mi dúo<br><strong>favorito</strong> ♡</span>
               <span class="hero-spark spark-one" aria-hidden="true">✧</span>
@@ -127,21 +127,20 @@
             <p class="games-footnote"><svg class="icon"><use href="#icon-star"/></svg> Cada personaje tiene su propio récord en este navegador. Cuando quieras, me lo mandás por WhatsApp.</p>
           </section>
 
-          <section class="letter-section section-block" id="carta" aria-labelledby="letter-title" hidden>
+          <section class="letter-section section-block" id="carta" aria-labelledby="letter-title">
             <div class="letter-stamp" aria-hidden="true"><svg class="icon"><use href="#icon-heart"/></svg><span>PARA VOS</span></div>
-            <div class="letter-content"><p class="eyebrow">ANTES DE QUE SIGAS...</p><h2 id="letter-title">Una cosita que quería decirte.</h2><p>Te hice este lugarcito para guardar cosas nuestras, compartir un rato y darte nuevas formas de molestarme.</p><p class="letter-signature">Con cariño, <span>Dante.</span> <span aria-hidden="true">♡</span></p></div>
+            <div class="letter-content"><h2 id="letter-title">Una cartita para vos</h2><p>Hola amor, quise hacerte esto para que tengas algo divertido para poder entrar cuando quieras y que sea todo de nosotros, personalizado. Te amo mucho y espero que te gusten los juegos &gt;3&lt;</p><p class="letter-signature">Con cariño, <span>Dante.</span> <span aria-hidden="true">♡</span></p></div>
             <span class="letter-flower" aria-hidden="true">✳</span>
           </section>
 
           <section class="memories-section section-block" id="recuerdos" aria-labelledby="memories-title">
             <div class="section-heading"><div><p class="eyebrow">02 · FOTOS</p><h2 id="memories-title">Nuestras fotos</h2></div><span class="memory-note handwritten" hidden>mis favoritas ♡</span></div>
             <div class="memories-grid" id="memories-grid">
-              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-pancho.jpg" data-memory-caption="Vos, yo y un pancho."><span class="memory-image-wrap"><img src="./assets/recuerdo-pancho.jpg" alt="Nosotros comiendo pancho" loading="lazy" width="1200" height="1600"></span><span class="memory-caption">Vos, yo y un pancho <span aria-hidden="true">↗</span></span></button>
-              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-arbol.jpg" data-memory-caption="Un ratito juntos."><span class="memory-image-wrap"><img src="./assets/recuerdo-arbol.jpg" alt="Nuestra foto juntos al lado de un árbol" loading="lazy" width="1600" height="1200"></span><span class="memory-caption">Un ratito juntos <span aria-hidden="true">↗</span></span></button>
-              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-risas.jpg" data-memory-caption="Nosotros haciendo pavadas."><span class="memory-image-wrap"><img src="./assets/recuerdo-risas.jpg" alt="Los dos haciendo gestos divertidos para una selfie" loading="lazy" width="1600" height="1200"></span><span class="memory-caption">Haciendo pavadas <span aria-hidden="true">↗</span></span></button>
-              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-bondi.jpg" data-memory-caption="Juntos en el bondi."><span class="memory-image-wrap"><img src="./assets/recuerdo-bondi.jpg" alt="Nuestra selfie juntos en el ómnibus" loading="lazy" width="1600" height="1200"></span><span class="memory-caption">Juntos en el bondi <span aria-hidden="true">↗</span></span></button>
+              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-pancho.jpg"><span class="memory-image-wrap"><img src="./assets/recuerdo-pancho.jpg" alt="Nosotros comiendo pancho" loading="lazy" width="1200" height="1600"></span></button>
+              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-arbol.jpg"><span class="memory-image-wrap"><img src="./assets/recuerdo-arbol.jpg" alt="Nuestra foto juntos al lado de un árbol" loading="lazy" width="1600" height="1200"></span></button>
+              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-risas.jpg"><span class="memory-image-wrap"><img src="./assets/recuerdo-risas.jpg" alt="Los dos haciendo gestos divertidos para una selfie" loading="lazy" width="1600" height="1200"></span></button>
+              <button class="memory-card" type="button" data-memory-src="./assets/recuerdo-bondi.jpg"><span class="memory-image-wrap"><img src="./assets/recuerdo-bondi.jpg" alt="Nuestra selfie juntos en el ómnibus" loading="lazy" width="1600" height="1200"></span></button>
             </div>
-            <p class="memory-hint">Tocá una foto para verla más grande.</p>
           </section>
         </div>
 
@@ -173,7 +172,7 @@
   </div>
 
   <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-title"><button class="profile-close icon-button" id="profile-close" type="button" aria-label="Cerrar selección de personaje" hidden><svg class="icon"><use href="#icon-close"/></svg></button><div class="profile-intro"><span class="profile-heart" aria-hidden="true">♡</span><p class="eyebrow">ELEGÍ TU PERSONAJE</p><h2 id="profile-title">Elegí tu personaje.</h2><p>Elegí con quién jugar esta partida.</p></div><div class="profile-choices"><button class="profile-choice choice-dante" type="button" data-profile="dante"><span class="profile-avatar avatar-dante" aria-hidden="true"></span><span class="profile-name">Dante</span><span class="profile-personality" hidden>EL QUE HACE LAS PAVADAS</span><span class="profile-ability" data-profile-ability="dante-primary">Doble salto ↑↑</span><span class="profile-ability" data-profile-ability="dante-secondary">Fuerza normal</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como Dante <svg class="icon"><use href="#icon-arrow"/></svg></span></button><button class="profile-choice choice-ella" type="button" data-profile="ella"><span class="profile-avatar avatar-ella" aria-hidden="true"></span><span class="profile-name">Ella</span><span class="profile-personality" hidden>LA QUE MANDA ACÁ</span><span class="profile-ability" data-profile-ability="ella-primary">Doble fuerza ✦</span><span class="profile-ability" data-profile-ability="ella-secondary">Más alcance · salto simple</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como ella <svg class="icon"><use href="#icon-arrow"/></svg></span></button></div><p class="profile-note" id="profile-note">Podés cambiar de personaje arriba, cuando quieras.</p></dialog>
-  <dialog class="photo-dialog" id="photo-dialog" aria-labelledby="photo-dialog-caption"><button class="photo-dialog-close icon-button" id="photo-dialog-close" type="button" aria-label="Cerrar foto"><svg class="icon"><use href="#icon-close"/></svg></button><img id="photo-dialog-image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><p id="photo-dialog-caption"></p></dialog>
+  <dialog class="photo-dialog" id="photo-dialog" aria-label="Foto ampliada"><button class="photo-dialog-close icon-button" id="photo-dialog-close" type="button" aria-label="Cerrar foto"><svg class="icon"><use href="#icon-close"/></svg></button><img id="photo-dialog-image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><p id="photo-dialog-caption" hidden></p></dialog>
   <noscript><p class="noscript-message">Para jugar y abrir los recuerdos, activá JavaScript en tu navegador. Las fotos siguen acá para vos.</p></noscript>
 </body>
 </html>

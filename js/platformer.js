@@ -1,6 +1,6 @@
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { getLevelConfig } from './progress.js?v=20261218-c';
-import { PHYSICS, clamp, overlap, runnerBox, generatePlatformWorld, createRunner, stepRunner } from './platformer-world.js?v=20261218-e';
+import { PHYSICS, clamp, overlap, runnerBox, generatePlatformWorld, createRunner, stepRunner, createCompanion, stepCompanion } from './platformer-world.js?v=20261219-c';
 
 const BASE = new URL('../', import.meta.url);
 const CSS = `
@@ -20,6 +20,7 @@ const CSS = `
 .platform-game .platform-control b{font-size:19px;font-weight:650;line-height:1}.platform-game .platform-control span{font-size:9px;line-height:1.2}
 .platform-game .platform-control.is-held,.platform-game .platform-control:active{transform:translateY(2px);box-shadow:0 2px 0 #9d73903b;background:#efdaee}
 .platform-game .platform-control:focus-visible{outline:3px solid #aa80b4;outline-offset:2px}
+.platform-game .platform-switch{position:absolute;right:0;bottom:64px;width:62px;min-width:62px;background:#e4e8d7;border-color:#bec8ac}.platform-game .platform-switch:disabled{opacity:.55;cursor:default}
 .platform-game .platform-special{background:#f4dced;border-color:#cb9fbe;min-width:62px;width:62px}.platform-game .platform-special:disabled{opacity:.55;cursor:default}
 .platform-game .platform-transition{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#fff8f0c2;color:#795b80;pointer-events:none;z-index:3;font-size:16px;backdrop-filter:blur(1px)}
 .platform-game .platform-transition strong{font-size:28px;display:block;margin-bottom:8px;font-family:Georgia,serif}
@@ -39,26 +40,29 @@ function crop(img, entry) {
 
 /** Side-scrolling platformer. The host owns records, menus, music and sharing. */
 export async function createPlatformerGame(container, { profile = 'dante', onUpdate = () => {}, onToast = () => {} } = {}) {
-  const selectedProfile = profile === 'ella' ? 'ella' : 'dante';
+  const startingProfile = profile === 'ella' ? 'ella' : 'dante';
+  let selectedProfile = startingProfile;
   const response = await fetch(new URL('assets/atlas.json', BASE));
   if (!response.ok) throw new Error('No se pudo cargar el atlas del plataformero.');
-  const atlas = await response.json(), sheet = atlas.sheets[selectedProfile === 'ella' ? 'ella' : 'personajes'], source = await image(sheet.image);
-  const sprite = selectedProfile === 'ella'
-    ? { idle: crop(source, sheet.frames.reposo), move: crop(source, sheet.frames.reposo), power: crop(source, sheet.frames.fuerza), air: crop(source, sheet.frames.reposo) }
-    : { idle: crop(source, sheet.frames.distraido), move: crop(source, sheet.frames.corriendo), power: crop(source, sheet.frames.alerta), air: crop(source, sheet.frames.corriendo) };
+  const atlas = await response.json(), danteSheet = atlas.sheets.personajes, ellaSheet = atlas.sheets.ella;
+  const [danteImage, ellaImage] = await Promise.all([image(danteSheet.image), image(ellaSheet.image)]);
+  const sprites = {
+    dante: { idle: crop(danteImage, danteSheet.frames.distraido), move: crop(danteImage, danteSheet.frames.corriendo), power: crop(danteImage, danteSheet.frames.alerta), air: crop(danteImage, danteSheet.frames.corriendo) },
+    ella: { idle: crop(ellaImage, ellaSheet.frames.reposo), move: crop(ellaImage, ellaSheet.frames.reposo), power: crop(ellaImage, ellaSheet.frames.fuerza), air: crop(ellaImage, ellaSheet.frames.reposo) }
+  };
   const root = document.createElement('section'); root.className = 'platform-game'; root.dataset.profile = selectedProfile; root.dataset.paused = 'true';
-  root.setAttribute('aria-label', `Plataformero 2D con ${selectedProfile === 'ella' ? 'Ella y su fuerza' : 'Dante y su doble salto'}`);
-  root.innerHTML = `<style>${CSS}</style><canvas tabindex="0" role="application" aria-label="Plataformero 2D. Flechas o A y D para moverte. Espacio, W o flecha arriba para saltar. E o X para usar el poder. Juntá corazones y llegá al portal."></canvas><div class="platform-top"><div class="platform-badge"><strong>${selectedProfile === 'ella' ? 'Ella · fuerza' : 'Dante · doble salto'}</strong><span class="platform-power-status"></span></div><div class="platform-goal"></div></div><p class="platform-help"><span></span></p><div class="platform-move" aria-label="Movimiento"><button class="platform-control" data-control="left" type="button" aria-label="Moverse a la izquierda, mantener presionado"><b aria-hidden="true">←</b><span>Izquierda</span></button><button class="platform-control" data-control="right" type="button" aria-label="Moverse a la derecha, mantener presionado"><b aria-hidden="true">→</b><span>Derecha</span></button></div><div class="platform-actions" aria-label="Salto y poder"><button class="platform-control" data-control="jump" type="button" aria-label="Saltar"><b aria-hidden="true">↑</b><span>Salto</span></button><button class="platform-control platform-special" data-control="power" type="button" aria-label="${selectedProfile === 'ella' ? 'Usar fuerza para romper un muro o empujar una caja' : 'Usar el segundo salto en el aire'}"><b aria-hidden="true">${selectedProfile === 'ella' ? '✦' : '↑↑'}</b><span>${selectedProfile === 'ella' ? 'Fuerza' : '2.º salto'}</span></button></div><div class="platform-transition" hidden><strong></strong><span>Otra parte del barrio…</span></div><p class="platform-sr" aria-live="polite"></p>`;
+  root.setAttribute('aria-label', 'Plataformero 2D con Dante y Ella. E para cambiar quién va adelante.');
+  root.innerHTML = `<style>${CSS}</style><canvas tabindex="0" role="application" aria-label="Plataformero 2D. Flechas o A y D para moverte. Espacio, W o flecha arriba para saltar. E para cambiar de personaje y X para usar el poder. El otro personaje te sigue. Juntá corazones y llegá al portal."></canvas><div class="platform-top"><div class="platform-badge"><strong>${selectedProfile === 'ella' ? 'Ella · fuerza' : 'Dante · doble salto'}</strong><span class="platform-power-status"></span></div><div class="platform-goal"></div></div><p class="platform-help"><span></span></p><div class="platform-move" aria-label="Movimiento"><button class="platform-control" data-control="left" type="button" aria-label="Moverse a la izquierda, mantener presionado"><b aria-hidden="true">←</b><span>Izquierda</span></button><button class="platform-control" data-control="right" type="button" aria-label="Moverse a la derecha, mantener presionado"><b aria-hidden="true">→</b><span>Derecha</span></button></div><div class="platform-actions" aria-label="Cambiar de personaje, salto y poder"><button class="platform-control platform-switch" data-control="swap" type="button" aria-label="Cambiar de personaje, tecla E"><b aria-hidden="true">⇄</b><span>Cambiar</span></button><button class="platform-control" data-control="jump" type="button" aria-label="Saltar"><b aria-hidden="true">↑</b><span>Salto</span></button><button class="platform-control platform-special" data-control="power" type="button" aria-label="${selectedProfile === 'ella' ? 'Usar fuerza para romper un muro o empujar una caja' : 'Usar el segundo salto en el aire'}"><b aria-hidden="true">${selectedProfile === 'ella' ? '✦' : '↑↑'}</b><span>${selectedProfile === 'ella' ? 'Fuerza' : '2.º salto'}</span></button></div><div class="platform-transition" hidden><strong></strong><span>Otra parte del barrio…</span></div><p class="platform-sr" aria-live="polite"></p>`;
   container.append(root);
-  const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d'), statusLabel = root.querySelector('.platform-power-status'), goalLabel = root.querySelector('.platform-goal'), helper = root.querySelector('.platform-help span'), live = root.querySelector('.platform-sr'), special = root.querySelector('[data-control="power"]'), transitionLabel = root.querySelector('.platform-transition');
+  const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d'), statusLabel = root.querySelector('.platform-power-status'), goalLabel = root.querySelector('.platform-goal'), helper = root.querySelector('.platform-help span'), live = root.querySelector('.platform-sr'), special = root.querySelector('[data-control="power"]'), swapButton = root.querySelector('[data-control="swap"]'), leaderLabel = root.querySelector('.platform-badge strong'), transitionLabel = root.querySelector('.platform-transition');
   const listeners = new AbortController(), effects = createEffects({ muted: true }), keys = new Set(), heldPointers = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const on = (target, event, fn, options = {}) => target.addEventListener(event, fn, { ...options, signal: listeners.signal });
-  let level = 1, total = 0, pointsInLevel = 0, world = generatePlatformWorld(1), player = createRunner(selectedProfile);
+  let level = 1, total = 0, pointsInLevel = 0, world = generatePlatformWorld(1), player = createRunner(selectedProfile), companion = createCompanion(world, player);
   let width = 640, height = 430, viewWidth = 640, viewHeight = 430, scale = 1, camera = { x: 0, y: 0 };
   let paused = true, started = false, destroyed = false, muted = false, raf = 0, lastTime = 0, time = 0, lastPublish = 0, lastLabelUpdate = 0;
-  let queuedJump = false, queuedPower = false, transition = 0, portalNotified = false, particles = [], floaters = [], rings = [], shake = 0;
-  const getState = () => ({ mode: 'platform', profile: selectedProfile, started, paused, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo: null, mapSize: getLevelConfig(level).mapSize, jumpsAvailable: player.grounded ? (selectedProfile === 'ella' ? 1 : 2) : Math.max(0, (selectedProfile === 'ella' ? 1 : 2) - player.jumps), powerReady: selectedProfile === 'ella' ? player.cooldown <= 0 : !player.grounded && player.jumps < 2, portalReady: pointsInLevel >= getLevelConfig(level).target });
+  let queuedJump = false, queuedPower = false, swapVisual = null, swapCooldown = 0, transition = 0, portalNotified = false, particles = [], floaters = [], rings = [], shake = 0;
+  const getState = () => ({ mode: 'platform', profile: selectedProfile, startingProfile, companionProfile: companion.profile, canSwap: started && !destroyed && transition <= 0 && (paused || swapCooldown <= 0), started, paused, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo: null, mapSize: getLevelConfig(level).mapSize, jumpsAvailable: player.grounded ? (selectedProfile === 'ella' ? 1 : 2) : Math.max(0, (selectedProfile === 'ella' ? 1 : 2) - player.jumps), powerReady: selectedProfile === 'ella' ? player.cooldown <= 0 : !player.grounded && player.jumps < 2, portalReady: pointsInLevel >= getLevelConfig(level).target });
   const publish = () => { if (!destroyed) onUpdate(getState()); };
   const unlock = () => { if (!muted && !paused && !destroyed) effects.unlock().catch(() => {}); };
   function clearInputs() {
@@ -83,7 +87,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
       else if (event.type === 'jump') effects.play('jump', { intensity: .5 });
       else if (event.type === 'land') { effects.play('land', { intensity: .28 }); spray(event.x, event.y, ['#d3b6b3', '#eadbd0'], 4, 35); }
       else if (event.type === 'checkpoint') { effects.play('notice', { intensity: .45 }); announce('Punto de regreso guardado.'); }
-      else if (event.type === 'respawn') { effects.play('notice', { intensity: .55 }); announce('Volviste a la bandera. Conservás todos tus puntos.', true); centerCamera(true); }
+      else if (event.type === 'respawn') { effects.play('notice', { intensity: .55 }); announce('Volvieron a la bandera. Conservás todos tus puntos.', true); companion = createCompanion(world, player); swapVisual = null; centerCamera(true); }
       else if (event.type === 'hint') announce(event.message, true);
     }
     if (floaters.length > 10) floaters.splice(0, floaters.length - 10);
@@ -91,17 +95,23 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   }
   function updateLabels() {
     const state = getState(), jumps = state.jumpsAvailable;
-    statusLabel.textContent = selectedProfile === 'ella' ? (player.cooldown > 0 ? 'Recargando fuerza…' : 'Fuerza lista · E / X') : `${jumps} de 2 saltos disponibles`;
+    leaderLabel.textContent = `${selectedProfile === 'ella' ? 'Ella' : 'Dante'} adelante · ${selectedProfile === 'ella' ? 'Dante' : 'Ella'} te sigue`;
+    swapButton.disabled = paused || !state.canSwap;
+    swapButton.setAttribute('aria-label', `Cambiar a ${companion.profile === 'ella' ? 'Ella' : 'Dante'}, tecla E`);
+    special.querySelector('b').textContent = selectedProfile === 'ella' ? '✦' : '↑↑';
+    special.querySelector('span').textContent = selectedProfile === 'ella' ? 'Fuerza' : '2.º salto';
+    special.setAttribute('aria-label', selectedProfile === 'ella' ? 'Usar fuerza para romper un muro o empujar una caja, tecla X' : 'Usar el segundo salto en el aire, tecla X');
+    statusLabel.textContent = selectedProfile === 'ella' ? (player.cooldown > 0 ? 'Recargando fuerza…' : 'Fuerza lista · X') : `${jumps} de 2 saltos disponibles`;
     special.disabled = paused || transition > 0 || !state.powerReady;
     goalLabel.textContent = state.portalReady ? 'Portal abierto →' : `♡ ${Math.max(0, state.target - pointsInLevel)} puntos para abrir el portal`;
     const gate = world.gates.find(g => !g.broken && g.x > player.x - 45 && g.x < player.x + 240);
     const box = world.crates.find(c => c.x > player.x - 55 && c.x < player.x + 100 && Math.abs(c.y + c.h - player.y) < 80);
-    helper.textContent = gate ? (selectedProfile === 'ella' ? 'Acercate al muro y usá Fuerza (E / X) para romperlo.' : 'Ese muro es alto: saltá y volvé a saltar en el aire.')
+    helper.textContent = gate ? (selectedProfile === 'ella' ? 'Acercate al muro y usá Fuerza (X) para romperlo.' : 'Ese muro es alto: saltá y volvé a saltar en el aire.')
       : box ? (selectedProfile === 'ella' ? 'Usá Fuerza para lanzar la caja; caminando también la empujás.' : 'La caja es pesada. Saltá por arriba.')
       : state.portalReady ? 'Llegá al portal luminoso a la derecha para pasar de nivel.'
-      : player.x < 220 ? 'Juntá corazones. Movete, saltá y probá el poder de tu personaje.'
+      : player.x < 220 ? 'Van juntos. E cambia quién va adelante; X usa su poder.'
       : 'Las banderas guardan tu lugar. Si caés, conservás los puntos.';
-    root.dataset.jumps = String(jumps); root.dataset.powerReady = String(state.powerReady); root.dataset.level = String(level); root.dataset.portalReady = String(state.portalReady);
+    root.dataset.profile = selectedProfile; root.dataset.companion = companion.profile; root.dataset.jumps = String(jumps); root.dataset.powerReady = String(state.powerReady); root.dataset.level = String(level); root.dataset.portalReady = String(state.portalReady);
   }
   function centerCamera(instant = false) {
     const desiredX = clamp(player.x - viewWidth * .37, 0, Math.max(0, world.width - viewWidth));
@@ -110,7 +120,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     else { camera.x += (desiredX - camera.x) * .14; camera.y += (desiredY - camera.y) * .10; }
   }
   function makeLevel() {
-    world = generatePlatformWorld(level); player = createRunner(selectedProfile); particles = []; rings = []; floaters = []; portalNotified = false; shake = 0; clearInputs(); centerCamera(true); updateLabels(); draw(); publish();
+    world = generatePlatformWorld(level); player = createRunner(selectedProfile); companion = createCompanion(world, player); swapVisual = null; swapCooldown = 0; particles = []; rings = []; floaters = []; portalNotified = false; shake = 0; clearInputs(); centerCamera(true); updateLabels(); draw(); publish();
   }
   function resize() {
     const rect = root.getBoundingClientRect(); if (rect.width < 1 || rect.height < 1) return;
@@ -161,23 +171,32 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#7f618c'; ctx.fillText(ready ? 'SIGUIENTE →' : 'PORTAL', x + portal.w / 2, y - 13);
     if (ready && !reducedMotion) for (let i = 0; i < 5; i++) { ctx.fillStyle = '#f9f0b7'; ctx.fillRect(x + 5 + (i * 13) % 48, y + portal.h - ((time * 32 + i * 17) % portal.h), 3, 3); }
   }
-  function drawPlayer() {
-    const x = Math.round(player.x - camera.x), y = Math.round(player.y - camera.y), frame = player.powerTime > 0 ? sprite.power : !player.grounded ? sprite.air : Math.abs(player.vx) > 15 ? sprite.move : sprite.idle;
-    const h = selectedProfile === 'ella' ? 61 : 65, w = h * frame.w / frame.h, bob = player.grounded && Math.abs(player.vx) > 15 && !reducedMotion ? Math.sin(time * 19) * 1.4 : 0;
-    ctx.fillStyle = '#8e739126'; ctx.beginPath(); ctx.ellipse(x, PHYSICS.floor - camera.y - 2, Math.max(7, 17 - (PHYSICS.floor - player.y) / 18), 4, 0, 0, Math.PI * 2); ctx.fill();
-    if (player.airTrail > 0 && !reducedMotion) { ctx.fillStyle = '#cdb4df66'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 9 + i * 5, y + 5 + i % 2 * 7, 3, 12 * player.airTrail / .42); }
-    ctx.save(); ctx.translate(x, y + bob); ctx.scale(player.facing, 1); if (player.respawnTime > 0 && Math.floor(time * 12) % 2) ctx.globalAlpha = .6;
+  function drawCharacter(runner, leading) {
+    const sprite = sprites[runner.profile];
+    let px = runner.x, py = runner.y;
+    if (swapVisual && !reducedMotion) {
+      const raw = clamp(1 - swapVisual.remaining / swapVisual.duration, 0, 1), t = raw * raw * (3 - 2 * raw);
+      const from = leading ? swapVisual.leaderFrom : swapVisual.companionFrom;
+      px = from.x + (px - from.x) * t; py = from.y + (py - from.y) * t - Math.sin(raw * Math.PI) * (leading ? 7 : 2);
+    }
+    const x = Math.round(px - camera.x), y = Math.round(py - camera.y), frame = runner.powerTime > 0 ? sprite.power : !runner.grounded ? sprite.air : Math.abs(runner.vx) > 15 ? sprite.move : sprite.idle;
+    const h = runner.profile === 'ella' ? 61 : 65, w = h * frame.w / frame.h, bob = runner.grounded && Math.abs(runner.vx) > 15 && !reducedMotion ? Math.sin(time * 19 + (leading ? 0 : 1.3)) * 1.4 : 0;
+    ctx.fillStyle = '#8e739126'; ctx.beginPath(); ctx.ellipse(x, PHYSICS.floor - camera.y - 2, Math.max(7, 17 - (PHYSICS.floor - py) / 18), 4, 0, 0, Math.PI * 2); ctx.fill();
+    if (runner.airTrail > 0 && !reducedMotion) { ctx.fillStyle = '#cdb4df66'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 9 + i * 5, y + 5 + i % 2 * 7, 3, 12 * runner.airTrail / .42); }
+    ctx.save(); ctx.translate(x, y + bob); ctx.scale(runner.facing, 1); if (runner.respawnTime > 0 && Math.floor(time * 12) % 2) ctx.globalAlpha = .6;
     ctx.drawImage(frame.image, -w * frame.pivot.x, -h * frame.pivot.y, w, h); ctx.restore();
+    if (leading) { ctx.fillStyle = '#9a759f'; ctx.fillRect(x - 4, y - h - 9, 8, 3); ctx.fillRect(x - 2, y - h - 6, 4, 2); }
   }
   function draw() {
     if (destroyed) return; ctx.clearRect(0, 0, viewWidth, viewHeight); ctx.save(); if (shake > 0 && !reducedMotion) ctx.translate(Math.sin(time * 100) * 2, Math.cos(time * 90));
-    background(); drawPlatforms(); drawObjects(); drawPlayer();
+    background(); drawPlatforms(); drawObjects(); drawCharacter(companion, false); drawCharacter(player, true);
     for (const ring of rings) { const ratio = 1 - ring.life / ring.max, x = ring.x - camera.x, y = ring.y - camera.y; ctx.strokeStyle = ring.kind === 'force' ? `rgba(190,119,170,${1 - ratio})` : `rgba(166,139,208,${1 - ratio})`; ctx.lineWidth = ring.kind === 'force' ? 5 : 3; ctx.beginPath(); if (ring.kind === 'force') ctx.arc(x, y, 10 + ratio * 39, ring.direction > 0 ? -1.1 : 2.04, ring.direction > 0 ? 1.1 : 4.24); else ctx.ellipse(x, y, 12 + ratio * 22, 5 + ratio * 7, 0, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of particles) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x - camera.x), Math.round(p.y - camera.y), p.size, p.size); } ctx.globalAlpha = 1;
     ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; for (const floater of floaters) { ctx.globalAlpha = Math.min(1, floater.life * 2); ctx.fillStyle = '#8c6096'; ctx.fillText(floater.text, floater.x - camera.x, floater.y - camera.y); } ctx.globalAlpha = 1; ctx.restore();
   }
   function step(dt) {
-    time += dt;
+    time += dt; swapCooldown = Math.max(0, swapCooldown - dt);
+    if (swapVisual) { swapVisual.remaining -= dt; if (swapVisual.remaining <= 0) swapVisual = null; }
     if (transition > 0) {
       transition -= dt;
       if (transition <= 0) { pointsInLevel -= getLevelConfig(level).target; level++; transitionLabel.hidden = true; makeLevel(); announce(`Nivel ${level}. Tu poder sigue listo.`, true); }
@@ -185,7 +204,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     }
     const left = keys.has('a') || keys.has('ArrowLeft') || [...heldPointers.values()].some(p => p.control === 'left');
     const right = keys.has('d') || keys.has('ArrowRight') || [...heldPointers.values()].some(p => p.control === 'right');
-    const events = stepRunner(world, player, { move: Number(right) - Number(left), jump: queuedJump, power: queuedPower }, dt); queuedJump = false; queuedPower = false; processEvents(events);
+    const events = stepRunner(world, player, { move: Number(right) - Number(left), jump: queuedJump, power: queuedPower }, dt); queuedJump = false; queuedPower = false; processEvents(events); stepCompanion(companion, world, player, dt);
     if (!portalNotified && getState().portalReady) { portalNotified = true; effects.play('level', { intensity: .6 }); announce('¡Portal abierto! Llegá al final a la derecha.', true); }
     if (getState().portalReady && overlap(runnerBox(player), world.portal)) { transition = .95; clearInputs(); transitionLabel.querySelector('strong').textContent = `¡Nivel ${level} completo!`; transitionLabel.hidden = false; effects.play('level'); }
     for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; } particles = particles.filter(p => p.life > 0);
@@ -194,13 +213,19 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     if (time - lastLabelUpdate > .1) { updateLabels(); lastLabelUpdate = time; }
     if (time - lastPublish > .35) { publish(); lastPublish = time; }
   }
-  function frame(now) { if (paused || destroyed) return; const dt = Math.min(.04, Math.max(0, (now - lastTime) / 1000)); lastTime = now; step(dt); draw(); raf = requestAnimationFrame(frame); }
+  function advanceTo(now) {
+    if (paused || destroyed) return;
+    const at = Math.max(lastTime, now);
+    let remaining = Math.min(1.2, Math.max(0, (at - lastTime) / 1000)); lastTime = at;
+    while (remaining > 0 && !paused && !destroyed) { const dt = Math.min(.04, remaining); step(dt); remaining -= dt; }
+  }
+  function frame(now) { if (paused || destroyed) return; advanceTo(now); draw(); if (!paused && !destroyed) raf = requestAnimationFrame(frame); }
   function startLoop() { cancelAnimationFrame(raf); lastTime = performance.now(); if (!paused && !destroyed) raf = requestAnimationFrame(frame); }
-  function queue(control) { if (paused || destroyed || transition > 0) return; unlock(); if (control === 'jump') queuedJump = true; if (control === 'power') queuedPower = true; }
+  function queue(control) { if (paused || destroyed || transition > 0) return; unlock(); if (control === 'jump') queuedJump = true; if (control === 'power') queuedPower = true; if (control === 'swap') switchCharacter(); }
   for (const button of root.querySelectorAll('[data-control]')) {
     const control = button.dataset.control;
-    on(button, 'pointerdown', event => { if (paused || destroyed || (event.pointerType === 'mouse' && event.button !== 0)) return; event.preventDefault(); button.setPointerCapture?.(event.pointerId); heldPointers.set(event.pointerId, { element: button, control }); button.classList.add('is-held'); canvas.focus({ preventScroll: true }); queue(control); });
-    const release = event => { if (heldPointers.get(event.pointerId)?.element !== button) return; heldPointers.delete(event.pointerId); button.classList.remove('is-held'); if (button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId); };
+    on(button, 'pointerdown', event => { if (paused || destroyed || (event.pointerType === 'mouse' && event.button !== 0)) return; event.preventDefault(); advanceTo(performance.now()); button.setPointerCapture?.(event.pointerId); heldPointers.set(event.pointerId, { element: button, control }); button.classList.add('is-held'); canvas.focus({ preventScroll: true }); queue(control); });
+    const release = event => { if (heldPointers.get(event.pointerId)?.element !== button) return; advanceTo(performance.now()); heldPointers.delete(event.pointerId); button.classList.remove('is-held'); if (button.hasPointerCapture?.(event.pointerId)) button.releasePointerCapture(event.pointerId); draw(); };
     on(button, 'pointerup', release); on(button, 'pointercancel', release); on(button, 'lostpointercapture', release);
     on(button, 'click', event => { if (event.detail === 0) queue(control); });
     on(button, 'contextmenu', event => event.preventDefault());
@@ -208,17 +233,32 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   on(canvas, 'pointerdown', event => { if (event.pointerType !== 'mouse' || event.button === 0) { canvas.focus({ preventScroll: true }); unlock(); } });
   on(canvas, 'keydown', event => {
     if (paused || destroyed || transition > 0) return; const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (['a', 'd', 'ArrowLeft', 'ArrowRight', 'w', 'ArrowUp', 'e', 'x'].includes(key) || event.code === 'Space') advanceTo(performance.now());
     if (['a', 'd', 'ArrowLeft', 'ArrowRight'].includes(key)) { event.preventDefault(); keys.add(key); unlock(); }
     else if (key === 'w' || key === 'ArrowUp' || event.code === 'Space') { event.preventDefault(); if (!event.repeat) queue('jump'); }
-    else if (key === 'e' || key === 'x') { event.preventDefault(); if (!event.repeat) queue('power'); }
+    else if (key === 'e') { event.preventDefault(); if (!event.repeat) queue('swap'); }
+    else if (key === 'x') { event.preventDefault(); if (!event.repeat) queue('power'); }
   });
-  on(window, 'keyup', event => keys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
-  on(window, 'blur', clearInputs); on(canvas, 'blur', () => keys.clear()); on(canvas, 'contextmenu', event => event.preventDefault());
+  on(window, 'keyup', event => { const key = event.key.length === 1 ? event.key.toLowerCase() : event.key; if (keys.has(key)) { advanceTo(performance.now()); keys.delete(key); draw(); } });
+  on(window, 'blur', () => { advanceTo(performance.now()); clearInputs(); }); on(canvas, 'blur', () => { advanceTo(performance.now()); keys.clear(); }); on(canvas, 'contextmenu', event => event.preventDefault());
+  function switchCharacter() {
+    advanceTo(performance.now());
+    if (destroyed || !started || transition > 0 || (!paused && swapCooldown > 0)) return false;
+    const oldLeader = { x: player.x, y: player.y }, oldCompanion = { x: companion.x, y: companion.y };
+    selectedProfile = selectedProfile === 'ella' ? 'dante' : 'ella'; player.profile = selectedProfile; companion.profile = selectedProfile === 'ella' ? 'dante' : 'ella';
+    // Roles change; the shared body, momentum and already-used air jumps do not.
+    queuedPower = false;
+    swapCooldown = paused ? 0 : .34;
+    swapVisual = paused || reducedMotion ? null : { leaderFrom: oldCompanion, companionFrom: oldLeader, duration: .3, remaining: .3 };
+    if (!paused) { effects.play('notice', { intensity: .4 }); spray(player.x - player.facing * 20, player.y - 38, ['#d9acc6', '#eee1a9', '#c3cfad'], 6, 40); }
+    announce(`${selectedProfile === 'ella' ? 'Ella va adelante con su fuerza. Dante la sigue.' : 'Dante va adelante con su doble salto. Ella lo sigue.'}`);
+    updateLabels(); draw(); publish(); return true;
+  }
   function pause() { if (destroyed) return; paused = true; root.dataset.paused = 'true'; clearInputs(); cancelAnimationFrame(raf); effects.setMuted(true); updateLabels(); draw(); publish(); }
   function resume() { if (destroyed || !paused) return; started = true; paused = false; root.dataset.paused = 'false'; effects.setMuted(muted); unlock(); updateLabels(); startLoop(); publish(); }
-  function restart() { if (destroyed) return; pause(); level = 1; total = 0; pointsInLevel = 0; time = 0; lastPublish = 0; lastLabelUpdate = 0; transition = 0; transitionLabel.hidden = true; makeLevel(); }
+  function restart() { if (destroyed) return; pause(); selectedProfile = startingProfile; level = 1; total = 0; pointsInLevel = 0; time = 0; lastPublish = 0; lastLabelUpdate = 0; transition = 0; transitionLabel.hidden = true; makeLevel(); }
   function setMuted(value) { muted = Boolean(value); effects.setMuted(muted || paused); if (!muted && !paused) unlock(); }
-  function destroy() { if (destroyed) return; destroyed = true; cancelAnimationFrame(raf); clearInputs(); listeners.abort(); observer.disconnect(); effects.dispose(); root.remove(); particles = []; floaters = []; rings = []; }
+  function destroy() { if (destroyed) return; destroyed = true; cancelAnimationFrame(raf); clearInputs(); listeners.abort(); observer.disconnect(); effects.dispose(); root.remove(); particles = []; floaters = []; rings = []; companion.trail = []; swapVisual = null; }
   const observer = new ResizeObserver(resize); observer.observe(root); resize(); updateLabels(); publish();
-  return { getState, pause, resume, restart, setMuted, destroy };
+  return { getState, pause, resume, restart, setMuted, switchCharacter, destroy };
 }

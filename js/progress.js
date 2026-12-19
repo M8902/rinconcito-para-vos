@@ -52,7 +52,8 @@ export function recordResult(gameId, state, profile = 'dante') {
 export function getShareMessage(gameId, record, profile = 'dante') {
   recordKey(gameId, profile);
   const clean = cleanRecord(record ?? getRecord(gameId, profile));
-  return `Llegué a ${clean.score} puntos en ${GAME_NAMES[gameId]} y alcancé el nivel ${clean.level} 😎 Jugando como ${PROFILE_NAMES[profile]}. ¡Este es mi récord, Dante!`;
+  const characters = gameId === 'platform' ? 'Jugando con Dante y Ella' : `Jugando como ${PROFILE_NAMES[profile]}`;
+  return `Llegué a ${clean.score} puntos en ${GAME_NAMES[gameId]} y alcancé el nivel ${clean.level} 😎 ${characters}. ¡Este es mi récord, Dante!`;
 }
 export function getShareURL(gameId, record, profile = 'dante') {
   return `https://wa.me/?text=${encodeURIComponent(getShareMessage(gameId, record, profile))}`;

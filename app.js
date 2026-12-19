@@ -1,4 +1,4 @@
-import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261219-a';
+import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261219-c';
 import { createMusic } from './js/music.js?v=20261219-a';
 import { createGameFullscreen } from './js/fullscreen.js?v=20261218-f';
 
@@ -82,14 +82,14 @@ const gameCopy = {
   },
   platform: {
     title: GAME_NAMES.platform,
-    tagline: 'Doble salto para Dante. Fuerza para ella.',
-    description: 'Recorré plataformas, juntá corazones y llegá al portal. Dante puede saltar otra vez en el aire; ella rompe obstáculos y empuja cajas pesadas para abrir atajos.',
+    tagline: 'Los dos juntos, cada uno con su poder.',
+    description: 'Recorran las plataformas juntos, junten corazones y lleguen al portal. El que elegís va adelante y el otro lo sigue. Podés cambiar entre el doble salto de Dante y la fuerza de Ella durante la partida.',
     face: 'face-smile',
     progress: 'CORAZONES',
-    desktop: '<kbd>A D</kbd> o flechas para moverte · <kbd>Espacio</kbd> saltar · <kbd>E</kbd> o <kbd>X</kbd> usar el poder.',
-    mobile: 'Usá las flechas laterales para caminar, Salto para saltar y Poder para activar tu habilidad.',
+    desktop: '<kbd>A D</kbd> o flechas para moverte · <kbd>Espacio</kbd> saltar · <kbd>E</kbd> cambiar quién va adelante · <kbd>X</kbd> usar el poder.',
+    mobile: 'Usá las flechas para caminar, Salto para saltar, el botón de poder para tu habilidad y Cambiar para intercambiar personajes.',
     progression: 'Juntá 10 corazones, después 20, 30… El portal te lleva a otro recorrido generado. Si caés, volvés al último punto de control y conservás los corazones.',
-    helper: 'Dante: segundo salto en el aire. Ella: acercate a una caja u obstáculo y usá Poder. Los banderines guardan tu lugar.'
+    helper: 'E cambia quién va adelante. Dante tiene doble salto; Ella rompe muros y mueve cajas con X. Los banderines guardan su lugar.'
   }
 };
 
@@ -116,8 +116,16 @@ try {
   if (saved === 'dante' || saved === 'ella') selectedProfile = saved;
 } catch { }
 const usesElla = mode => mode === 'grab' || mode === 'spa';
+// A duo run keeps its initial record owner while the on-screen lead can change.
 const profileId = () => usesElla(currentMode) ? 'ella' : selectedProfile || 'dante';
-const profileName = () => profileId() === 'ella' ? 'Ella' : 'Dante';
+const activeProfileId = () => currentMode === 'platform' && currentState.started === true && ['dante', 'ella'].includes(currentState.profile) ? currentState.profile : profileId();
+const profileName = () => activeProfileId() === 'ella' ? 'Ella' : 'Dante';
+
+function updatePlatformHelper() {
+  if (currentMode !== 'platform') return;
+  const ella = activeProfileId() === 'ella';
+  $('#game-helper').textContent = `${ella ? 'Ella va adelante · Dante la sigue.' : 'Dante va adelante · Ella lo sigue.'} E para cambiar. ${ella ? 'X para romper muros o mover cajas.' : 'Volvé a saltar en el aire para llegar más alto.'}`;
+}
 
 function integer(value, fallback = 0) {
   const numeric = Number(value);
@@ -159,6 +167,7 @@ function saveProgress() {
 
 function updateGameState(next = {}) {
   if (!currentMode) return;
+  const previousLead = activeProfileId();
   currentState = {
     ...currentState,
     ...next,
@@ -173,6 +182,10 @@ function updateGameState(next = {}) {
   $('#hud-total').textContent = displayNumber(currentState.total);
   $('#hud-ammo').textContent = currentState.ammo == null ? '—' : displayNumber(currentState.ammo);
   $('#hud-progress-fill').style.width = `${Math.min(100, currentState.pointsInLevel / currentState.target * 100)}%`;
+  if (currentMode === 'platform' && previousLead !== activeProfileId()) {
+    updateProfileUI();
+    updatePlatformHelper();
+  }
   saveProgress();
   if (next.paused === true && next.started !== false && status === 'playing') showPause();
 }
@@ -299,7 +312,7 @@ function destroyGame() {
 }
 
 function setNav(route) {
-  const active = ['grab', 'shoot', 'buddy', 'cats', 'platform', 'spa', 'recuerdos'].includes(route) ? route : 'inicio';
+  const active = ['grab', 'shoot', 'buddy', 'cats', 'platform', 'spa', 'recuerdos', 'carta'].includes(route) ? route : 'inicio';
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
     const selected = link.dataset.route === active;
     link.classList.toggle('is-active', selected);
@@ -354,14 +367,14 @@ function showIntro(mode) {
   if (mode === 'spa') ability = 'Sus manos, la mascarilla y las herramientas para cuidar la cara de Dante.';
   else if (mode === 'grab') ability = 'Salto simple y un 25 % más de alcance para agarrar a Dante.';
   else if (mode === 'platform') ability = profileId() === 'ella'
-    ? 'Salto simple. Usá E, X o Poder junto a un obstáculo para romperlo o empujar una caja pesada.'
-    : 'Doble salto. Volvé a tocar Salto en el aire para alcanzar las plataformas altas.';
+    ? 'Ella va adelante y Dante la sigue. X usa su fuerza; E pone a Dante adelante para usar el doble salto.'
+    : 'Dante va adelante y Ella lo sigue. Volvé a tocar Salto en el aire. E pone a Ella adelante para usar su fuerza.';
   else if (mode === 'cats') ability = 'Tu propia mano para acariciar. Acá sólo se suman mimos.';
   else if (mode === 'buddy') ability = profileId() === 'ella' ? 'Doble fuerza. El muñeco siempre es Dante.' : 'Fuerza normal. El muñeco siempre es Dante.';
   else ability = profileId() === 'ella'
     ? 'Salto simple, doble fuerza y más alcance. Un traguito de Coca o Nix y seguimos.'
     : 'Doble salto y fuerza normal. Un traguito de Coca o Nix y seguimos.';
-  if (!selectedProfile && !usesElla(mode)) ability = mode === 'platform' ? 'Dante llega más alto con doble salto. Ella rompe obstáculos y mueve cajas pesadas. Elegís al tocar A jugar.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
+  if (!selectedProfile && !usesElla(mode)) ability = mode === 'platform' ? 'Elegís quién empieza adelante. El otro te sigue y podés intercambiarlos con E: Dante tiene doble salto y Ella tiene fuerza.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
   controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop} <kbd>F</kbd> pantalla completa.</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || usesElla(mode) ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
   controlsGuide.hidden = false;
   progression.textContent = copy.progression;
@@ -372,7 +385,7 @@ function showIntro(mode) {
   setStartButton('A jugar');
   setPauseButton(false);
   const helper = mode === 'platform' && selectedProfile
-    ? profileId() === 'ella' ? 'Acercate a un muro o una caja y usá Fuerza (E / X). Las banderas guardan tu lugar.' : 'Volvé a saltar en el aire para alcanzar los lugares altos. Las banderas guardan tu lugar.'
+    ? profileId() === 'ella' ? 'Dante te sigue. Usá X para romper muros y E para intercambiarse.' : 'Ella te sigue. Volvé a saltar en el aire y usá E para intercambiarse.'
     : copy.helper;
   $('#game-helper').textContent = selectedProfile || usesElla(mode) ? `${profileName()} · ${helper}` : helper;
   updateShareLink();
@@ -387,9 +400,9 @@ function openGame(mode) {
   closeProfilePickerForNavigation();
   destroyGame();
   currentMode = mode;
-  updateProfileUI();
   lastSaved = { total: -1, level: -1 };
   currentState = { level: 1, pointsInLevel: 0, target: 10, total: 0, ammo: 0, mapSize: getLevelConfig(1).mapSize };
+  updateProfileUI();
   recordAtStart = getRecord(mode, profileId()).score;
   homeView.hidden = true;
   gameView.hidden = false;
@@ -447,7 +460,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-b') : mode === 'platform' ? await import('./js/platformer.js?v=20261218-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-b') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-c') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
@@ -491,6 +504,8 @@ function playPreparedGame() {
   setPauseButton(false);
   currentGame.resume();
   updateGameState(currentGame.getState());
+  updateProfileUI();
+  updatePlatformHelper();
   focusGameSurface();
 }
 
@@ -503,7 +518,7 @@ function showPause() {
   gameOverlay.classList.add('is-paused');
   const isNewRecord = currentState.total > recordAtStart && currentState.total > 0;
   overlayEyebrow.textContent = isNewRecord ? '¡NUEVO RÉCORD! BIEN AHÍ.' : 'UN RESPIRO ENTRE PAVADAS';
-  overlayTitle.textContent = currentMode === 'cats' ? 'Los michis te esperan.' : 'Dante te espera.';
+  overlayTitle.textContent = currentMode === 'cats' ? 'Los michis te esperan.' : currentMode === 'platform' ? 'Los dos te esperan.' : 'Dante te espera.';
   const unit = currentMode === 'cats' ? (currentState.total === 1 ? 'mimo' : 'mimos') : (currentState.total === 1 ? 'punto' : 'puntos');
   overlayDescription.textContent = `Llevás ${displayNumber(currentState.total)} ${unit} y vas por el nivel ${currentState.level}. Cuando quieras, seguimos.`;
   overlayFace.className = `overlay-face mini-face ${currentMode === 'cats' ? 'cat-face' : 'face-smile'}`;
@@ -564,10 +579,10 @@ function goTo(route) {
 function updateProfileUI() {
   $('#profile-button').hidden = usesElla(currentMode);
   $('#profile-button-name').textContent = selectedProfile ? profileName() : 'Elegir personaje';
-  $('#active-profile-avatar').className = `active-profile-avatar avatar-${profileId()}`;
-  $('#profile-button').setAttribute('aria-label', selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
+  $('#active-profile-avatar').className = `active-profile-avatar avatar-${activeProfileId()}`;
+  $('#profile-button').setAttribute('aria-label', currentMode === 'platform' && currentState.started === true ? `${profileName()} va adelante. Intercambiar personajes sin reiniciar` : selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
   const abilities = currentMode === 'platform'
-    ? {dante:['Doble salto ↑↑', 'Llegá a plataformas altas'], ella:['Romper y empujar ✦', 'Salto simple · Poder con E / X']}
+    ? {dante:['Doble salto ↑↑', 'Ella te sigue · E para cambiar'], ella:['Romper y empujar ✦', 'Dante te sigue · Fuerza con X']}
     : currentMode === 'cats'
     ? {dante:['Su mano para cuidar', 'Caricia, cepillo, juego y premio'], ella:['Su mano para cuidar', 'Caricia, cepillo, juego y premio']}
     : currentMode === 'buddy'
@@ -578,7 +593,7 @@ function updateProfileUI() {
     $(`[data-profile-ability="${profile}-secondary"]`).textContent = lines[1];
   }
   document.querySelectorAll('[data-profile]').forEach((button) => {
-    const chosen = button.dataset.profile === selectedProfile;
+    const chosen = button.dataset.profile === (currentMode === 'platform' && currentState.started === true ? activeProfileId() : selectedProfile);
     button.classList.toggle('is-selected', chosen);
     button.setAttribute('aria-pressed', String(chosen));
   });
@@ -591,7 +606,7 @@ function openProfilePicker(startOnSelect = false) {
   if (profileWasPlaying) pauseGame();
   $('#profile-close').hidden = false;
   $('#profile-note').textContent = profileStartsGame
-    ? 'Elegí con quién jugar esta partida.'
+    ? currentMode === 'platform' ? 'Elegí quién empieza adelante. El otro te sigue; con E o Cambiar se intercambian durante la partida.' : 'Elegí con quién jugar esta partida.'
     : currentGame
     ? 'Cambiar de personaje empieza otra partida. Tu récord queda guardado.'
     : 'Podés cambiar de personaje arriba, cuando quieras.';
@@ -655,7 +670,6 @@ document.addEventListener('click', (event) => {
     image.src = memory.dataset.memorySrc;
     image.alt = memory.querySelector('img')?.alt || 'Un recuerdo nuestro';
     image.classList.toggle('pixel-image', memory.querySelector('img')?.classList.contains('pixel-image'));
-    $('#photo-dialog-caption').textContent = memory.dataset.memoryCaption;
     photoDialog.showModal();
   }
   const profileChoice = event.target.closest('[data-profile]');
@@ -678,7 +692,13 @@ document.querySelectorAll('[data-music-toggle]').forEach((button) => button.addE
 $('#photo-dialog-close').addEventListener('click', () => photoDialog.close());
 photoDialog.addEventListener('click', (event) => { if (event.target === photoDialog) photoDialog.close(); });
 photoDialog.addEventListener('close', () => { if (lastPhotoTrigger?.isConnected && !homeView.hidden) lastPhotoTrigger.focus({ preventScroll: true }); });
-$('#profile-button').addEventListener('click', () => openProfilePicker());
+$('#profile-button').addEventListener('click', () => {
+  if (currentMode === 'platform' && currentState.started === true && typeof currentGame?.switchCharacter === 'function') {
+    currentGame.switchCharacter();
+    updateGameState(currentGame.getState());
+    if (status === 'playing') focusGameSurface();
+  } else openProfilePicker();
+});
 $('#profile-close').addEventListener('click', () => profileDialog.close());
 profileDialog.addEventListener('close', () => {
   if (profileWasPlaying && status === 'paused') resumeGame();

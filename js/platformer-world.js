@@ -46,6 +46,68 @@ export function createRunner(profile = 'dante', x = 80, y = PHYSICS.floor) {
   return { profile: profile === 'ella' ? 'ella' : 'dante', x, y, w: PHYSICS.playerWidth, h: PHYSICS.playerHeight, vx: 0, vy: 0, facing: 1, grounded: true, jumps: 0, coyote: .1, jumpBuffer: 0, cooldown: 0, powerTime: 0, airTrail: 0, checkpoint: { x, y }, checkpointIndex: 0, respawnTime: 0 };
 }
 
+const companionPose = p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, facing: p.facing, grounded: p.grounded, airTrail: p.airTrail || 0, respawnTime: p.respawnTime || 0 });
+function clearCompanionPose(world, pose, leader) {
+  const body = runnerBox({ ...pose, w: leader.w, h: leader.h });
+  return body.x >= 0 && body.x + body.w <= world.width &&
+    !world.gates.some(g => !g.broken && overlap(body, g)) &&
+    !world.crates.some(c => c.x > -500 && overlap(body, c));
+}
+function companionStandingSpot(world, leader) {
+  if (!leader.grounded) return null;
+  const surfaces = [...world.platforms, ...world.gates.filter(g => !g.broken), ...world.crates.filter(c => c.x > -500)];
+  for (const distance of [52, 44, 36, 28, 20, 12, 4, 0]) {
+    const pose = { ...companionPose(leader), x: leader.x - leader.facing * distance, vx: 0, vy: 0, grounded: true, airTrail: 0 };
+    if (clearCompanionPose(world, pose, leader) && surfaces.some(s => Math.abs(s.y - pose.y) < 2 && pose.x + leader.w / 2 > s.x + 4 && pose.x - leader.w / 2 < s.x + s.w - 4)) return pose;
+  }
+  return null;
+}
+
+/** A companion replays the leader's route without collecting items or moving
+ * obstacles. A short, bounded trail lets either sprite follow double jumps.
+ * The single authoritative runner remains unchanged when their roles switch.
+ */
+export function createCompanion(world, leader) {
+  const first = companionStandingSpot(world, leader) || companionPose(leader), end = companionPose(leader);
+  const distance = Math.hypot(end.x - first.x, end.y - first.y);
+  return { ...first, profile: leader.profile === 'ella' ? 'dante' : 'ella', w: leader.w, h: leader.h, powerTime: 0, distance, trail: [{ ...first, distance: 0 }, { ...end, distance }], leaderPose: end };
+}
+
+export function stepCompanion(companion, world, leader, dt) {
+  const previous = companion.leaderPose, moved = Math.hypot(leader.x - previous.x, leader.y - previous.y);
+  if (moved > 300 || leader.y > world.height) { Object.assign(companion, createCompanion(world, leader)); return; }
+  if (moved > .01) {
+    companion.distance += moved;
+    companion.trail.push({ ...companionPose(leader), distance: companion.distance });
+    while (companion.trail.length > 2 && (companion.trail.length > 256 || companion.trail[1].distance < companion.distance - 180)) companion.trail.shift();
+  }
+  companion.leaderPose = companionPose(leader);
+  const wanted = companion.distance - 52, trail = companion.trail;
+  let target = trail[0];
+  for (let i = 1; i < trail.length; i++) {
+    if (trail[i].distance >= wanted) {
+      const a = trail[i - 1], b = trail[i], t = clamp((wanted - a.distance) / Math.max(.01, b.distance - a.distance), 0, 1);
+      target = { ...b, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; break;
+    }
+    target = trail[i];
+  }
+  // Finish a jump when the leader stops on a ledge, rather than leaving the
+  // delayed sprite hanging in the air. The spot needs actual floor support.
+  const standing = companionStandingSpot(world, leader);
+  if (standing && (Math.abs(leader.vx) < 20 || (target.grounded && Math.abs(target.y - leader.y) < 2) || Math.hypot(target.x - leader.x, target.y - leader.y) < 75)) target = standing;
+  if (!clearCompanionPose(world, target, leader)) {
+    target = standing || [...trail].reverse().find(p => clearCompanionPose(world, p, leader)) || companionPose(leader);
+  }
+  const blend = 1 - Math.exp(-16 * Math.max(0, dt)), x = companion.x + (target.x - companion.x) * blend, y = companion.y + (target.y - companion.y) * blend;
+  const next = clearCompanionPose(world, { x, y }, leader) ? { x, y } : { x: target.x, y: target.y };
+  const oldX = companion.x, oldY = companion.y;
+  Object.assign(companion, companionPose(target), next, { profile: leader.profile === 'ella' ? 'dante' : 'ella', powerTime: 0 });
+  companion.vx = dt > 0 ? (companion.x - oldX) / dt : 0;
+  companion.vy = dt > 0 ? (companion.y - oldY) / dt : 0;
+  if (Math.abs(companion.vx) > 10) companion.facing = Math.sign(companion.vx);
+  else if (leader.grounded) companion.facing = leader.facing;
+}
+
 export function jumpRunner(player) {
   const grounded = player.grounded || player.coyote > 0;
   if (grounded) {

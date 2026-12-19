@@ -2,6 +2,15 @@
 
 Fecha de revisión: 19 de diciembre de 2026, Uruguay.
 
+## Plataformero con los dos personajes, carta y fotos
+
+- Dante y Ella recorren el mapa juntos. El acompañante repite una trayectoria acotada del líder, incluidos los saltos. E, el botón Cambiar y el botón del personaje en el encabezado intercambian sus lugares; X usa el poder del líder. No se reinicia la partida.
+- Las pruebas del motor cubren ambos personajes iniciales en áreas de 640 × 430, 263 × 567 y 822 × 314. Cambiar conserva la posición física, la velocidad, los saltos consumidos, la recarga de fuerza, los corazones y el punto de control. Se verificaron teclado, controles simultáneos y un solo intercambio por gesto táctil, sin un segundo cambio provocado por el clic sintetizado.
+- Veinticuatro recorridos completos del acompañante, en niveles 1, 4, 6 y 1000 y tres semillas por combinación, llegaron al final sin caídas. El acompañante no recoge objetos ni modifica obstáculos y no se incrusta en muros o cajas. El máximo observado fue de setenta muestras de recorrido y una separación de 88,96 píxeles.
+- Se corrigieron dos errores detectados durante esa revisión: un salto que se perdía al cambiar de personaje al mismo tiempo, y una copia de la distancia de un punto viejo del recorrido que podía dejar al acompañante atrás cerca de las cajas.
+- Sesenta y cinco escenarios del controlador de la página, con fábricas simuladas, conservan el selector inicial y los récords. El nombre, el avatar y la ayuda muestran el líder actual. El récord sigue asociado al personaje con el que empezó la partida; alternar no lo duplica ni lo transfiere. WhatsApp describe la partida como «Jugando con Dante y Ella».
+- La carta contiene el texto suministrado por Dante, incluido «>3<», y está disponible desde la navegación. La foto principal y las cuatro fotos de la galería conservan sus imágenes y textos alternativos, sin leyendas visibles debajo ni en la vista ampliada.
+
 ## Sacale los puntos negros
 
 - Nuevo juego con siete pasos: dos granitos de la cara, pintura de la mascarilla en la nariz, ventilación, salto de diez minutos, despegado, tres puntos con herramienta y tres con dedos. Cada rutina completa suma diez puntos y el total se conserva entre rutinas y niveles.
