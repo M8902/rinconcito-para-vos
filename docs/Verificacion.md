@@ -2,6 +2,16 @@
 
 Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 
+## Revisión de la ampliación en el sitio publicado
+
+- La portada muestra «Con amor para vos», la frase de bienvenida aprobada y «De Dante, con cariño», sin abrir el selector de personajes.
+- Acaricia al gatito: al tocar un gato en el mapa, el personaje se acerca y abre el encuentro individual. Caricia, cepillo, pelotita y premio reaccionan y puntúan. Se alcanzaron 24 puntos, nivel 2 y 14 de 20 en el nivel actual; pausa, continuación y vuelta al barrio conservaron ese resultado y generaron otra cuadra.
+- La escena de cuidados muestra la hoja de manos de Ella. Desquitate con el novio mostró la hoja distinta de Dante.
+- Muñeco: lanzamiento con mouse, guante por teclado, combo ×2, desbloqueo de pelota a cinco puntos y de martillo a diez. Se observó el paso a nivel 2 con un punto sobrante y la pelota física.
+- Mano larga simulator inicia directamente como Ella aunque el perfil guardado sea Dante; no abre el selector, oculta el cambio de personaje y muestra la mano de Ella y el escenario ampliado.
+- El enlace de WhatsApp incluye los nombres nuevos y el récord del perfil correcto. Sólo se inspeccionó el enlace; no se enviaron mensajes.
+- Revisión de los juegos ampliados en ventanas de 320 × 720 y 844 × 390: el paseo, el encuentro individual y el muñeco caben en el área expandida. A 320 px, los cuidados ocupan 304 px de ancho, los botones de herramientas tienen 55 px y el regreso al paseo conserva 44 px de alto. Una caricia por puntero sumó un punto. El inventario del muñeco se desplaza verticalmente y permite alcanzar «Ordenar»; al cambiar a horizontal, el escenario se reajusta y conserva la partida.
+
 ## Interacción en navegador de la versión anterior
 
 - Portada, selección de personaje, navegación y carga de los sprites finales.
