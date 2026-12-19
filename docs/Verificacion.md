@@ -8,8 +8,16 @@ Fecha de revisión: 19 de diciembre de 2026, Uruguay.
 - Las pruebas del motor cubren ambos personajes iniciales en áreas de 640 × 430, 263 × 567 y 822 × 314. Cambiar conserva la posición física, la velocidad, los saltos consumidos, la recarga de fuerza, los corazones y el punto de control. Se verificaron teclado, controles simultáneos y un solo intercambio por gesto táctil, sin un segundo cambio provocado por el clic sintetizado.
 - Veinticuatro recorridos completos del acompañante, en niveles 1, 4, 6 y 1000 y tres semillas por combinación, llegaron al final sin caídas. El acompañante no recoge objetos ni modifica obstáculos y no se incrusta en muros o cajas. El máximo observado fue de setenta muestras de recorrido y una separación de 88,96 píxeles.
 - Se corrigieron dos errores detectados durante esa revisión: un salto que se perdía al cambiar de personaje al mismo tiempo, y una copia de la distancia de un punto viejo del recorrido que podía dejar al acompañante atrás cerca de las cajas.
-- Sesenta y cinco escenarios del controlador de la página, con fábricas simuladas, conservan el selector inicial y los récords. El nombre, el avatar y la ayuda muestran el líder actual. El récord sigue asociado al personaje con el que empezó la partida; alternar no lo duplica ni lo transfiere. WhatsApp describe la partida como «Jugando con Dante y Ella».
+- Cuatro pruebas adicionales de tiempo, combinando ambos personajes con teclado y puntero, conservaron una pulsación de movimiento de 300 ms sin cuadros intermedios. Los cuadros atrasados no repiten el avance y un toque de salto de 100 ms produce un solo salto. Los cambios de entrada procesan el intervalo transcurrido antes de soltar el control.
+- Setenta y dos escenarios del controlador de la página, con fábricas simuladas, conservan el selector inicial y los récords. El nombre, el avatar y la ayuda muestran el líder actual. El récord sigue asociado al personaje con el que empezó la partida; alternar no lo duplica ni lo transfiere. WhatsApp describe la partida como «Jugando con Dante y Ella».
+- La prueba real con los controles de pantalla detectó que un clic podía confundirse con una elección del selector, porque el contenedor del juego también anuncia su perfil actual. La selección ahora sólo escucha botones del modal. Se agregaron casos que conservan la partida tras un clic después del intercambio, además de los juegos que fuerzan Ella con una preferencia anterior distinta.
 - La carta contiene el texto suministrado por Dante, incluido «>3<», y está disponible desde la navegación. La foto principal y las cuatro fotos de la galería conservan sus imágenes y textos alternativos, sin leyendas visibles debajo ni en la vista ampliada.
+
+### Comprobación en el sitio publicado
+
+- Se inició con Dante, se avanzó con Ella siguiéndolo, se cambió a Ella mediante E y se rompió el primer muro usando X. Al volver a Dante se conservaron los tres puntos; su doble salto mostró cero de dos saltos disponibles y la reacción de impulso extra.
+- Escape dejó la partida pausada. El botón del encabezado cambió el líder sin cerrar la pausa ni perder los puntos. El enlace de WhatsApp mostró tres puntos, nivel uno y «Jugando con Dante y Ella»; no se enviaron mensajes.
+- La carta mostró el texto completo y «>3<». Las cuatro fotografías aparecen sin leyendas y la fotografía del pancho se abrió con su descripción alternativa, sin texto visible debajo.
 
 ## Sacale los puntos negros
 

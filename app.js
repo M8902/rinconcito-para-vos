@@ -592,7 +592,7 @@ function updateProfileUI() {
     $(`[data-profile-ability="${profile}-primary"]`).textContent = lines[0];
     $(`[data-profile-ability="${profile}-secondary"]`).textContent = lines[1];
   }
-  document.querySelectorAll('[data-profile]').forEach((button) => {
+  document.querySelectorAll('.profile-choice[data-profile]').forEach((button) => {
     const chosen = button.dataset.profile === (currentMode === 'platform' && currentState.started === true ? activeProfileId() : selectedProfile);
     button.classList.toggle('is-selected', chosen);
     button.setAttribute('aria-pressed', String(chosen));
@@ -672,7 +672,7 @@ document.addEventListener('click', (event) => {
     image.classList.toggle('pixel-image', memory.querySelector('img')?.classList.contains('pixel-image'));
     photoDialog.showModal();
   }
-  const profileChoice = event.target.closest('[data-profile]');
+  const profileChoice = event.target.closest('.profile-choice[data-profile]');
   if (profileChoice) selectProfile(profileChoice.dataset.profile);
 });
 
