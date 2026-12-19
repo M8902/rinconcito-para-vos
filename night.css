@@ -60,3 +60,40 @@ body{background:radial-gradient(ellipse at 72% 0,#33283e 0,transparent 42%),#1a2
 @media(max-width:620px){.game-stage{height:clamp(430px,calc(100dvh - 280px),640px);min-height:430px}.platform-art:before{box-shadow:50px 13px #616a7c,14px -7px #c9b68d}#game-mount .buddy-game{padding:6px}}
 body.game-expanded .game-stage{height:auto;min-height:0}
 body.game-fullscreen #game-view{background:#141a2b}
+
+/* Arcade nightfall: six original pixel-emblem game covers. */
+#juegos.games-section{position:relative;margin-top:26px;padding:32px 25px 36px;border-radius:26px;border:1px solid #3f4d61;background:radial-gradient(ellipse at 80% 5%,#483044 0%,transparent 48%),linear-gradient(160deg,#162034,#10192a 65%,#1d2736);box-shadow:0 22px 60px #090d1c25;overflow:hidden}
+#juegos.games-section:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;background-image:radial-gradient(#ffc993 1px,transparent 1px);background-size:26px 26px}
+#juegos .section-heading{position:relative;align-items:end;margin-bottom:26px}
+#juegos .section-heading .eyebrow{color:#d8a976}
+#juegos h2{color:#f4e4cb;letter-spacing:-1.3px}
+#juegos .arcade-subtitle{color:#b9aabb;font-size:12px;line-height:1.6;margin:7px 0 0}
+#juegos .games-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{min-width:0;grid-column:auto;display:grid;grid-template-columns:44% minmax(0,1fr);min-height:238px;border:1px solid #566078;border-radius:18px;background:linear-gradient(135deg,#242d41,#1b2335);box-shadow:0 7px 0 #0b101e50,0 15px 32px #03040c38;color:#f2e4cc;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;text-decoration:none}
+#juegos .game-card:hover,#juegos .game-card:focus-visible{transform:translateY(-5px);border-color:#d9ae82;box-shadow:0 8px 0 #0b101e60,0 19px 32px #03040c5b}
+#juegos .game-card:focus-visible{outline:3px solid #f3cd89;outline-offset:3px}
+#juegos .game-card-art{min-height:238px;height:100%;background:radial-gradient(circle at 55% 42%,var(--arcade-halo,#75475b) 0%,#1d2636 70%);border-right:1px solid #52607868}
+#juegos .game-card-grab{--arcade-halo:#683653}
+#juegos .game-card-shoot{--arcade-halo:#654039}
+#juegos .game-card-buddy{--arcade-halo:#4d385d}
+#juegos .game-card-cats{--arcade-halo:#3e4c62}
+#juegos .game-card-platform{--arcade-halo:#30564c}
+#juegos .game-card-spa{--arcade-halo:#5b3b4e}
+#juegos .game-card-art>:not(.game-card-logo):not(.card-number){display:none!important}
+#juegos .game-card-art .card-number{z-index:3;top:12px;left:12px;color:#f1d0a3;font-size:10px;letter-spacing:1px;opacity:.8}
+#juegos .game-card-logo{display:block;position:relative;z-index:2;width:98%;max-width:280px;height:auto;max-height:230px;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 9px 12px #0508119c);transition:transform .25s ease}
+#juegos .game-card:hover .game-card-logo{transform:translateY(-5px) scale(1.055)}
+#juegos .game-card-copy{padding:20px 16px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#juegos .card-kicker{color:#dfb586!important;font:700 8px/1.4 var(--mono,monospace)!important;letter-spacing:.9px;margin:0 0 11px!important}
+#juegos .game-card h3{color:#fff0d9;font-family:var(--serif,Georgia),serif;font-size:clamp(20px,2vw,25px);line-height:1.12;margin-bottom:10px}
+#juegos .game-card-copy>p:not(.card-kicker){color:#bfc2cc;font-size:11px;line-height:1.7;min-height:0;margin:0}
+#juegos .card-bottom{margin-top:15px;padding-top:12px;border-top:1px solid #66718555;display:flex;align-items:center;gap:9px}
+#juegos .record-label{color:#abaec3;font-size:9px;max-width:none;flex:1;line-height:1.5}
+#juegos .card-bottom:after{content:"JUGAR";font:800 10px var(--mono,monospace);letter-spacing:1px;color:#ffd69c;order:2}
+#juegos .round-arrow{order:3;flex:none;width:32px;height:32px;background:#844b65!important;border:1px solid #ab738a;color:#fff3e4!important}
+#juegos .games-footnote{position:relative;color:#c6b8c2;border-top:1px solid #49556c;padding-top:20px;margin-top:24px}
+#juegos .games-footnote .icon{color:#f0c48a}
+@media(max-width:1020px){#juegos.games-section{padding:25px 18px 29px}#juegos .games-grid{grid-template-columns:1fr 1fr;gap:12px}#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{grid-template-columns:41% minmax(0,1fr);min-height:230px}#juegos .game-card-art{min-height:230px}#juegos .game-card-copy{padding:15px 12px}#juegos .game-card h3{font-size:20px}#juegos .card-bottom:after{font-size:8px}}
+@media(max-width:790px){#juegos .games-grid{grid-template-columns:1fr}#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{grid-template-columns:40% minmax(0,1fr);min-height:190px}#juegos .game-card-art{min-height:190px}#juegos .game-card-logo{max-height:190px}#juegos .game-card-copy{padding:14px 14px}#juegos .game-card h3{font-size:21px}#juegos .card-bottom:after{font-size:9px}}
+@media(max-width:420px){#juegos.games-section{margin-inline:-9px;padding:22px 12px 25px;border-radius:17px}#juegos .game-card,#juegos .game-card-platform,#juegos .game-card-spa{grid-template-columns:42% minmax(0,1fr);min-height:178px}#juegos .game-card-art{min-height:178px}#juegos .game-card-logo{width:108%;max-height:175px}#juegos .game-card-copy{padding:12px 10px}#juegos .game-card h3{font-size:18px}#juegos .game-card-copy>p:not(.card-kicker){font-size:10px;line-height:1.55}#juegos .card-kicker{font-size:7px!important;letter-spacing:0}#juegos .record-label{font-size:8px}#juegos .card-bottom{margin-top:10px;padding-top:9px;gap:4px}#juegos .card-bottom:after{font-size:8px}#juegos .round-arrow{width:25px;height:25px}#juegos .arcade-subtitle{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#juegos .game-card,#juegos .game-card-logo{transition:none}}
