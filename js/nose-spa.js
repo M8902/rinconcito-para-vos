@@ -133,7 +133,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   }
   function spray(x, y, type = 'point') {
     const count = reducedMotion ? 3 : type === 'complete' ? 20 : 9;
-    for (let i = 0; i < count; i++) particles.push({ x, y, vx: (Math.random() - .5) * 75, vy: -25 - Math.random() * 70, life: 600 + Math.random() * 400, age: 0, kind: i % 3 === 0 ? 'heart' : 'spark', color: ['#d18ba8', '#ead19c', '#bdc9a9'][i % 3] });
+    for (let i = 0; i < count; i++) particles.push({ x, y, vx: (Math.random() - .5) * 75, vy: -25 - Math.random() * 70, life: 600 + Math.random() * 400, age: 0, bornAt: state.elapsed, kind: i % 3 === 0 ? 'heart' : 'spark', color: ['#d18ba8', '#ead19c', '#bdc9a9'][i % 3] });
     if (particles.length > 60) particles.splice(0, particles.length - 60);
   }
   function consumeEvents() {
@@ -141,7 +141,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     for (const event of events) {
       if (event.type === 'points') {
         audio.play(event.part === 'mask' ? 'peel' : 'pop');
-        if (event.part === 'mask') { maskReceipt = 2200; spray(width * .65, height * .58); }
+        if (event.part === 'mask') { maskReceipt = state.elapsed + 2200; spray(width * .65, height * .58); }
         else { const position = targetPosition(event.target, event.part); spray(position.x, position.y); }
         releaseHold(); say(`+${event.points} ${event.points === 1 ? 'punto' : 'puntos'}. ${state.routinePoints} de 10 en esta rutina.`);
       } else if (event.type === 'stage') {
@@ -302,7 +302,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     if (showTool) drawTool(x, y, active);
   }
   function drawReceipt() {
-    if (maskReceipt <= 0 || state.stage !== 'tool') return;
+    if (maskReceipt <= state.elapsed || state.stage !== 'tool') return;
     const w = Math.min(98, width * .42), x = width - w - 10, y = 12;
     roundedRect(x, y, w, 53, 10, '#fff8efed'); ctx.save(); ctx.translate(x + w / 2, y + 25); ctx.rotate(-.1); roundedRect(-w * .34, -12, w * .68, 24, 5, '#6a5a71'); ctx.fillStyle = '#e5d2b6'; for (let i = 0; i < 7; i++) ctx.fillRect(-w * .25 + i * w * .08, -5 + (i % 2) * 5, 2, 5); ctx.restore();
     ctx.fillStyle = '#98738a'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('¡Salieron!', x + w / 2, y + 46);
@@ -314,15 +314,28 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   }
   function tick(now) {
     if (paused || destroyed) return;
-    const dt = Math.min(50, Math.max(0, now - lastTime)); lastTime = now; clockTime += dt;
-    const previousStage = state.stage;
-    stepSpa(state, dt, { held: Boolean(hold), accessible: Boolean(hold?.accessible), target: hold?.target ?? -1 });
-    if (hold && previousStage === 'fan') audio.play('fan');
-    if (hold?.accessible && previousStage === 'apply') audio.play('brush');
-    if (hold?.accessible && previousStage === 'peel') audio.play('peel');
-    consumeEvents();
-    for (const particle of particles) { particle.age += dt; if (!reducedMotion) { particle.x += particle.vx * dt / 1000; particle.y += particle.vy * dt / 1000; particle.vy += dt * .04; } }
-    particles = particles.filter(particle => particle.age < particle.life); maskReceipt = Math.max(0, maskReceipt - dt);
+    const elapsed = Math.min(1500, Math.max(0, now - lastTime)), visualStep = Math.min(50, elapsed);
+    lastTime = now; clockTime += elapsed;
+    const sounds = new Set();
+    // Keep real interaction time when a browser renders slowly. Event handling
+    // between bounded steps releases the gesture before another target or stage.
+    for (let remaining = elapsed; remaining > 0;) {
+      const dt = Math.min(50, remaining);
+      if (hold && state.stage === 'fan') sounds.add('fan');
+      if (hold?.accessible && state.stage === 'apply') sounds.add('brush');
+      if (hold?.accessible && state.stage === 'peel') sounds.add('peel');
+      stepSpa(state, dt, { held: Boolean(hold), accessible: Boolean(hold?.accessible), target: hold?.target ?? -1 });
+      consumeEvents();
+      remaining -= dt;
+    }
+    for (const sound of sounds) audio.play(sound);
+    for (const particle of particles) {
+      const previousAge = particle.age;
+      particle.age = Math.max(0, state.elapsed - particle.bornAt);
+      const dt = Math.min(visualStep, Math.max(0, particle.age - previousAge));
+      if (!reducedMotion) { particle.x += particle.vx * dt / 1000; particle.y += particle.vy * dt / 1000; particle.vy += dt * .04; }
+    }
+    particles = particles.filter(particle => particle.age < particle.life);
     updateLabels(); draw(); raf = requestAnimationFrame(tick);
   }
   function pause() { if (destroyed) return; paused = true; root.dataset.paused = 'true'; cancelAnimationFrame(raf); releaseHold(); pointer = null; audio.setMuted(true); updateLabels(); draw(); publish(); }
