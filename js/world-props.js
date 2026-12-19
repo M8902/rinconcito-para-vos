@@ -13,10 +13,21 @@ export const WORLD_PROP_FRAMES = Object.freeze({
 });
 let loading;
 export function loadWorldProps() {
-  if (!loading) loading = new Promise((resolve, reject) => {
+  if (!loading) loading = new Promise(resolve => {
     const image = new Image();
-    image.onload = () => resolve({ image, frames: WORLD_PROP_FRAMES });
-    image.onerror = () => { loading = null; reject(new Error('No se pudo cargar el arte del barrio.')); };
+    let settled = false;
+    const done = ok => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      image.onload = null;
+      image.onerror = null;
+      const safeImage = ok ? image : document.createElement('canvas');
+      resolve({ image: safeImage, frames: ok ? WORLD_PROP_FRAMES : {} });
+    };
+    const timeout = setTimeout(() => done(false), 5000);
+    image.onload = () => done(true);
+    image.onerror = () => done(false);
     image.src = new URL('../assets/night-world-props.png', import.meta.url).href;
   });
   return loading;
