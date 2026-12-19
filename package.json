@@ -1,0 +1,11 @@
+{
+  "name": "un-rinconcito-para-vos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Un regalo de Dante: recuerdos y cuatro minijuegos pixel art.",
+  "scripts": {
+    "dev": "python3 scripts/serve.py",
+    "check": "node scripts/check.mjs"
+  }
+}

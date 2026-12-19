@@ -1,0 +1,593 @@
+{
+  "format": "Dante y Ella 8bit asset atlas v2",
+  "units": "Coordenadas en pixeles de la imagen PNG original; origen arriba a la izquierda.",
+  "renderNotes": [
+    "Usar muestreo de textura nearest-neighbor para conservar el aspecto pixelado.",
+    "Las hojas de sprites tienen transparencia RGBA; conservar el canal alfa.",
+    "Para bordes de sprite netos se puede usar alphaTest de 0.5 al integrarlas en un motor 3D.",
+    "Las poses corporales tienen rectangulos de distinto tamano: usar una escala de pixeles consistente, sin estirar cada pose para llenar el mismo rectangulo.",
+    "La imagen de la pareja es una ilustracion opaca para la pagina o album."
+  ],
+  "sheets": {
+    "caras": {
+      "image": "assets/dante-caras-8bit.png",
+      "size": {
+        "w": 1536,
+        "h": 1024
+      },
+      "frames": {
+        "distraido": {
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        },
+        "mirando": {
+          "frame": {
+            "x": 512,
+            "y": 0,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        },
+        "sorprendido": {
+          "frame": {
+            "x": 1024,
+            "y": 0,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        },
+        "gritando": {
+          "frame": {
+            "x": 0,
+            "y": 512,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        },
+        "mareado": {
+          "frame": {
+            "x": 512,
+            "y": 512,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        },
+        "sonriendo": {
+          "frame": {
+            "x": 1024,
+            "y": 512,
+            "w": 512,
+            "h": 512
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.97
+          }
+        }
+      }
+    },
+    "personajes": {
+      "image": "assets/dante-personajes-8bit.png",
+      "size": {
+        "w": 1536,
+        "h": 1024
+      },
+      "frames": {
+        "distraido": {
+          "frame": {
+            "x": 131,
+            "y": 7,
+            "w": 246,
+            "h": 497
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.983903
+          }
+        },
+        "alerta": {
+          "frame": {
+            "x": 608,
+            "y": 7,
+            "w": 266,
+            "h": 497
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.983903
+          }
+        },
+        "gritando": {
+          "frame": {
+            "x": 1078,
+            "y": 7,
+            "w": 330,
+            "h": 496
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.983871
+          }
+        },
+        "impacto": {
+          "frame": {
+            "x": 81,
+            "y": 529,
+            "w": 356,
+            "h": 479
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.983299
+          }
+        },
+        "corriendo": {
+          "frame": {
+            "x": 514,
+            "y": 525,
+            "w": 369,
+            "h": 482
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.983402
+          }
+        },
+        "caido": {
+          "frame": {
+            "x": 939,
+            "y": 742,
+            "w": 581,
+            "h": 232
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.965517
+          }
+        }
+      }
+    },
+    "espaldas_coca": {
+      "image": "assets/dante-espaldas-coca-8bit.png",
+      "size": {
+        "w": 1536,
+        "h": 1024
+      },
+      "frames": {
+        "espaldas": {
+          "frame": {
+            "x": 166,
+            "y": 9,
+            "w": 211,
+            "h": 487
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991786
+          }
+        },
+        "corriendo_1": {
+          "frame": {
+            "x": 618,
+            "y": 15,
+            "w": 238,
+            "h": 483
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991718
+          }
+        },
+        "corriendo_2": {
+          "frame": {
+            "x": 1098,
+            "y": 16,
+            "w": 261,
+            "h": 482
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991701
+          }
+        },
+        "agarrado": {
+          "frame": {
+            "x": 140,
+            "y": 516,
+            "w": 284,
+            "h": 474
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991561
+          }
+        },
+        "tomando_coca": {
+          "frame": {
+            "x": 599,
+            "y": 517,
+            "w": 291,
+            "h": 488
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991803
+          }
+        },
+        "abrazando_coca": {
+          "frame": {
+            "x": 1117,
+            "y": 517,
+            "w": 243,
+            "h": 488
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.991803
+          }
+        }
+      }
+    },
+    "controles_dante": {
+      "image": "assets/controles-dante-8bit.png",
+      "size": {
+        "w": 1254,
+        "h": 1254
+      },
+      "frames": {
+        "mano_reposo": {
+          "frame": {
+            "x": 161,
+            "y": 168,
+            "w": 401,
+            "h": 385
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.98961
+          }
+        },
+        "mano_agarrando": {
+          "frame": {
+            "x": 788,
+            "y": 193,
+            "w": 363,
+            "h": 360
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.988889
+          }
+        },
+        "pistola_reposo": {
+          "frame": {
+            "x": 240,
+            "y": 780,
+            "w": 322,
+            "h": 400
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.99
+          }
+        },
+        "pistola_disparo": {
+          "frame": {
+            "x": 750,
+            "y": 663,
+            "w": 406,
+            "h": 517
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.992263
+          }
+        }
+      }
+    },
+    "controles": {
+      "image": "assets/controles-ella-8bit.png",
+      "size": {
+        "w": 1254,
+        "h": 1254
+      },
+      "frames": {
+        "mano_reposo": {
+          "frame": {
+            "x": 161,
+            "y": 140,
+            "w": 396,
+            "h": 413
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.990315
+          }
+        },
+        "mano_agarrando": {
+          "frame": {
+            "x": 785,
+            "y": 182,
+            "w": 377,
+            "h": 371
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.989218
+          }
+        },
+        "pistola_reposo": {
+          "frame": {
+            "x": 223,
+            "y": 768,
+            "w": 334,
+            "h": 412
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.990291
+          }
+        },
+        "pistola_disparo": {
+          "frame": {
+            "x": 718,
+            "y": 664,
+            "w": 441,
+            "h": 516
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.992248
+          }
+        }
+      }
+    },
+    "bebidas": {
+      "image": "assets/bebidas-8bit.png",
+      "size": {
+        "w": 1254,
+        "h": 1254
+      },
+      "frames": {
+        "coca_original": {
+          "frame": {
+            "x": 226,
+            "y": 42,
+            "w": 227,
+            "h": 549
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.992714
+          }
+        },
+        "coca_zero": {
+          "frame": {
+            "x": 799,
+            "y": 42,
+            "w": 226,
+            "h": 549
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.992714
+          }
+        },
+        "nix_cola": {
+          "frame": {
+            "x": 226,
+            "y": 665,
+            "w": 229,
+            "h": 570
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.992982
+          }
+        },
+        "nix_pomelo": {
+          "frame": {
+            "x": 797,
+            "y": 665,
+            "w": 232,
+            "h": 569
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.99297
+          }
+        }
+      }
+    },
+    "ella": {
+      "image": "assets/ella-personaje-8bit.png",
+      "size": {
+        "w": 2172,
+        "h": 724
+      },
+      "frames": {
+        "reposo": {
+          "frame": {
+            "x": 228,
+            "y": 22,
+            "w": 323,
+            "h": 684
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.994152
+          }
+        },
+        "fuerza": {
+          "frame": {
+            "x": 912,
+            "y": 22,
+            "w": 360,
+            "h": 684
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.994152
+          }
+        },
+        "coca_zero": {
+          "frame": {
+            "x": 1621,
+            "y": 22,
+            "w": 355,
+            "h": 684
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.994152
+          }
+        }
+      }
+    },
+    "eliminado": {
+      "image": "assets/dante-eliminado-8bit.png",
+      "size": {
+        "w": 1774,
+        "h": 887
+      },
+      "frames": {
+        "cara": {
+          "frame": {
+            "x": 109,
+            "y": 28,
+            "w": 728,
+            "h": 842
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.995249
+          }
+        },
+        "cuerpo": {
+          "frame": {
+            "x": 889,
+            "y": 176,
+            "w": 837,
+            "h": 676
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.994083
+          }
+        }
+      }
+    },
+    "gatitos": {
+      "image": "assets/gatitos-8bit.png",
+      "size": {
+        "w": 1536,
+        "h": 1024
+      },
+      "frames": {
+        "naranja": {
+          "frame": {
+            "x": 31,
+            "y": 0,
+            "w": 385,
+            "h": 499
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.9939879759519038
+          }
+        },
+        "gris": {
+          "frame": {
+            "x": 538,
+            "y": 117,
+            "w": 457,
+            "h": 359
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.9916434540389972
+          }
+        },
+        "carey": {
+          "frame": {
+            "x": 1099,
+            "y": 6,
+            "w": 393,
+            "h": 484
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.993801652892562
+          }
+        },
+        "naranja_mimos": {
+          "frame": {
+            "x": 28,
+            "y": 522,
+            "w": 390,
+            "h": 490
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.9938775510204082
+          }
+        },
+        "gris_mimos": {
+          "frame": {
+            "x": 537,
+            "y": 627,
+            "w": 458,
+            "h": 360
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.9916666666666667
+          }
+        },
+        "carey_mimos": {
+          "frame": {
+            "x": 1106,
+            "y": 541,
+            "w": 385,
+            "h": 462
+          },
+          "pivot": {
+            "x": 0.5,
+            "y": 0.9935064935064936
+          }
+        }
+      }
+    }
+  },
+  "illustration": {
+    "image": "assets/nosotros-pancho-8bit.png",
+    "size": {
+      "w": 1086,
+      "h": 1448
+    }
+  }
+}
