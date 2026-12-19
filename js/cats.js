@@ -523,7 +523,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     context.fillStyle = '#a9bc9a42'; context.beginPath(); context.ellipse(cat.x, cat.y + 2, w * .39, Math.max(3, w * .045), 0, 0, Math.PI * 2); context.fill();
     if (cats[selected] === cat) {
       context.strokeStyle = '#b47b9c'; context.lineWidth = 2; context.setLineDash(keyboardSelection ? [4, 3] : []);
-      context.strokeRect(cat.bounds.left - 4, cat.bounds.top - 4, cat.bounds.right - cat.bounds.left + 8, cat.bounds.bottom - cat.bounds.top + 7); context.setLineDash([]);
+      context.beginPath(); context.ellipse(cat.x, cat.y + 3, Math.max(25, w * .5), Math.max(7, w * .075), 0, 0, Math.PI * 2); context.stroke(); context.setLineDash([]);
     }
     context.save(); context.translate(cat.x, cat.y - bob - jump);
     if (walking && cat.direction < 0) context.scale(-1, 1);

@@ -406,7 +406,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-c') : await import('./js/arena.js?v=20261218-c');
+    const module = mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-d') : await import('./js/arena.js?v=20261218-c');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);

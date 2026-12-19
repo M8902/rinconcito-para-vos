@@ -1,5 +1,5 @@
 import { getLevelConfig } from './progress.js?v=20261218-c';
-import { createCatsGame as createCareGame } from './cats.js?v=20261218-c';
+import { createCatsGame as createCareGame } from './cats.js?v=20261218-d';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 
 const BASE = new URL('../', import.meta.url);
@@ -191,7 +191,7 @@ export async function createCatsGame(container, { profile='dante', onUpdate=()=>
     if(destroyed||token!==encounterToken)return;
     encounterToken++;const previous=care;care=null;lastCareTotal=0;previous?.destroy();careMount.replaceChildren();
     careMount.hidden=true;mapPane.hidden=false;loading.hidden=true;mapPane.removeAttribute('aria-busy');phase='walk';root.dataset.scene=phase;delete root.dataset.encounterCat;
-    cancelDestination();cats.forEach(cat=>cat.locked=false);
+    cancelDestination();cats.forEach(cat=>cat.locked=false);live.textContent='Volviste al paseo. Tus puntos siguen guardados. Buscá otro gatito.';
     if(pendingRegeneration)makeMap();updateCount();updateNearest();effects.setMuted(muted||paused);
     if(!paused){unlock();startLoop();canvas.focus({preventScroll:true});}draw();publish();
   }
