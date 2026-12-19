@@ -2,6 +2,25 @@
 
 Fecha de revisión: 19 de diciembre de 2026, Uruguay.
 
+## Mapas ampliados y ambientación nocturna
+
+Los apartados siguientes registran cada ampliación; esta sección describe la configuración más reciente.
+
+| Juego | Inicio, niveles 1–3 | Niveles 4–5 | Nivel 6 en adelante |
+| --- | --- | --- | --- |
+| Arenas de agarrar y disparar | 8 × 8 sectores | 10 × 10 sectores | 12 × 12 sectores |
+| Paseo de gatos | 43 × 43 casillas | 53 × 53 casillas | 63 × 63 casillas |
+| Plataformero | 5 tramos, 3.640 px | 7 tramos, 5.000 px | 9 tramos, 6.360 px |
+
+- La arena del muñeco tiene un 22 % más de extensión en cada eje lógico, aproximadamente un 49 % más de superficie para jugar, con las coordenadas de puntero adaptadas. Sus cuatro ambientes recibieron paredes, ventanas, suelos, muebles, vegetación o máquinas recreativas con más detalle. La escena de cuidados faciales mantiene sus blancos y su acercamiento a la nariz, dentro de un ambiente nocturno de azulejos, espejo, luces cálidas y estanterías.
+- Una nueva hoja de arte original de 1774 × 887 píxeles contiene ocho objetos con transparencia: árbol iluminado, farol, banco, flores, café, arco, caja y cipreses. Los seis juegos comparten ese arte mediante `world-props.js`; las manos, caras y gatos personalizados se conservan.
+- El sitio y los controles usan azul profundo, vino y verde bosque, con texto claro y acentos ámbar. Se revisaron los contrastes del botón para saltar la espera y el enlace para saltar al contenido; los botones táctiles y sus rótulos mantienen su tamaño.
+- Gatos: veinticuatro mapas ampliados, con ambos perfiles y niveles 1, 4, 6 y 1000, mantuvieron accesibles todos los gatos y ovillos. Los límites son 3.969 casillas, 144 manzanas y trece gatos; dos gatos aparecen cerca del inicio. Se conservaron las reglas de ocho cuidados y extensión a dieciséis, inventario, pausa, retorno y puntos sobrantes. Pulsaciones de 300 ms entre cuadros siguen moviendo al personaje sin duplicar tiempo.
+- Plataformero: veinticuatro recorridos completos con acompañante pasaron sin caídas ni bloqueos. Doscientos cuarenta saltos verificaron que los balcones nuevos se pueden alcanzar con salto normal. Se conservan hasta 72 corazones, nueve muros, nueve cajas y 64 plataformas, además del intercambio, las habilidades, la pausa y la entrada con cuadros lentos.
+- Muñeco: se verificaron el puntero convertido al espacio ampliado, catorce articulaciones dentro de límites, los cuatro ambientes, herramientas, combos, desbloqueos, cancelación, pausa y limpieza en escritorio, móvil estrecho y horizontal bajo.
+- Spa: la rutina completa y las pausas siguen pasando, con cinco tamaños de pantalla y cuadros de uno y un segundo y medio. La nariz queda dentro del área interactiva y los nuevos adornos no afectan las coordenadas de extracción.
+- Arenas: setenta y dos mapas ampliados mantuvieron conectadas y libres 1.524 posiciones de jugadores, personajes y suministros. Las escaleras en cuatro orientaciones y las tres terrazas son transitables con salto simple. Se conservaron las pruebas de disparos, resistencia, doble salto y alcance. Treinta y seis casos del renderizador Canvas cubrieron tres tamaños, cuatro orientaciones y tres inclinaciones de cámara, con el panorama nocturno y la transparencia de los adornos. Los máximos observados fueron 369 obstáculos y 964 objetos de escena.
+
 ## Plataformero con los dos personajes, carta y fotos
 
 - Dante y Ella recorren el mapa juntos. El acompañante repite una trayectoria acotada del líder, incluidos los saltos. E, el botón Cambiar y el botón del personaje en el encabezado intercambian sus lugares; X usa el poder del líder. No se reinicia la partida.

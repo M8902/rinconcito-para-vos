@@ -11,7 +11,7 @@ export const runnerBox = p => ({ x: p.x - p.w / 2, y: p.y - p.h, w: p.w, h: p.h 
  */
 export function generatePlatformWorld(level = 1, random = Math.random) {
   const n = Math.max(1, Math.floor(Number(level) || 1));
-  const sections = n <= 3 ? 3 : n <= 5 ? 4 : 5;
+  const sections = n <= 3 ? 5 : n <= 5 ? 7 : 9;
   const width = sections * 680 + 240, floor = PHYSICS.floor;
   const world = { level: n, width, height: 760, floor, sections, platforms: [], gates: [], crates: [], coins: [], gaps: [], checkpoints: [{ x: 80, y: floor }], decorations: [], portal: { x: width - 110, y: floor - 82, w: 55, h: 82 }, seed: Math.floor(random() * 1e6) };
   for (let i = 0; i < sections; i++) {
@@ -20,25 +20,35 @@ export function generatePlatformWorld(level = 1, random = Math.random) {
     world.crates.push({ x: origin + 398 + Math.floor(random() * 3) * 8, y: floor - 42, w: 42, h: 42, vx: 0, vy: 0, heavy: true, id: i });
     if (i > 0) world.platforms.push({ x: origin + 76, y: floor - (56 + Math.floor(random() * 4) * 4), w: 102 + variation, h: 15, kind: 'flower' });
     world.platforms.push({ x: origin + 207, y: floor - (164 + Math.floor(random() * 3) * 8), w: 104 + variation, h: 16, kind: 'roof' });
+    // An optional staircase of balconies climbs into a pocket roof garden.
+    // Every rise is within a normal jump, so either leader can explore it.
+    // Its entrance is after the gate: the first wall still teaches the powers.
+    world.platforms.push({ x: origin + 346, y: floor - 56, w: 88, h: 16, kind: 'flower' });
+    world.platforms.push({ x: origin + 433, y: floor - 116, w: 88, h: 16, kind: 'balcony' });
+    world.platforms.push({ x: origin + 519, y: floor - 176, w: 90, h: 16, kind: 'balcony' });
+    world.platforms.push({ x: origin + 605, y: floor - 236, w: 106, h: 18, kind: 'garden' });
     // A gap is narrow enough for either character's normal jump at full speed.
     if (i > 0 || n > 1) world.gaps.push({ x: origin + 510, w: 66 + Math.floor(random() * 3) * 4 });
     world.checkpoints.push({ x: origin + 330, y: floor });
-    world.decorations.push({ x: origin + 25, type: i % 3 }, { x: origin + 610, type: (i + 1) % 3 });
+    world.decorations.push({ x: origin + 25, type: i % 2 ? 'tree-wine' : 'tree' }, { x: origin + 165, type: 'lamp' }, { x: origin + 363, type: 'flowers' }, { x: origin + 610, type: i % 2 ? 'bench' : 'vending' });
   }
   let from = 0;
   for (const gap of world.gaps) { world.platforms.push({ x: from, y: floor, w: gap.x - from, h: world.height - floor, kind: 'ground' }); from = gap.x + gap.w; }
   world.platforms.push({ x: from, y: floor, w: width - from, h: world.height - floor, kind: 'ground' });
-  const target = n * 10, count = Math.min(30, target + 3), value = Math.max(1, Math.ceil(target / (count - 2)));
+  const target = n * 10, count = Math.min(54, Math.max(sections * 5, target + 3)), value = Math.max(1, Math.ceil(target / (count - 2)));
   // All points needed for a round are on the base route. Distribution is bounded
   // even at very high levels; hearts become worth more, rather than thousands of entities.
   for (let i = 0; i < count; i++) {
     let x = 155 + (width - 400) * i / Math.max(1, count - 1);
-    for (const gap of world.gaps) if (x > gap.x - 20 && x < gap.x + gap.w + 20) x = gap.x - 27;
-    for (const gate of world.gates) if (x > gate.x - 32 && x < gate.x + gate.w + 32) x = gate.x + gate.w + 42;
-    for (const crate of world.crates) if (x > crate.x - 20 && x < crate.x + crate.w + 20) x = crate.x + crate.w + 24;
+    const blocked = candidate => world.gaps.some(g => candidate > g.x - 24 && candidate < g.x + g.w + 24) ||
+      world.gates.some(g => candidate > g.x - 32 && candidate < g.x + g.w + 32) ||
+      world.crates.some(c => candidate > c.x - 24 && candidate < c.x + c.w + 24) ||
+      world.platforms.some(p => p.kind !== 'ground' && p.y > floor - 100 && candidate > p.x - 28 && candidate < p.x + p.w + 28);
+    for (let attempt = 0; attempt < 45 && blocked(x); attempt++) x += 12;
+    x = Math.min(width - 145, x);
     world.coins.push({ x, y: floor - 29, value, collected: false, id: i, high: false });
   }
-  for (const platform of world.platforms.filter(p => p.kind === 'roof')) world.coins.push({ x: platform.x + platform.w / 2, y: platform.y - 27, value: 2 * value, collected: false, id: world.coins.length, high: true });
+  for (const platform of world.platforms.filter(p => p.kind === 'roof' || p.kind === 'garden')) world.coins.push({ x: platform.x + platform.w / 2, y: platform.y - 27, value: 2 * value, collected: false, id: world.coins.length, high: true });
   return world;
 }
 

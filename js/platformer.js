@@ -1,28 +1,29 @@
 import { createEffects } from './sound-effects.js?v=20261218-c';
-import { getLevelConfig } from './progress.js?v=20261218-c';
-import { PHYSICS, clamp, overlap, runnerBox, generatePlatformWorld, createRunner, stepRunner, createCompanion, stepCompanion } from './platformer-world.js?v=20261219-c';
+import { getLevelConfig } from './progress.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
+import { PHYSICS, clamp, overlap, runnerBox, generatePlatformWorld, createRunner, stepRunner, createCompanion, stepCompanion } from './platformer-world.js?v=20261219-e';
 
 const BASE = new URL('../', import.meta.url);
 const CSS = `
-.platform-game{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;border-radius:inherit;isolation:isolate;background:#f4e9e8;color:#66536d;touch-action:none}
+.platform-game{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;border-radius:inherit;isolation:isolate;background:#141a2b;color:#f4e8d2;touch-action:none}
 .platform-game *{box-sizing:border-box}.platform-game [hidden]{display:none!important}
 .platform-game canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline:none}
-.platform-game canvas:focus-visible{outline:3px solid #aa80b4;outline-offset:-4px}
+.platform-game canvas:focus-visible{outline:3px solid #e5bd80;outline-offset:-4px}
 .platform-game .platform-top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:start;gap:10px;pointer-events:none}
-.platform-game .platform-badge{border:1px solid #e6d4dc;background:#fff9f1ef;border-radius:14px;padding:9px 12px;box-shadow:0 3px 0 #8b64871a;max-width:63%;line-height:1.25}
-.platform-game .platform-badge strong{display:block;font-size:12px}.platform-game .platform-power-status{display:block;font-size:10px;margin-top:4px;color:#9a6b97}
-.platform-game .platform-goal{font-size:10px;max-width:125px;text-align:right;background:#fff9f1e8;border-radius:12px;padding:8px 10px;color:#826a84;line-height:1.4}
+.platform-game .platform-badge{border:1px solid #6f5a72;background:#1b2235f2;border-radius:14px;padding:9px 12px;box-shadow:0 3px 0 #080d193d;max-width:63%;line-height:1.25}
+.platform-game .platform-badge strong{display:block;font-size:12px}.platform-game .platform-power-status{display:block;font-size:10px;margin-top:4px;color:#d3b6aa}
+.platform-game .platform-goal{font-size:10px;max-width:125px;text-align:right;background:#1b2235ed;border-radius:12px;padding:8px 10px;color:#e6cbb1;line-height:1.4}
 .platform-game .platform-help{position:absolute;top:74px;left:12px;right:12px;margin:0;text-align:center;font-size:10px;line-height:1.5;pointer-events:none}
-.platform-game .platform-help span{display:inline-block;padding:5px 10px;border-radius:14px;background:#fffaf1e6;max-width:420px}
+.platform-game .platform-help span{display:inline-block;padding:5px 10px;border-radius:14px;background:#1a2235e8;max-width:420px}
 .platform-game .platform-move,.platform-game .platform-actions{position:absolute;bottom:16px;display:flex;gap:7px;align-items:end}
 .platform-game .platform-move{left:13px}.platform-game .platform-actions{right:13px}
-.platform-game .platform-control{border:1px solid #d7bfda;border-radius:16px;min-width:50px;width:50px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;background:#fff9f1e8;color:#765780;box-shadow:0 4px 0 #9d73903b;font:600 10px/1.2 inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.platform-game .platform-control{border:1px solid #74657c;border-radius:16px;min-width:50px;width:50px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;background:#1b2235ed;color:#f2dfbc;box-shadow:0 4px 0 #070c195c;font:600 10px/1.2 inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .platform-game .platform-control b{font-size:19px;font-weight:650;line-height:1}.platform-game .platform-control span{font-size:9px;line-height:1.2}
-.platform-game .platform-control.is-held,.platform-game .platform-control:active{transform:translateY(2px);box-shadow:0 2px 0 #9d73903b;background:#efdaee}
-.platform-game .platform-control:focus-visible{outline:3px solid #aa80b4;outline-offset:2px}
-.platform-game .platform-switch{position:absolute;right:0;bottom:64px;width:62px;min-width:62px;background:#e4e8d7;border-color:#bec8ac}.platform-game .platform-switch:disabled{opacity:.55;cursor:default}
-.platform-game .platform-special{background:#f4dced;border-color:#cb9fbe;min-width:62px;width:62px}.platform-game .platform-special:disabled{opacity:.55;cursor:default}
-.platform-game .platform-transition{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#fff8f0c2;color:#795b80;pointer-events:none;z-index:3;font-size:16px;backdrop-filter:blur(1px)}
+.platform-game .platform-control.is-held,.platform-game .platform-control:active{transform:translateY(2px);box-shadow:0 2px 0 #070c195c;background:#574050}
+.platform-game .platform-control:focus-visible{outline:3px solid #e5bd80;outline-offset:2px}
+.platform-game .platform-switch{position:absolute;right:0;bottom:64px;width:62px;min-width:62px;background:#263f39;border-color:#769681}.platform-game .platform-switch:disabled{opacity:.55;cursor:default}
+.platform-game .platform-special{background:#4c304a;border-color:#ab6b88;min-width:62px;width:62px}.platform-game .platform-special:disabled{opacity:.55;cursor:default}
+.platform-game .platform-transition{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#101727de;color:#f3dbb8;pointer-events:none;z-index:3;font-size:16px;backdrop-filter:blur(1px)}
 .platform-game .platform-transition strong{font-size:28px;display:block;margin-bottom:8px;font-family:Georgia,serif}
 .platform-game .platform-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(max-width:480px){.platform-game .platform-top{left:8px;right:8px;top:8px;gap:6px}.platform-game .platform-badge{padding:8px 9px;max-width:64%}.platform-game .platform-badge strong{font-size:11px}.platform-game .platform-power-status{font-size:9px}.platform-game .platform-goal{font-size:9px;padding:8px;max-width:105px}.platform-game .platform-help{top:72px;font-size:9px;left:8px;right:8px}.platform-game .platform-move{left:9px}.platform-game .platform-actions{right:9px}.platform-game .platform-move,.platform-game .platform-actions{gap:6px;bottom:11px}.platform-game .platform-control{width:46px;min-width:46px;height:50px}.platform-game .platform-special{width:60px;min-width:60px}}
@@ -45,7 +46,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   const response = await fetch(new URL('assets/atlas.json', BASE));
   if (!response.ok) throw new Error('No se pudo cargar el atlas del plataformero.');
   const atlas = await response.json(), danteSheet = atlas.sheets.personajes, ellaSheet = atlas.sheets.ella;
-  const [danteImage, ellaImage] = await Promise.all([image(danteSheet.image), image(ellaSheet.image)]);
+  const [danteImage, ellaImage, worldArt] = await Promise.all([image(danteSheet.image), image(ellaSheet.image), loadWorldProps()]);
   const sprites = {
     dante: { idle: crop(danteImage, danteSheet.frames.distraido), move: crop(danteImage, danteSheet.frames.corriendo), power: crop(danteImage, danteSheet.frames.alerta), air: crop(danteImage, danteSheet.frames.corriendo) },
     ella: { idle: crop(ellaImage, ellaSheet.frames.reposo), move: crop(ellaImage, ellaSheet.frames.reposo), power: crop(ellaImage, ellaSheet.frames.fuerza), air: crop(ellaImage, ellaSheet.frames.reposo) }
@@ -115,7 +116,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   }
   function centerCamera(instant = false) {
     const desiredX = clamp(player.x - viewWidth * .37, 0, Math.max(0, world.width - viewWidth));
-    const desiredY = viewHeight >= 570 ? PHYSICS.floor - viewHeight + 95 : clamp(player.y - viewHeight * .72, 120, Math.max(120, world.height - viewHeight));
+    const desiredY = viewHeight >= 570 ? PHYSICS.floor - viewHeight + 95 : clamp(player.y - viewHeight * .70, -150, Math.max(120, world.height - viewHeight));
     if (instant || reducedMotion) { camera.x = desiredX; camera.y = desiredY; }
     else { camera.x += (desiredX - camera.x) * .14; camera.y += (desiredY - camera.y) * .10; }
   }
@@ -131,45 +132,139 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   function heart(x, y, size = 2, color = '#cf789f') {
     ctx.fillStyle = color; for (const [yy, row] of ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].entries()) for (let xx = 0; xx < row.length; xx++) if (row[xx] === '1') ctx.fillRect(Math.round(x + (xx - 3) * size), Math.round(y + (yy - 3) * size), size, size);
   }
-  function tree(x, y, color = '#b9cba3') {
-    ctx.fillStyle = '#bc9a98'; ctx.fillRect(x - 5, y - 66, 10, 66); ctx.fillStyle = color; ctx.fillRect(x - 35, y - 100, 70, 43); ctx.fillRect(x - 26, y - 123, 52, 70); ctx.fillStyle = '#d2dbba'; ctx.fillRect(x - 21, y - 115, 28, 12); ctx.fillStyle = '#ddb0c1'; ctx.fillRect(x + 13, y - 86, 6, 6); ctx.fillRect(x - 17, y - 67, 5, 5);
+  function worldNoise(index, salt = 0) { return ((Math.imul(index + 31, 1597334677) ^ world.seed ^ salt) >>> 0) % 1000 / 1000; }
+  function pixelLampGlow(x, y, size = 1) {
+    ctx.fillStyle = '#f6be6310'; ctx.fillRect(x - 30 * size, y - 20 * size, 60 * size, 40 * size);
+    ctx.fillStyle = '#f6be6312'; ctx.fillRect(x - 20 * size, y - 30 * size, 40 * size, 60 * size);
+    ctx.fillStyle = '#f6be6318'; ctx.fillRect(x - 13 * size, y - 17 * size, 26 * size, 34 * size);
   }
   function background() {
-    ctx.fillStyle = ['#f0e5e9', '#e7e6f3', '#f1e6dd'][Math.floor((level - 1) / 2) % 3]; ctx.fillRect(0, 0, viewWidth, viewHeight);
-    ctx.fillStyle = '#fff2d0'; ctx.fillRect(viewWidth - 110, 50, 44, 44); ctx.fillRect(viewWidth - 118, 58, 60, 28);
-    for (let i = -1; i < 9; i++) { const x = i * 160 - (camera.x * .13 % 160), y = 70 + (i % 3) * 27 - camera.y * .05; ctx.fillStyle = '#fff9f1bd'; ctx.fillRect(x, y, 65, 15); ctx.fillRect(x + 14, y - 10, 37, 12); }
-    const base = PHYSICS.floor - camera.y + 6;
-    for (let i = -1; i < Math.ceil(viewWidth / 104) + 2; i++) { const x = i * 104 - (camera.x * .35 % 104), h = 95 + ((i + 500 + world.seed) % 4) * 22; ctx.fillStyle = ['#ded1de', '#d9cedd', '#e3d4df'][Math.abs(i) % 3]; ctx.fillRect(x, base - h, 91, h); ctx.fillStyle = '#cfbfd4'; ctx.fillRect(x - 4, base - h, 99, 7); ctx.fillStyle = '#f1e6e7'; for (let yy = base - h + 20; yy < base - 10; yy += 30) { ctx.fillRect(x + 14, yy, 18, 16); ctx.fillRect(x + 55, yy, 18, 16); } }
-    for (const decoration of world.decorations) { const x = decoration.x - camera.x, y = PHYSICS.floor - camera.y; if (x < -100 || x > viewWidth + 100) continue; if (decoration.type !== 1) tree(x, y, decoration.type === 2 ? '#c9b8d4' : '#b9cba3'); else { ctx.fillStyle = '#b99496'; ctx.fillRect(x - 29, y - 26, 63, 8); ctx.fillRect(x - 29, y - 44, 63, 13); ctx.fillRect(x - 24, y - 18, 6, 18); ctx.fillRect(x + 23, y - 18, 6, 18); } }
+    const sky = ['#111727', '#151b2d', '#1a2033', '#20253a', '#282940', '#302c44'];
+    for (let band = 0; band < sky.length; band++) { ctx.fillStyle = sky[band]; ctx.fillRect(0, Math.floor(band * viewHeight / sky.length), viewWidth, Math.ceil(viewHeight / sky.length) + 1); }
+    for (let i = 0; i < 46; i++) {
+      const x = (worldNoise(i, 213) * (viewWidth + 30) - camera.x * .035 % (viewWidth + 30) + viewWidth + 30) % (viewWidth + 30) - 10;
+      const y = worldNoise(i, 771) * Math.min(260, viewHeight * .6) - camera.y * .025, bright = i % 7 === 0;
+      ctx.fillStyle = bright ? '#eed8a8' : '#74758e'; ctx.fillRect(Math.round(x), Math.round(y), bright ? 2 : 1, bright ? 2 : 1);
+      if (bright && i % 3 === 0) { ctx.fillStyle = '#b6a68c'; ctx.fillRect(Math.round(x) - 2, Math.round(y) + 1, 6, 1); ctx.fillRect(Math.round(x) + 1, Math.round(y) - 2, 1, 6); }
+    }
+    const mx = viewWidth - 97, my = 81 - camera.y * .035;
+    ctx.fillStyle = '#f1d6a4'; ctx.fillRect(mx + 9, my, 24, 43); ctx.fillRect(mx, my + 9, 43, 25); ctx.fillRect(mx + 4, my + 4, 35, 35);
+    ctx.fillStyle = '#d8b88d'; ctx.fillRect(mx + 10, my + 29, 7, 6); ctx.fillRect(mx + 6, my + 14, 4, 5);
+    ctx.fillStyle = '#192034'; ctx.fillRect(mx + 21, my - 2, 25, 34); ctx.fillRect(mx + 28, my + 6, 20, 32);
+    const cloudShift = camera.x * .1 + (reducedMotion ? 0 : time * 1.5);
+    for (let i = -1; i < Math.ceil(viewWidth / 210) + 1; i++) {
+      const x = i * 210 - cloudShift % 210, y = 54 + (i + 5) % 3 * 32 - camera.y * .06;
+      ctx.fillStyle = '#34364d'; ctx.fillRect(x, y + 7, 96, 11); ctx.fillRect(x + 12, y, 70, 18); ctx.fillRect(x + 32, y - 7, 32, 23);
+      ctx.fillStyle = '#414259'; ctx.fillRect(x + 17, y, 13, 3); ctx.fillRect(x + 34, y - 7, 24, 3);
+    }
+    const base = PHYSICS.floor - camera.y + 18;
+    const farStart = Math.floor(camera.x * .16 / 92) - 1;
+    for (let id = farStart; id < farStart + Math.ceil(viewWidth / 92) + 3; id++) {
+      const x = Math.round(id * 92 - camera.x * .16), h = 150 + Math.floor(worldNoise(id, 318) * 120);
+      ctx.fillStyle = '#20263a'; ctx.fillRect(x, base - h, 82, h); ctx.fillRect(x + 8, base - h - 9, 61, 10);
+      ctx.fillStyle = '#594254'; for (let row = 0; row < Math.floor((h - 38) / 26); row++) for (let col = 0; col < 3; col++) if ((row + id + col) % 4 !== 0) ctx.fillRect(x + 13 + col * 24, base - h + 18 + row * 26, 5, 9);
+    }
+    const nearStart = Math.floor(camera.x * .36 / 136) - 1;
+    for (let id = nearStart; id < nearStart + Math.ceil(viewWidth / 136) + 3; id++) {
+      const x = Math.round(id * 136 - camera.x * .36), h = 116 + Math.floor(worldNoise(id, 649) * 95), y = base - h;
+      const colors = ['#303345', '#3a2f41', '#283c3c', '#303b4a'];
+      ctx.fillStyle = '#141d2b'; ctx.fillRect(x - 3, y - 5, 126, h + 5);
+      ctx.fillStyle = colors[Math.abs(id) % colors.length]; ctx.fillRect(x, y, 120, h);
+      ctx.fillStyle = '#58505c'; ctx.fillRect(x - 5, y - 7, 130, 6); ctx.fillStyle = '#74615f'; ctx.fillRect(x - 3, y - 7, 126, 2);
+      ctx.fillStyle = '#1b2635'; ctx.fillRect(x + 9, y - 19, 19, 12); ctx.fillRect(x + 7, y - 21, 23, 4);
+      for (let row = 0; row < Math.floor((h - 30) / 39); row++) for (let col = 0; col < 3; col++) {
+        const wx = x + 12 + col * 35, wy = y + 19 + row * 39, lit = worldNoise(id * 17 + row * 3 + col, 384) > .28;
+        ctx.fillStyle = '#101b2a'; ctx.fillRect(wx - 2, wy - 3, 24, 27);
+        ctx.fillStyle = lit ? '#ba7e55' : '#354351'; ctx.fillRect(wx, wy, 20, 20);
+        if (lit) { ctx.fillStyle = '#edba77'; ctx.fillRect(wx + 2, wy + 1, 16, 12); ctx.fillStyle = '#f5d19b'; ctx.fillRect(wx + 3, wy + 2, 5, 3); }
+        ctx.fillStyle = '#60464b'; ctx.fillRect(wx + 9, wy, 2, 21); ctx.fillRect(wx, wy + 10, 20, 2);
+        ctx.fillStyle = '#827069'; ctx.fillRect(wx - 3, wy + 23, 26, 3);
+        if (row === 0 && col === 1) { ctx.fillStyle = '#182a2d'; ctx.fillRect(wx - 6, wy + 24, 32, 14); ctx.fillStyle = '#405f4c'; for (let n = 0; n < 5; n++) ctx.fillRect(wx - 4 + n * 6, wy + 21 - n % 2 * 3, 5, 8); ctx.fillStyle = '#b3647c'; ctx.fillRect(wx + 2, wy + 19, 4, 4); ctx.fillRect(wx + 14, wy + 18, 3, 3); }
+      }
+      ctx.fillStyle = '#172431'; ctx.fillRect(x + 46, base - 34, 27, 34); ctx.fillStyle = '#806051'; ctx.fillRect(x + 50, base - 31, 19, 30); ctx.fillStyle = '#f4c987'; ctx.fillRect(x + 64, base - 16, 2, 2);
+      for (let row = 0; row < 3; row++) { ctx.fillStyle = '#ffffff06'; ctx.fillRect(x + 4, base - 11 - row * 9, 32, 1); ctx.fillRect(x + 81, base - 7 - row * 9, 30, 1); }
+    }
+    for (const decoration of world.decorations) {
+      const x = Math.round(decoration.x - camera.x), y = PHYSICS.floor - camera.y; if (x < -180 || x > viewWidth + 180) continue;
+      if (decoration.type === 'tree' || decoration.type === 'tree-wine') drawWorldProp(ctx, worldArt, decoration.type === 'tree' ? 'tree' : 'cypress', x, y, decoration.type === 'tree' ? 164 : 139, { opacity: .94 });
+      else if (decoration.type === 'lamp') { pixelLampGlow(x - 5, y - 116); drawWorldProp(ctx, worldArt, 'lamp', x, y, 132); ctx.fillStyle = '#edbc7811'; ctx.fillRect(x - 31, y - 3, 62, 3); }
+      else if (decoration.type === 'flowers') drawWorldProp(ctx, worldArt, 'flowers', x, y, 35);
+      else if (decoration.type === 'bench') { drawWorldProp(ctx, worldArt, 'bench', x, y, 48); drawWorldProp(ctx, worldArt, 'flowers', x + 46, y, 29); }
+      else { drawWorldProp(ctx, worldArt, 'cafe', x, y, 128); pixelLampGlow(x - 39, y - 72, .65); }
+    }
+    for (let i = 0; i < 12; i++) {
+      const x = (worldNoise(i, 933) * world.width - camera.x * .95 + (reducedMotion ? 0 : Math.sin(time * .7 + i) * 12)), y = PHYSICS.floor - camera.y - 25 - worldNoise(i, 713) * 80;
+      if (x > 0 && x < viewWidth) { ctx.fillStyle = '#dbc47b75'; ctx.fillRect(Math.round(x), Math.round(y), 2, 2); }
+    }
   }
   function drawPlatforms() {
     for (const platform of world.platforms) {
       const x = Math.round(platform.x - camera.x), y = Math.round(platform.y - camera.y), w = platform.w; if (x + w < 0 || x > viewWidth || y > viewHeight) continue;
       if (platform.kind === 'ground') {
-        ctx.fillStyle = '#dbb7bb'; ctx.fillRect(x, y, w, Math.max(0, viewHeight - y)); ctx.fillStyle = '#b3c197'; ctx.fillRect(x, y, w, 10); ctx.fillStyle = '#cfdbaf'; ctx.fillRect(x, y, w, 4); ctx.fillStyle = '#cba2ac';
-        const start = Math.max(0, Math.floor((camera.x - platform.x) / 28)); for (let row = 0; row < 8; row++) for (let col = start; col < Math.min(Math.ceil(w / 28), start + Math.ceil(viewWidth / 28) + 2); col++) ctx.fillRect(x + col * 28 + (row % 2) * 8, y + 22 + row * 22, 2, 12);
+        ctx.fillStyle = '#272635'; ctx.fillRect(x, y, w, Math.max(0, viewHeight - y)); ctx.fillStyle = '#182c2c'; ctx.fillRect(x, y + 5, w, 7); ctx.fillStyle = '#426e52'; ctx.fillRect(x, y, w, 6); ctx.fillStyle = '#a5b889'; ctx.fillRect(x, y, w, 2);
+        const start = Math.max(0, Math.floor((camera.x - platform.x) / 32)), end = Math.min(Math.ceil(w / 32), start + Math.ceil(viewWidth / 32) + 2);
+        for (let row = 0; row < Math.ceil((viewHeight - y) / 22); row++) for (let col = start; col < end; col++) {
+          const xx = x + col * 32 + row % 2 * 13, yy = y + 15 + row * 22, pattern = (col + row * 7) % 5; if (xx >= x + w) continue;
+          ctx.fillStyle = pattern === 1 ? '#3f3544' : '#34303d'; ctx.fillRect(xx, yy, Math.min(28, x + w - xx), 17);
+          ctx.fillStyle = '#514353'; ctx.fillRect(xx + 3, yy + 2, 13, 1); ctx.fillStyle = '#1c2330'; ctx.fillRect(xx + 3, yy + 16, 18, 1);
+          if (pattern === 2) { ctx.fillStyle = '#767066'; ctx.fillRect(xx + 8, yy + 6, 3, 2); ctx.fillStyle = '#4b6251'; ctx.fillRect(xx + 20, yy + 2, 5, 3); }
+        }
+        for (let col = start; col < end; col++) { const xx = x + col * 32; if (xx + 20 > x + w) continue; ctx.fillStyle = '#6b8c61'; ctx.fillRect(xx + 7, y - 3, 2, 4); ctx.fillRect(xx + 15, y - 4, 2, 5); if (col % 4 === 0) { ctx.fillStyle = '#ba7893'; ctx.fillRect(xx + 11, y - 3, 3, 3); } }
       } else {
-        ctx.fillStyle = platform.kind === 'roof' ? '#a992bf' : '#bc969d'; ctx.fillRect(x, y, w, platform.h); ctx.fillStyle = platform.kind === 'roof' ? '#d0b9df' : '#cdd9ae'; ctx.fillRect(x - 3, y, w + 6, 5); ctx.fillStyle = '#f2d0da'; if (platform.kind === 'flower') for (let n = 12; n < w; n += 27) { ctx.fillRect(x + n, y - 5, 5, 5); ctx.fillRect(x + n + 1, y - 7, 3, 3); }
+        const garden = platform.kind === 'flower' || platform.kind === 'garden';
+        ctx.fillStyle = '#101c2b'; ctx.fillRect(x - 2, y - 1, w + 4, platform.h + 3);
+        ctx.fillStyle = garden ? '#4b3c49' : '#4e3d55'; ctx.fillRect(x, y + 3, w, platform.h - 2);
+        ctx.fillStyle = garden ? '#68845f' : '#9e7884'; ctx.fillRect(x - 2, y, w + 4, 4); ctx.fillStyle = garden ? '#b2ba85' : '#d6a47e'; ctx.fillRect(x, y, w, 1);
+        ctx.fillStyle = '#2b2d3c'; for (let n = 4; n < w - 12; n += 23) { ctx.fillRect(x + n, y + 7, 18, 2); ctx.fillRect(x + n + 16, y + 8, 2, 6); }
+        if (garden) {
+          for (let n = 12; n < w; n += 24) { ctx.fillStyle = '#305340'; ctx.fillRect(x + n, y + 8, 3, 25 + n % 9); ctx.fillStyle = '#638561'; ctx.fillRect(x + n - 3, y + 13, 5, 3); ctx.fillRect(x + n + 1, y + 21, 4, 3); }
+          if (platform.kind === 'garden') { drawWorldProp(ctx, worldArt, 'flowers', x + 16, y, 27); drawWorldProp(ctx, worldArt, 'flowers', x + w - 15, y, 25); }
+          else { ctx.fillStyle = '#c57b95'; for (let n = 16; n < w - 9; n += 28) { ctx.fillRect(x + n, y - 4, 4, 4); ctx.fillStyle = '#e8c487'; ctx.fillRect(x + n + 1, y - 3, 2, 2); ctx.fillStyle = '#c57b95'; } }
+        } else {
+          ctx.fillStyle = '#465361'; ctx.fillRect(x + 9, y + platform.h, 4, 14); ctx.fillRect(x + w - 13, y + platform.h, 4, 14);
+          ctx.fillStyle = '#d7b47d'; ctx.fillRect(x + 8, y + platform.h + 10, 6, 3); ctx.fillRect(x + w - 14, y + platform.h + 10, 6, 3);
+        }
       }
     }
     for (const gate of world.gates) {
-      if (gate.broken) continue; const x = Math.round(gate.x - camera.x), y = Math.round(gate.y - camera.y); if (x + gate.w < 0 || x > viewWidth) continue;
-      ctx.fillStyle = '#b58eaa'; ctx.fillRect(x, y, gate.w, gate.h); ctx.fillStyle = '#dfb2c4'; ctx.fillRect(x + 3, y + 3, gate.w - 6, gate.h - 6); ctx.fillStyle = '#b58eaa';
-      for (let yy = 20; yy < gate.h; yy += 20) { ctx.fillRect(x, y + yy, gate.w, 2); ctx.fillRect(x + (yy % 40 ? 14 : 27), y + yy - 17, 2, 17); }
-      ctx.fillStyle = '#fff2e4'; ctx.fillRect(x + gate.w / 2 - 7, y + 47, 14, 16); ctx.fillStyle = '#ad749b'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(selectedProfile === 'ella' ? '✦' : '↑↑', x + gate.w / 2, y + 60);
+      const x = Math.round(gate.x - camera.x), y = Math.round(gate.y - camera.y); if (x + gate.w < 0 || x > viewWidth) continue;
+      if (gate.broken) { ctx.fillStyle = '#694656'; ctx.fillRect(x - 6, y + gate.h - 5, 13, 5); ctx.fillRect(x + 13, y + gate.h - 9, 11, 9); ctx.fillRect(x + gate.w - 7, y + gate.h - 4, 15, 4); continue; }
+      ctx.fillStyle = '#101a28'; ctx.fillRect(x - 2, y - 2, gate.w + 4, gate.h + 2); ctx.fillStyle = '#75485e'; ctx.fillRect(x, y, gate.w, gate.h);
+      for (let yy = 0; yy < gate.h; yy += 20) {
+        ctx.fillStyle = yy % 40 ? '#81516a' : '#674255'; ctx.fillRect(x + 3, y + yy + 3, gate.w - 6, 15);
+        ctx.fillStyle = '#a87178'; ctx.fillRect(x + 3, y + yy + 3, gate.w - 6, 2); ctx.fillStyle = '#3c2e40'; ctx.fillRect(x, y + yy + 18, gate.w, 2); ctx.fillRect(x + (yy % 40 ? 13 : 25), y + yy, 2, 19);
+      }
+      ctx.fillStyle = '#deb686'; ctx.fillRect(x - 1, y - 3, gate.w + 2, 4); ctx.fillStyle = '#273f38'; ctx.fillRect(x + 3, y, 10, 8); ctx.fillStyle = '#67805b'; ctx.fillRect(x + 4, y, 7, 3);
+      ctx.fillStyle = '#e4bd83'; ctx.fillRect(x + gate.w / 2 - 9, y + 45, 18, 21); ctx.fillStyle = '#593c50'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.fillText(selectedProfile === 'ella' ? '✦' : '↑↑', x + gate.w / 2, y + 60);
+      ctx.fillStyle = '#392e3f'; ctx.fillRect(x + gate.w / 2 + 2, y + 69, 3, 16); ctx.fillRect(x + gate.w / 2 - 1, y + 82, 3, 10); ctx.fillRect(x + gate.w / 2 + 2, y + 89, 3, 13);
     }
     for (const crate of world.crates) {
       const x = Math.round(crate.x - camera.x), y = Math.round(crate.y - camera.y); if (x + crate.w < 0 || x > viewWidth || y > viewHeight) continue;
-      ctx.fillStyle = '#a585a3'; ctx.fillRect(x, y, crate.w, crate.h); ctx.fillStyle = '#cfb1bd'; ctx.fillRect(x + 3, y + 3, crate.w - 6, crate.h - 6); ctx.strokeStyle = '#aa899f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 5, y + 5); ctx.lineTo(x + crate.w - 5, y + crate.h - 5); ctx.moveTo(x + crate.w - 5, y + 5); ctx.lineTo(x + 5, y + crate.h - 5); ctx.stroke(); ctx.fillStyle = '#f9e6e7'; ctx.fillRect(x + 13, y + 14, 16, 13); heart(x + 21, y + 21, 1, '#a479a1');
+      drawWorldProp(ctx, worldArt, 'crate', x + crate.w / 2, y + crate.h, crate.h + 2, { width: crate.w + 2 });
     }
   }
   function drawObjects() {
-    for (let i = 0; i < world.checkpoints.length; i++) { const flag = world.checkpoints[i], x = flag.x - camera.x, y = flag.y - camera.y; if (x < -25 || x > viewWidth + 25) continue; ctx.fillStyle = '#a18a9e'; ctx.fillRect(x, y - 57, 3, 57); ctx.fillStyle = i <= player.checkpointIndex ? '#bf93bf' : '#d9cbd8'; ctx.fillRect(x + 3, y - 56, 23, 16); heart(x + 15, y - 48, 1, '#fff2df'); }
-    for (const coin of world.coins) { if (coin.collected) continue; const x = coin.x - camera.x, y = coin.y - camera.y + (reducedMotion ? 0 : Math.sin(time * 3 + coin.id) * 3); if (x < -20 || x > viewWidth + 20 || y < -20 || y > viewHeight + 20) continue; heart(x, y, 2, coin.high ? '#aa84bf' : '#ce7a9f'); ctx.fillStyle = '#fff0e4'; ctx.fillRect(x - 4, y - 4, 2, 2); if (coin.value > 1) { ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#87648b'; ctx.fillText(`+${coin.value}`, x, y + 19); } }
+    for (let i = 0; i < world.checkpoints.length; i++) {
+      const flag = world.checkpoints[i], x = flag.x - camera.x, y = flag.y - camera.y; if (x < -25 || x > viewWidth + 25) continue;
+      ctx.fillStyle = '#1a2533'; ctx.fillRect(x - 2, y - 59, 6, 59); ctx.fillStyle = '#aa8e70'; ctx.fillRect(x, y - 59, 2, 59);
+      ctx.fillStyle = i <= player.checkpointIndex ? '#ae657e' : '#596473'; ctx.fillRect(x + 3, y - 56, 25, 16); ctx.fillRect(x + 3, y - 40, 21, 3); heart(x + 15, y - 48, 1, '#f6dab0');
+      ctx.fillStyle = '#ead09a'; ctx.fillRect(x - 1, y - 62, 4, 4); ctx.fillStyle = '#405e45'; ctx.fillRect(x - 6, y - 4, 16, 4);
+    }
+    for (const coin of world.coins) {
+      if (coin.collected) continue; const x = coin.x - camera.x, y = coin.y - camera.y + (reducedMotion ? 0 : Math.sin(time * 3 + coin.id) * 3); if (x < -20 || x > viewWidth + 20 || y < -20 || y > viewHeight + 20) continue;
+      ctx.fillStyle = coin.high ? '#f0c57315' : '#e68c9f12'; ctx.fillRect(x - 10, y - 10, 20, 20); heart(x + 1, y + 1, 2, '#182232'); heart(x, y, 2, coin.high ? '#efbd72' : '#e18f9f'); ctx.fillStyle = '#fff1cb'; ctx.fillRect(x - 4, y - 4, 3, 2);
+      if (coin.high) { ctx.fillStyle = '#f2d491'; ctx.fillRect(x + 10, y - 8, 2, 2); }
+      if (coin.value > 1) { ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#f1d3a2'; ctx.fillText(`+${coin.value}`, x, y + 19); }
+    }
     const portal = world.portal, x = portal.x - camera.x, y = portal.y - camera.y, ready = getState().portalReady;
-    ctx.fillStyle = ready ? '#e8c8ed' : '#e2d9e1'; ctx.fillRect(x - 5, y + 8, portal.w + 10, portal.h - 8); ctx.fillRect(x + 4, y, portal.w - 8, portal.h); ctx.fillStyle = ready ? '#b69ccf' : '#c6b9cd'; ctx.fillRect(x + 5, y + 12, portal.w - 10, portal.h - 12); ctx.fillStyle = ready ? '#f8e4f4' : '#ddd0df'; ctx.fillRect(x + 12, y + 18, portal.w - 24, portal.h - 18); heart(x + portal.w / 2, y + 40, 3, ready ? '#bc7dab' : '#bea9bc');
-    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#7f618c'; ctx.fillText(ready ? 'SIGUIENTE →' : 'PORTAL', x + portal.w / 2, y - 13);
-    if (ready && !reducedMotion) for (let i = 0; i < 5; i++) { ctx.fillStyle = '#f9f0b7'; ctx.fillRect(x + 5 + (i * 13) % 48, y + portal.h - ((time * 32 + i * 17) % portal.h), 3, 3); }
+    if (x > -90 && x < viewWidth + 90) {
+      ctx.fillStyle = ready ? '#668a8059' : '#182334'; ctx.fillRect(x + 3, y + 10, portal.w - 6, portal.h - 10);
+      if (ready) { ctx.fillStyle = '#839b822e'; ctx.fillRect(x - 5, y, portal.w + 10, portal.h); ctx.fillStyle = '#c6d1a44a'; ctx.fillRect(x + 16, y + 20, portal.w - 32, portal.h - 20); }
+      drawWorldProp(ctx, worldArt, 'arch', x + portal.w / 2, y + portal.h + 2, portal.h + 17, { width: portal.w + 39 });
+      heart(x + portal.w / 2, y + 47, 2, ready ? '#f1c981' : '#736b7e');
+      ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#152031e0'; ctx.fillRect(x - 28, y - 31, portal.w + 56, 18); ctx.fillStyle = ready ? '#efd0a0' : '#a4a2ad'; ctx.fillText(ready ? 'SIGUIENTE →' : 'PORTAL', x + portal.w / 2, y - 18);
+      if (ready && !reducedMotion) for (let i = 0; i < 6; i++) { ctx.fillStyle = '#f3d698'; ctx.fillRect(x + 5 + (i * 13) % 48, y + portal.h - ((time * 32 + i * 17) % portal.h), 2, 3); }
+    }
   }
   function drawCharacter(runner, leading) {
     const sprite = sprites[runner.profile];
@@ -181,18 +276,18 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     }
     const x = Math.round(px - camera.x), y = Math.round(py - camera.y), frame = runner.powerTime > 0 ? sprite.power : !runner.grounded ? sprite.air : Math.abs(runner.vx) > 15 ? sprite.move : sprite.idle;
     const h = runner.profile === 'ella' ? 61 : 65, w = h * frame.w / frame.h, bob = runner.grounded && Math.abs(runner.vx) > 15 && !reducedMotion ? Math.sin(time * 19 + (leading ? 0 : 1.3)) * 1.4 : 0;
-    ctx.fillStyle = '#8e739126'; ctx.beginPath(); ctx.ellipse(x, PHYSICS.floor - camera.y - 2, Math.max(7, 17 - (PHYSICS.floor - py) / 18), 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#080f1d70'; ctx.beginPath(); ctx.ellipse(x, PHYSICS.floor - camera.y - 2, Math.max(7, 17 - (PHYSICS.floor - py) / 18), 4, 0, 0, Math.PI * 2); ctx.fill();
     if (runner.airTrail > 0 && !reducedMotion) { ctx.fillStyle = '#cdb4df66'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 9 + i * 5, y + 5 + i % 2 * 7, 3, 12 * runner.airTrail / .42); }
     ctx.save(); ctx.translate(x, y + bob); ctx.scale(runner.facing, 1); if (runner.respawnTime > 0 && Math.floor(time * 12) % 2) ctx.globalAlpha = .6;
     ctx.drawImage(frame.image, -w * frame.pivot.x, -h * frame.pivot.y, w, h); ctx.restore();
-    if (leading) { ctx.fillStyle = '#9a759f'; ctx.fillRect(x - 4, y - h - 9, 8, 3); ctx.fillRect(x - 2, y - h - 6, 4, 2); }
+    if (leading) { ctx.fillStyle = '#efc586'; ctx.fillRect(x - 4, y - h - 9, 8, 3); ctx.fillRect(x - 2, y - h - 6, 4, 2); }
   }
   function draw() {
     if (destroyed) return; ctx.clearRect(0, 0, viewWidth, viewHeight); ctx.save(); if (shake > 0 && !reducedMotion) ctx.translate(Math.sin(time * 100) * 2, Math.cos(time * 90));
     background(); drawPlatforms(); drawObjects(); drawCharacter(companion, false); drawCharacter(player, true);
-    for (const ring of rings) { const ratio = 1 - ring.life / ring.max, x = ring.x - camera.x, y = ring.y - camera.y; ctx.strokeStyle = ring.kind === 'force' ? `rgba(190,119,170,${1 - ratio})` : `rgba(166,139,208,${1 - ratio})`; ctx.lineWidth = ring.kind === 'force' ? 5 : 3; ctx.beginPath(); if (ring.kind === 'force') ctx.arc(x, y, 10 + ratio * 39, ring.direction > 0 ? -1.1 : 2.04, ring.direction > 0 ? 1.1 : 4.24); else ctx.ellipse(x, y, 12 + ratio * 22, 5 + ratio * 7, 0, 0, Math.PI * 2); ctx.stroke(); }
+    for (const ring of rings) { const ratio = 1 - ring.life / ring.max, x = ring.x - camera.x, y = ring.y - camera.y; ctx.strokeStyle = ring.kind === 'force' ? `rgba(224,146,170,${1 - ratio})` : `rgba(201,186,237,${1 - ratio})`; ctx.lineWidth = ring.kind === 'force' ? 5 : 3; ctx.beginPath(); if (ring.kind === 'force') ctx.arc(x, y, 10 + ratio * 39, ring.direction > 0 ? -1.1 : 2.04, ring.direction > 0 ? 1.1 : 4.24); else ctx.ellipse(x, y, 12 + ratio * 22, 5 + ratio * 7, 0, 0, Math.PI * 2); ctx.stroke(); }
     for (const p of particles) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x - camera.x), Math.round(p.y - camera.y), p.size, p.size); } ctx.globalAlpha = 1;
-    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; for (const floater of floaters) { ctx.globalAlpha = Math.min(1, floater.life * 2); ctx.fillStyle = '#8c6096'; ctx.fillText(floater.text, floater.x - camera.x, floater.y - camera.y); } ctx.globalAlpha = 1; ctx.restore();
+    ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; for (const floater of floaters) { ctx.globalAlpha = Math.min(1, floater.life * 2); ctx.fillStyle = '#f2d7ad'; ctx.fillText(floater.text, floater.x - camera.x, floater.y - camera.y); } ctx.globalAlpha = 1; ctx.restore();
   }
   function step(dt) {
     time += dt; swapCooldown = Math.max(0, swapCooldown - dt);

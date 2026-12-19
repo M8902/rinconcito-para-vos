@@ -83,6 +83,7 @@ export class SoftwareRenderer {
     this.instanceWorld = new THREE.Matrix4();
     this.worldPosition = new THREE.Vector3();
     this.worldScale = new THREE.Vector3();
+    this.skyDirection = new THREE.Vector3();
     this.light = new THREE.Vector3(-0.44, 0.81, 0.34).normalize();
     this.color = new THREE.Color();
     this.fogColor = new THREE.Color();
@@ -358,6 +359,26 @@ export class SoftwareRenderer {
     context.restore();
   }
 
+  drawBackground(background, camera) {
+    const context = this.context, image = background?.image || background?.source?.data;
+    context.fillStyle = background?.isColor ? background.getStyle(THREE.SRGBColorSpace) : '#20273b';
+    context.fillRect(0, 0, this.width, this.height);
+    if (!image || !image.width || !image.height) return;
+    camera.getWorldDirection(this.skyDirection);
+    const yaw = Math.atan2(this.skyDirection.z, this.skyDirection.x);
+    const pitch = Math.asin(clamp(this.skyDirection.y, -1, 1));
+    const verticalAngle = camera.fov * Math.PI / 180;
+    const horizontalAngle = 2 * Math.atan(Math.tan(verticalAngle / 2) * camera.aspect);
+    const sourceWidth = Math.min(image.width, image.width * horizontalAngle / (Math.PI * 2));
+    const sourceHeight = Math.min(image.height, image.height * verticalAngle / Math.PI);
+    const centerX = ((yaw / (Math.PI * 2) + .5) * image.width + image.width) % image.width;
+    const sourceY = clamp((.5 - pitch / Math.PI) * image.height - sourceHeight / 2, 0, image.height - sourceHeight);
+    const sourceX = (centerX - sourceWidth / 2 + image.width) % image.width;
+    const firstWidth = Math.min(sourceWidth, image.width - sourceX);
+    context.drawImage(image, sourceX, sourceY, firstWidth, sourceHeight, 0, 0, this.width * firstWidth / sourceWidth, this.height);
+    if (firstWidth < sourceWidth) context.drawImage(image, 0, sourceY, sourceWidth - firstWidth, sourceHeight, this.width * firstWidth / sourceWidth, 0, this.width * (sourceWidth - firstWidth) / sourceWidth, this.height);
+  }
+
   render(scene, camera) {
     if (this.disposed) return;
     const now = performance.now();
@@ -374,7 +395,7 @@ export class SoftwareRenderer {
     this.fy = this.height * 0.5 * camera.projectionMatrix.elements[5];
     this.white = this.white || new THREE.Color('#ffffff');
     this.fog = scene.fog?.isFog ? scene.fog : null;
-    this.fogColor.copy(scene.fog?.color || scene.background || this.white);
+    this.fogColor.copy(scene.fog?.color || (scene.background?.isColor ? scene.background : this.white));
     this.light.set(-0.44, 0.81, 0.34).normalize().transformDirection(this.view);
     this.meshCommands.length = 0;
     this.spriteCommands.length = 0;
@@ -382,8 +403,7 @@ export class SoftwareRenderer {
     const context = this.context;
     context.globalAlpha = 1;
     context.setTransform(1, 0, 0, 1, 0, 0);
-    context.fillStyle = scene.background?.isColor ? scene.background.getStyle(THREE.SRGBColorSpace) : '#f0dce5';
-    context.fillRect(0, 0, this.width, this.height);
+    this.drawBackground(scene.background, camera);
 
     scene.traverseVisible(object => {
       if (object.isSprite) this.addSprite(object);

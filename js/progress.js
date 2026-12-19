@@ -60,6 +60,6 @@ export function getShareURL(gameId, record, profile = 'dante') {
 }
 export function getLevelConfig(level) {
   const n = Math.max(1, integer(level, 1));
-  return { level: n, target: n * 10, mapSize: n <= 3 ? 6 : n <= 5 ? 7 : 8 };
+  return { level: n, target: n * 10, mapSize: n <= 3 ? 8 : n <= 5 ? 10 : 12 };
 }
 

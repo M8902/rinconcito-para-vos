@@ -1,5 +1,6 @@
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 import { createSpaAudio } from './spa-audio.js?v=20261219-a';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
 import { SPA_STAGES, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261219-a';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;
@@ -29,28 +30,28 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 32 34" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const CSS = `
-.spa-game{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;min-height:0;overflow:hidden;background:#f7eee7;color:#725867;font:inherit;isolation:isolate;touch-action:none}
+.spa-game{display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;min-height:0;overflow:hidden;background:#1b2733;color:#eadcd1;font:inherit;isolation:isolate;touch-action:none}
 .spa-game *{box-sizing:border-box}.spa-game [hidden]{display:none!important}
-.spa-game .spa-heading{padding:12px 15px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;background:#fff8f0;border-bottom:1px solid #e7d8d4}
-.spa-game .spa-heading h2{font:600 19px/1.2 Georgia,serif;letter-spacing:-.25px;margin:0;color:#6f5266}.spa-game .spa-hint{font-size:10px;line-height:1.45;margin:0;grid-column:1/-1;color:#947681;min-height:15px}
-.spa-game .spa-round{align-self:center;padding:5px 8px;border-radius:20px;background:#eee8dd;font-size:9px;white-space:nowrap}
-.spa-game .spa-steps{display:flex;gap:4px;grid-column:1/-1;align-items:center}.spa-game .spa-step{height:5px;flex:1;border-radius:4px;background:#eadedb;transition:background .2s}.spa-game .spa-step.is-done{background:#b6c5a8}.spa-game .spa-step.is-current{background:#cd8da9}
+.spa-game .spa-heading{padding:12px 15px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;background:#1b2233;border-bottom:1px solid #46505c}
+.spa-game .spa-heading h2{font:600 19px/1.2 Georgia,serif;letter-spacing:-.25px;margin:0;color:#f1dfcc}.spa-game .spa-hint{font-size:10px;line-height:1.45;margin:0;grid-column:1/-1;color:#c5b7be;min-height:15px}
+.spa-game .spa-round{align-self:center;padding:5px 8px;border-radius:20px;background:#35413e;font-size:9px;white-space:nowrap}
+.spa-game .spa-steps{display:flex;gap:4px;grid-column:1/-1;align-items:center}.spa-game .spa-step{height:5px;flex:1;border-radius:4px;background:#3c414f;transition:background .2s}.spa-game .spa-step.is-done{background:#87a28b}.spa-game .spa-step.is-current{background:#cd8b9e}
 .spa-game .spa-body{display:grid;grid-template-columns:minmax(0,1fr) 136px;min-height:0;gap:0;overflow:hidden}
-.spa-game .spa-scene{position:relative;min-width:0;min-height:0;overflow:hidden;background:#f2e4df}
+.spa-game .spa-scene{position:relative;min-width:0;min-height:0;overflow:hidden;background:#1e3037}
 .spa-game canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:none;outline:none}
 .spa-game canvas:focus-visible{outline:3px solid #b686ab;outline-offset:-4px}
-.spa-game .spa-tray{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:13px 12px 12px;background:#f9f4eb;border-left:1px solid #e5d6d1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.spa-game .spa-tool{display:grid;place-items:center;border-radius:17px;background:#fffaf5;border:1px solid #eadbdc;padding:11px 4px 9px;gap:7px;box-shadow:0 3px 0 #ebdedb}
+.spa-game .spa-tray{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:13px 12px 12px;background:#222d39;border-left:1px solid #42525b;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.spa-game .spa-tool{display:grid;place-items:center;border-radius:17px;background:#2a3541;border:1px solid #4b5260;padding:11px 4px 9px;gap:7px;box-shadow:0 3px 0 #111b29}
 .spa-game .spa-tool svg{width:39px;height:41px}.spa-game .spa-tool strong{font-size:10px;text-align:center;line-height:1.3}
 .spa-game .spa-progress-label{font-size:9px;font-weight:700;line-height:1.4;text-align:center;min-height:13px}
-.spa-game .spa-progress{height:6px;border-radius:7px;background:#eadedb;overflow:hidden;flex:none}.spa-game .spa-progress>span{display:block;height:100%;background:#c38ba9;border-radius:inherit;width:0}
-.spa-game .spa-targets{position:absolute;top:10px;left:10px;display:flex;gap:6px;justify-content:flex-start;flex-wrap:wrap}.spa-game .spa-target{width:44px;min-height:44px;display:grid;place-items:center;border:1px solid #d9c9d5;border-radius:9px;color:#8a6a7d;background:#fff9f3;font-family:inherit;font-size:11px;font-weight:600;line-height:1;cursor:pointer}.spa-game .spa-target[aria-pressed=true]{border-color:#b7799f;background:#efd6e4;color:#744b67}.spa-game .spa-target:disabled{border-color:#cbd8be;background:#edf2e6;color:#78896a;opacity:1}
-.spa-game .spa-action{margin-top:auto;min-height:46px;flex:none;padding:9px 7px;border:1px solid #bc86a2;border-radius:12px;background:#d6a1ba;color:#fffaf4;font-family:inherit;font-size:11px;font-weight:650;line-height:1.35;box-shadow:0 3px 0 #b881a0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
-.spa-game .spa-action.is-working{background:#b888a5;box-shadow:0 1px 0 #a77591;transform:translateY(2px)}.spa-game .spa-action:disabled{opacity:.5;cursor:default}.spa-game button:focus-visible{outline:3px solid #a278b3;outline-offset:2px}
-.spa-game .spa-access-hint{font-size:8px;line-height:1.4;color:#9d8492;text-align:center;margin:2px 0 0}
-.spa-game .spa-dialog{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:14px;background:#f9f1e58c;backdrop-filter:blur(2px)}
-.spa-game .spa-dialog-card{max-width:280px;padding:23px 19px;text-align:center;border:1px solid #e9d2d8;border-radius:23px;background:#fff8f0f5;box-shadow:0 8px 0 #ceb3bf26}.spa-game .spa-dialog-card svg{width:42px;height:44px}.spa-game .spa-dialog-card h3{font:600 23px/1.1 Georgia,serif;margin:10px 0;color:#79596d}.spa-game .spa-dialog-card p{font-size:11px;line-height:1.6;color:#987c88;margin:8px 0 15px}.spa-game .spa-dialog-card .spa-skip{border:1px solid #b884a1;border-radius:12px;min-height:46px;background:#d39bb7;color:#fffaf5;padding:11px 16px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer}.spa-game .spa-clock{font:600 30px/1 Georgia,serif;letter-spacing:2px;color:#9b7390}
-.spa-game .spa-caption{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:5px 9px;border-radius:14px;background:#fff9f0e5;font-size:9px;color:#997387;pointer-events:none;line-height:1.3}
+.spa-game .spa-progress{height:6px;border-radius:7px;background:#3c414f;overflow:hidden;flex:none}.spa-game .spa-progress>span{display:block;height:100%;background:#c7869a;border-radius:inherit;width:0}
+.spa-game .spa-targets{position:absolute;top:10px;left:10px;display:flex;gap:6px;justify-content:flex-start;flex-wrap:wrap}.spa-game .spa-target{width:44px;min-height:44px;display:grid;place-items:center;border:1px solid #626276;border-radius:9px;color:#dec7d2;background:#293143;font-family:inherit;font-size:11px;font-weight:600;line-height:1;cursor:pointer}.spa-game .spa-target[aria-pressed=true]{border-color:#d69bab;background:#674050;color:#fff0da}.spa-game .spa-target:disabled{border-color:#677e70;background:#344d40;color:#c5dcc1;opacity:1}
+.spa-game .spa-action{margin-top:auto;min-height:46px;flex:none;padding:9px 7px;border:1px solid #c2879b;border-radius:12px;background:#92506c;color:#fffaf4;font-family:inherit;font-size:11px;font-weight:650;line-height:1.35;box-shadow:0 3px 0 #4a2e46;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.spa-game .spa-action.is-working{background:#a45a76;box-shadow:0 1px 0 #42283b;transform:translateY(2px)}.spa-game .spa-action:disabled{opacity:.5;cursor:default}.spa-game button:focus-visible{outline:3px solid #a278b3;outline-offset:2px}
+.spa-game .spa-access-hint{font-size:8px;line-height:1.4;color:#bda9b9;text-align:center;margin:2px 0 0}
+.spa-game .spa-dialog{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:14px;background:#0f172bd1;backdrop-filter:blur(2px)}
+.spa-game .spa-dialog-card{max-width:280px;padding:23px 19px;text-align:center;border:1px solid #655265;border-radius:23px;background:#252a3bf5;box-shadow:0 8px 0 #070b1626}.spa-game .spa-dialog-card svg{width:42px;height:44px}.spa-game .spa-dialog-card h3{font:600 23px/1.1 Georgia,serif;margin:10px 0;color:#f1d9c1}.spa-game .spa-dialog-card p{font-size:11px;line-height:1.6;color:#cab8c5;margin:8px 0 15px}.spa-game .spa-dialog-card .spa-skip{border:1px solid #bd829a;border-radius:12px;min-height:46px;background:#9c536f;color:#fffaf4;padding:11px 16px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer}.spa-game .spa-clock{font:600 30px/1 Georgia,serif;letter-spacing:2px;color:#e8c8a1}
+.spa-game .spa-caption{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:5px 9px;border-radius:14px;background:#21293ce8;font-size:9px;color:#d3b1c3;pointer-events:none;line-height:1.3}
 .spa-game .spa-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .spa-game.is-compact .spa-heading{padding:9px 9px 8px;gap:6px}.spa-game.is-compact .spa-heading h2{font-size:16px}.spa-game.is-compact .spa-round{font-size:8px;padding:4px 6px}.spa-game.is-compact .spa-hint{font-size:9px;line-height:1.45;min-height:26px}.spa-game.is-compact .spa-body{grid-template-columns:minmax(0,1fr) 71px}.spa-game.is-compact .spa-tray{padding:9px 5px;gap:8px}.spa-game.is-compact .spa-tool{border-radius:12px;padding:9px 3px;gap:5px}.spa-game.is-compact .spa-tool svg{width:29px;height:31px}.spa-game.is-compact .spa-tool strong{font-size:8px;line-height:1.35;overflow-wrap:anywhere}.spa-game.is-compact .spa-progress-label{font-size:8px}.spa-game.is-compact .spa-action{font-size:9px;padding:8px 3px;border-radius:10px;min-height:48px}.spa-game.is-compact .spa-targets{gap:4px;top:8px;left:8px}.spa-game.is-compact .spa-target{width:44px;min-height:44px;font-size:10px}.spa-game.is-compact .spa-access-hint{font-size:7px}.spa-game.is-compact .spa-caption{font-size:8px;left:7px;bottom:8px;max-width:calc(100% - 14px);padding:5px 7px}.spa-game.is-compact .spa-dialog{padding:8px}.spa-game.is-compact .spa-dialog-card{padding:16px 11px;border-radius:18px}.spa-game.is-compact .spa-dialog-card h3{font-size:20px}.spa-game.is-compact .spa-dialog-card p{font-size:10px}.spa-game.is-compact .spa-dialog-card .spa-skip{padding:10px 11px;font-size:10px}.spa-game.is-compact .spa-clock{font-size:27px}
 .spa-game.is-short .spa-heading{padding-top:7px;padding-bottom:6px}.spa-game.is-short .spa-hint{min-height:0}.spa-game.is-short .spa-tool{padding:5px 3px;gap:3px}.spa-game.is-short .spa-tool svg{width:24px;height:26px}.spa-game.is-short .spa-tray{gap:6px;padding-top:7px}.spa-game.is-short .spa-access-hint{display:none}.spa-game.is-short .spa-dialog-card{padding:12px 15px}.spa-game.is-short .spa-dialog-card svg{display:none}.spa-game.is-short .spa-dialog-card h3{margin:4px 0;font-size:20px}.spa-game.is-short .spa-dialog-card p{margin:6px 0 9px}
@@ -62,7 +63,7 @@ const loadImage = src => new Promise((resolve, reject) => { const image = new Im
 
 /** Pixel spa: one pausable clock, direct gestures and equivalent accessible actions. */
 export async function createNoseSpaGame(container, { onUpdate = () => {}, onToast = () => {} } = {}) {
-  const [portrait, hands] = await Promise.all([loadImage(PORTRAIT_URL), loadPlayerHands('ella')]);
+  const [portrait, hands, worldProps] = await Promise.all([loadImage(PORTRAIT_URL), loadPlayerHands('ella'), loadWorldProps()]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Sacale los puntos negros a Dante');
   root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.slice(0, 7).map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><span class="spa-caption"></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
@@ -234,13 +235,28 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   function roundedRect(x, y, w, h, radius, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, Math.max(1, w), Math.max(1, h), radius); ctx.fill(); }
   function heart(x, y, size, color) { ctx.fillStyle = color; const unit = size / 7; for (const [row, cells] of ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].entries()) for (let col = 0; col < cells.length; col++) if (cells[col] === '1') ctx.fillRect(Math.round(x + col * unit - size / 2), Math.round(y + row * unit - size / 2), Math.ceil(unit), Math.ceil(unit)); }
   function drawRoom() {
-    ctx.fillStyle = '#efdfda'; ctx.fillRect(0, 0, width, height);
-    const tile = Math.max(36, Math.min(64, width / 7)); ctx.strokeStyle = '#e5cfcf'; ctx.lineWidth = 1;
-    for (let x = -tile; x < width + tile; x += tile) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke(); }
-    for (let y = 0; y < height; y += tile) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke(); }
-    ctx.save(); ctx.translate(width / 2, height * .51); ctx.scale(1, 1.1);
-    ctx.fillStyle = '#f9eee5'; ctx.beginPath(); ctx.ellipse(0, 0, width * .45, Math.max(height * .44, width * .47), 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#d0b8be'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
-    ctx.fillStyle = '#fff7e8'; for (const [x, y] of [[.08, .12], [.9, .17], [.91, .81]]) { ctx.fillRect(width * x, height * y, 5, 16); ctx.fillRect(width * x - 5, height * y + 5, 15, 5); }
+    const pixel=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));};
+    pixel(0,0,width,height,'#1c3037');
+    const tile=Math.max(29,Math.min(48,width/8));
+    for(let row=0;row<height/tile;row++)for(let col=-1;col<width/tile+1;col++){
+      const x=col*tile+(row%2)*tile/2,y=row*tile;
+      pixel(x+1,y+1,tile-2,tile-2,(row+col)%4===0?'#2a4145':'#22393d');pixel(x+3,y+3,tile-7,1,'#355050');
+    }
+    pixel(0,height*.84,width,height*.16,'#3d3033');pixel(0,height*.84,width,5,'#8d6a52');
+    for(let x=0;x<width;x+=53)pixel(x,height*.87,1,height*.13,'#594039');
+    ctx.save();ctx.translate(width/2,height*.51);ctx.scale(1,1.1);
+    ctx.fillStyle='#29313c';ctx.beginPath();ctx.ellipse(0,0,width*.43,Math.max(height*.42,width*.45),0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#9c7a5a';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#d0aa73';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    for(const side of [.06,.94]){
+      const x=width*side,y=height*.23;
+      ctx.save();ctx.globalAlpha=.07;for(let i=3;i>0;i--)pixel(x-18*i,y-25*i,36*i,50*i,'#f0bd75');ctx.restore();
+      pixel(x-3,y-2,6,40,'#9c7754');pixel(x-9,y-16,18,25,'#c18e58');pixel(x-6,y-13,12,18,'#f0c88a');pixel(x-3,y-11,5,14,'#ffe7b3');
+    }
+    drawWorldProp(ctx,worldProps,'flowers',width*.08,height*.91,Math.min(85,width*.25));
+    const shelfY=height*.78,shelfX=width*.81,shelfW=width*.16;
+    pixel(shelfX,shelfY,shelfW,5,'#9b7657');
+    for(let i=0;i<3;i++){const bx=shelfX+3+i*shelfW/3;pixel(bx,shelfY-21-i%2*6,Math.max(7,shelfW/4),21+i%2*6,['#7d4662','#4f716d','#8b7355'][i]);pixel(bx+2,shelfY-25-i%2*6,Math.max(3,shelfW/4-4),5,'#c8b499');pixel(bx+2,shelfY-12,Math.max(3,shelfW/4-4),5,'#ded0b5');}
+    for(const [x,y]of[[.12,.18],[.86,.14],[.89,.81]]){pixel(width*x,height*y,2,9,'#d9b985');pixel(width*x-3,height*y+3,8,2,'#d9b985');}
   }
   function drawPortrait() { ctx.drawImage(portrait, portraitRect.x, portraitRect.y, portraitRect.size, portraitRect.size); }
   function drawPores() {

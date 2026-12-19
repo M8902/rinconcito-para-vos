@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three.module.js';
-import { getLevelConfig } from './progress.js?v=20261218-c';
-import { SoftwareRenderer } from './software-renderer.js';
+import { getLevelConfig } from './progress.js?v=20261219-e';
+import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-e';
+import { SoftwareRenderer } from './software-renderer.js?v=20261219-e';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
@@ -15,13 +16,13 @@ const random = (a, b) => a + Math.random() * (b - a);
 const angleDifference = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 const CSS = `
-.dante-arena{position:relative;width:100%;height:100%;min-height:380px;overflow:hidden;border-radius:inherit;background:#edd7e2;isolation:isolate;touch-action:none;font-family:inherit;color:#533c53}
+.dante-arena{position:relative;width:100%;height:100%;min-height:380px;overflow:hidden;border-radius:inherit;background:#141a2b;isolation:isolate;touch-action:none;font-family:inherit;color:#f2dcc6}
 .dante-arena>canvas.arena-world{display:block;width:100%;height:100%;outline:none;image-rendering:pixelated;touch-action:none}
 .dante-arena .arena-reticle{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;pointer-events:none;z-index:3;filter:drop-shadow(0 1px 1px #65476580)}
 .dante-arena .arena-reticle:before,.dante-arena .arena-reticle:after{content:'';position:absolute;background:#fff9ef;box-shadow:0 0 0 1px #79556955;border-radius:1px}
 .dante-arena .arena-reticle:before{width:12px;height:2px;top:5px}.dante-arena .arena-reticle:after{width:2px;height:12px;left:5px}
 .dante-arena .arena-reticle.is-ready{transform:scale(1.5)}.dante-arena .arena-reticle.is-ready:before,.dante-arena .arena-reticle.is-ready:after{background:#f05b91}
-.dante-arena .arena-target-hint{position:absolute;top:calc(50% + 24px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:12px;background:#fff8efd9;color:#674759;font-size:11px;font-weight:750;white-space:nowrap;pointer-events:none;z-index:3;opacity:0;transition:opacity .15s}
+.dante-arena .arena-target-hint{position:absolute;top:calc(50% + 24px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:12px;background:#222738ed;color:#f1d2aa;font-size:11px;font-weight:750;white-space:nowrap;pointer-events:none;z-index:3;opacity:0;transition:opacity .15s}
 .dante-arena .arena-target-hint.is-visible{opacity:1}
 .dante-arena .arena-tool{position:absolute;bottom:-19px;left:50%;width:clamp(150px,29%,280px);height:auto;transform:translateX(-24%);transform-origin:50% 100%;z-index:2;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(0 7px 1px #68435220)}
 .dante-arena[data-mode=shoot] .arena-tool{width:clamp(135px,25%,245px);transform:translateX(-50%)}
@@ -29,22 +30,22 @@ const CSS = `
 @keyframes arena-action{0%{translate:0 0;rotate:0deg}45%{translate:-13px -35px;rotate:-7deg}100%{translate:0 0;rotate:0deg}}
 @keyframes arena-shot{0%{translate:0 0}35%{translate:0 15px;rotate:-3deg}100%{translate:0 0;rotate:0deg}}
 .dante-arena .arena-mini{position:absolute;right:12px;top:12px;display:flex;gap:7px;z-index:7}
-.dante-arena .arena-ability{position:absolute;left:12px;top:12px;max-width:min(255px,calc(100% - 108px));display:grid;gap:3px;padding:9px 12px;border:1px solid #fff8ed;border-radius:13px;background:#fff8eee6;color:#71516b;box-shadow:0 3px 12px #68445d14;pointer-events:none;z-index:4;line-height:1.3}
-.dante-arena .arena-ability strong{font-size:11px;font-weight:850}.dante-arena .arena-ability span{font-size:10px}.dante-arena .arena-ability.is-active{background:#f4d4e6f2;border-color:#b86b99;color:#7e3f71}
+.dante-arena .arena-ability{position:absolute;left:12px;top:12px;max-width:min(255px,calc(100% - 108px));display:grid;gap:3px;padding:9px 12px;border:1px solid #705663;border-radius:13px;background:#1c2535ed;color:#f3dec6;box-shadow:0 3px 12px #68445d14;pointer-events:none;z-index:4;line-height:1.3}
+.dante-arena .arena-ability strong{font-size:11px;font-weight:850}.dante-arena .arena-ability span{font-size:10px}.dante-arena .arena-ability.is-active{background:#45324af2;border-color:#c4839a;color:#f6d29c}
 .dante-arena.has-external-ui .arena-ability{max-width:min(255px,calc(100% - 24px))}
-.dante-arena button.arena-icon{all:unset;box-sizing:border-box;display:grid;place-items:center;width:35px;height:35px;border:1px solid #ffffffaa;border-radius:12px;background:#fff7ecd9;color:#714d67;cursor:pointer;font-family:inherit;font-size:16px;box-shadow:0 3px 10px #714d6712}
-.dante-arena button:focus-visible{outline:3px solid #a64c84;outline-offset:3px}
-.dante-arena .arena-gate{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:#6c4c602d;backdrop-filter:blur(3px)}
+.dante-arena button.arena-icon{all:unset;box-sizing:border-box;display:grid;place-items:center;width:35px;height:35px;border:1px solid #8d788a88;border-radius:12px;background:#242b3bed;color:#f0d9b7;cursor:pointer;font-family:inherit;font-size:16px;box-shadow:0 3px 10px #f0d9b712}
+.dante-arena button:focus-visible{outline:3px solid #e4b87c;outline-offset:3px}
+.dante-arena .arena-gate{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:#080c16a6;backdrop-filter:blur(3px)}
 .dante-arena .arena-gate[hidden]{display:none}
-.dante-arena .arena-gate-card{width:min(360px,100%);padding:27px 24px;text-align:center;border:1px solid #fffaf5;border-radius:25px;background:#fff8f0f2;box-shadow:0 18px 65px #60434d26}
-.dante-arena .arena-gate-symbol{font-size:31px;margin-bottom:8px}.dante-arena .arena-gate h3{font:inherit;font-size:23px;font-weight:850;line-height:1.15;color:#69495d;margin:0 0 10px}.dante-arena .arena-gate p{font:inherit;font-size:13px;line-height:1.6;margin:0 0 18px;color:#806a79}
-.dante-arena button.arena-start{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 18px;border-radius:14px;background:#b95d86;color:#fff9f3;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #944269}
-.dante-arena .arena-banner{position:absolute;top:24%;left:50%;transform:translate(-50%,-6px);background:#fff7edee;border:2px solid #fff;border-radius:18px;padding:15px 23px;box-shadow:0 12px 30px #67485c20;color:#91506e;text-align:center;font-size:18px;font-weight:850;line-height:1.4;z-index:8;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap}.dante-arena .arena-banner.is-visible{opacity:1;transform:translate(-50%,0)}
+.dante-arena .arena-gate-card{width:min(360px,100%);padding:27px 24px;text-align:center;border:1px solid #8d6d78;border-radius:25px;background:#1d2638f5;box-shadow:0 18px 65px #60434d26}
+.dante-arena .arena-gate-symbol{font-size:31px;margin-bottom:8px}.dante-arena .arena-gate h3{font:inherit;font-size:23px;font-weight:850;line-height:1.15;color:#f3d6ae;margin:0 0 10px}.dante-arena .arena-gate p{font:inherit;font-size:13px;line-height:1.6;margin:0 0 18px;color:#c3b8c4}
+.dante-arena button.arena-start{all:unset;box-sizing:border-box;display:block;width:100%;padding:13px 18px;border-radius:14px;background:#8a415c;color:#fff9f3;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 0 #54283d}
+.dante-arena .arena-banner{position:absolute;top:24%;left:50%;transform:translate(-50%,-6px);background:#272b3bf5;border:2px solid #fff;border-radius:18px;padding:15px 23px;box-shadow:0 12px 30px #67485c20;color:#f2c78b;text-align:center;font-size:18px;font-weight:850;line-height:1.4;z-index:8;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;white-space:nowrap}.dante-arena .arena-banner.is-visible{opacity:1;transform:translate(-50%,0)}
 .dante-arena .arena-look{display:none;position:absolute;inset:0 0 0 35%;z-index:1;touch-action:none}
-.dante-arena .arena-stick{display:none;position:absolute;left:23px;bottom:24px;width:108px;height:108px;border:2px solid #fff7ed88;border-radius:50%;background:#fff6ed1f;box-shadow:inset 0 0 20px #7048540d;z-index:5;touch-action:none;user-select:none}
-.dante-arena .arena-stick-knob{position:absolute;left:34px;top:34px;width:36px;height:36px;background:#fff6edab;border:1px solid #fff6ed;border-radius:50%;box-shadow:0 3px 9px #68445d24;pointer-events:none}
-.dante-arena button.arena-touch-button{all:unset;box-sizing:border-box;position:absolute;display:none;place-items:center;border-radius:50%;background:#fff7eebb;border:2px solid #fff9f1d9;color:#79546c;box-shadow:0 4px 12px #69455d16;z-index:6;touch-action:none;user-select:none;font:inherit;font-size:10px;font-weight:900;text-align:center;cursor:pointer;line-height:1.2}
-.dante-arena .arena-touch-button span{display:block;font-size:21px;margin-bottom:3px}.dante-arena button.arena-action{right:22px;bottom:25px;width:74px;height:74px;background:#edb8cecc}.dante-arena button.arena-jump{right:105px;bottom:52px;width:59px;height:59px}
+.dante-arena .arena-stick{display:none;position:absolute;left:23px;bottom:24px;width:108px;height:108px;border:2px solid #fff7ed88;border-radius:50%;background:#1c243880;box-shadow:inset 0 0 20px #7048540d;z-index:5;touch-action:none;user-select:none}
+.dante-arena .arena-stick-knob{position:absolute;left:34px;top:34px;width:36px;height:36px;background:#d6b98eaa;border:1px solid #fff6ed;border-radius:50%;box-shadow:0 3px 9px #68445d24;pointer-events:none}
+.dante-arena button.arena-touch-button{all:unset;box-sizing:border-box;position:absolute;display:none;place-items:center;border-radius:50%;background:#222d41e8;border:2px solid #9c7d8399;color:#f4d9b1;box-shadow:0 4px 12px #69455d16;z-index:6;touch-action:none;user-select:none;font:inherit;font-size:10px;font-weight:900;text-align:center;cursor:pointer;line-height:1.2}
+.dante-arena .arena-touch-button span{display:block;font-size:21px;margin-bottom:3px}.dante-arena button.arena-action{right:22px;bottom:25px;width:74px;height:74px;background:#743e57e8}.dante-arena button.arena-jump{right:105px;bottom:52px;width:59px;height:59px}
 .dante-arena.is-touch .arena-look,.dante-arena.is-touch .arena-stick{display:block}.dante-arena.is-touch button.arena-touch-button{display:grid}.dante-arena.is-touch .arena-tool{width:clamp(135px,28%,225px);bottom:-12px}
 .dante-arena .arena-flash{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;background:#fff8d2;transition:opacity .14s}.dante-arena .arena-flash.is-lit{opacity:.09}
 .dante-arena .arena-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -52,6 +53,39 @@ const CSS = `
 @media(max-width:480px){.dante-arena{min-height:420px}.dante-arena .arena-stick{left:15px;bottom:23px;width:94px;height:94px}.dante-arena .arena-stick-knob{left:27px;top:27px}.dante-arena button.arena-action{right:15px;width:66px;height:66px}.dante-arena button.arena-jump{right:89px;bottom:61px;width:53px;height:53px}.dante-arena .arena-gate-card{padding:22px 18px}.dante-arena .arena-banner{font-size:15px;padding:12px 15px}.dante-arena .arena-mini{top:10px;right:10px;gap:5px}.dante-arena button.arena-icon{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){.dante-arena .arena-tool.is-acting{animation:none}.dante-arena .arena-banner,.dante-arena .arena-target-hint{transition:none}}
 `;
+
+function makeNightSky() {
+  const canvas = document.createElement('canvas'); canvas.width = 2048; canvas.height = 1024;
+  const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, '#0d1426'); gradient.addColorStop(.46, '#232b46');
+  gradient.addColorStop(.62, '#493246'); gradient.addColorStop(1, '#152333');
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // Fixed star positions keep the sky still while the neighborhood regenerates.
+  for (let i = 0; i < 240; i++) {
+    const x = (i * 487 + i * i * 13) % 2048, y = 35 + (i * 179 + i * i * 7) % 460;
+    ctx.fillStyle = ['#aeb4cf', '#e5cba4', '#808caa'][i % 3];
+    ctx.fillRect(x, y, i % 9 === 0 ? 4 : 2, i % 9 === 0 ? 4 : 2);
+    if (i % 21 === 0) { ctx.fillRect(x - 3, y + 1, 8, 1); ctx.fillRect(x + 1, y - 3, 1, 8); }
+  }
+  ctx.fillStyle = '#e8d7ad'; ctx.fillRect(1510, 180, 72, 72); ctx.fillRect(1500, 190, 92, 52); ctx.fillRect(1520, 170, 52, 92);
+  ctx.fillStyle = '#cbbfa2'; ctx.fillRect(1521, 190, 12, 16); ctx.fillRect(1552, 216, 18, 12); ctx.fillRect(1540, 239, 11, 8);
+  for (let layer = 0; layer < 3; layer++) {
+    const step = [115, 91, 73][layer], base = 640 + layer * 80;
+    for (let x = 0, i = 0; x < 2048 + step; x += step, i++) {
+      const h = 70 + (i * 47 + layer * 31) % 125;
+      ctx.fillStyle = ['#2b3048', '#242b3e', '#1a2933'][layer];
+      ctx.fillRect(x, base - h, step - 4, h + 350); ctx.fillRect(x - 2, base - h - 5, step, 6);
+      ctx.fillRect(x + step * .2, base - h - 20, 8, 20);
+      if (layer === 0) for (let wx = x + 14; wx < x + step - 10; wx += 24) for (let wy = base - h + 18; wy < base; wy += 29) {
+        if ((i + wx + wy) % 7 < 3) { ctx.fillStyle = '#b18a68'; ctx.fillRect(wx, wy, 7, 10); }
+      }
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  texture.mapping = THREE.EquirectangularReflectionMapping; texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.LinearFilter;
+  return texture;
+}
 
 /**
  * @param {HTMLElement} container
@@ -71,6 +105,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const geometries = new Map();
   let atlas = { sheets: {} };
   let playerHands = null;
+  let worldAtlas = null;
+  let scenery = [];
   let disposed = false;
   let paused = false;
   let started = false;
@@ -161,8 +197,9 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const lookElement = $('.arena-look');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#f0dce5');
-  scene.fog = new THREE.Fog('#f0dce5', 27, 67);
+  const skyTexture = makeNightSky();
+  scene.background = skyTexture;
+  scene.fog = new THREE.Fog('#20273b', 27, 67);
   const camera = new THREE.PerspectiveCamera(67, 1, 0.08, 95);
   camera.rotation.order = 'YXZ';
   let renderer;
@@ -184,8 +221,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   renderer.domElement.tabIndex = 0;
   renderer.domElement.setAttribute('aria-label', `${shoot ? 'Juego de los Dantes: WASD, mouse y clic.' : 'Atrápame: acercate a Dante por atrás y hacé clic para agarrar.'} ${maxJumps === 2 ? 'Doble salto con espacio.' : 'Salto con espacio.'}`);
   root.prepend(renderer.domElement);
-  scene.add(new THREE.HemisphereLight('#fff8e9', '#bd8ca6', 2.2));
-  const sunLight = new THREE.DirectionalLight('#fff2d6', 2.1);
+  scene.add(new THREE.HemisphereLight('#b9caff', '#263d34', 1.65));
+  const sunLight = new THREE.DirectionalLight('#f4bd82', 1.75);
   sunLight.position.set(-12, 22, 9);
   scene.add(sunLight);
   scene.add(world);
@@ -241,7 +278,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       } catch { /* Try the other static-site layout. */ }
     }
     const handsReady = loadPlayerHands(selectedProfile, atlas).then(value => { playerHands = value; });
-    await Promise.all([handsReady, ...Object.entries(atlas.sheets || {}).filter(([name]) => name !== 'controles' && name !== 'controles_dante').map(([name, sheet]) => new Promise(resolve => {
+    const worldReady = loadWorldProps().then(value => { worldAtlas = value; });
+    await Promise.all([handsReady, worldReady, ...Object.entries(atlas.sheets || {}).filter(([name]) => name !== 'controles' && name !== 'controles_dante').map(([name, sheet]) => new Promise(resolve => {
       const img = new Image();
       img.onload = () => { images.set(name, img); resolve(); };
       img.onerror = () => resolve();
@@ -312,14 +350,14 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     return geometries.get(name);
   }
 
-  function material(color, opacity = 1) {
-    const key = `${color}/${opacity}`;
-    if (!materials.has(key)) materials.set(key, new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }));
+  function material(color, opacity = 1, lit = false) {
+    const key = `${color}/${opacity}/${lit}`;
+    if (!materials.has(key)) materials.set(key, new (lit ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 }));
     return materials.get(key);
   }
 
-  function mesh(shape, x, y, z, sx, sy, sz, color, parent = world, opacity = 1) {
-    const object = new THREE.Mesh(geometry(shape), material(color, opacity));
+  function mesh(shape, x, y, z, sx, sy, sz, color, parent = world, opacity = 1, lit = false) {
+    const object = new THREE.Mesh(geometry(shape), material(color, opacity, lit));
     object.position.set(x, y, z);
     object.scale.set(sx, sy, sz);
     parent.add(object);
@@ -346,15 +384,41 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
         turns % 2 ? depth : width, turns % 2 ? width : depth, top, color, type);
     };
     const height = steps * 0.55;
-    const roof = place(0.775, 0, 3.1, 4.4, height, '#c3afd1', 'lookout');
-    mesh('box', roof.x, height + 0.025, roof.z, roof.hw * 2, 0.05, roof.hd * 2, '#ecdae8');
+    const roof = place(0.775, 0, 3.1, 4.4, height, '#4b455f', 'lookout');
+    mesh('box', roof.x, height + 0.025, roof.z, roof.hw * 2, 0.05, roof.hd * 2, '#927485');
     for (let step = 0; step < steps; step++) {
       place(-1.55, (step - (steps - 1) / 2) * 0.78, 1.55, 0.78,
-        (step + 1) * 0.55, step % 2 ? '#d9bdcf' : '#e4ccd9', 'step');
+        (step + 1) * 0.55, step % 2 ? '#66596c' : '#776575', 'step');
     }
+    return roof;
+  }
+
+  function addProp(name, x, z, height, y = 0) {
+    if (!worldAtlas || scenery.length >= 96) return null;
+    const data = worldPropFrame(worldAtlas, name);
+    if (!data) return null;
+    const sprite = new THREE.Sprite(spriteMaterial(data));
+    setSpriteFrame(sprite, data, { height }); sprite.center.set(.5, 0);
+    sprite.position.set(x, y, z); sprite.userData.environmentProp = name;
+    world.add(sprite); scenery.push(sprite); return sprite;
+  }
+
+  function lampGlow(x, z) {
+    const glow = mesh('circle', x, .047, z, 4.4, 4.4, 1, '#e6b16f', world, .11, true);
+    glow.rotation.x = -Math.PI / 2;
+    const inner = mesh('circle', x, .048, z, 2.4, 2.4, 1, '#f1c17c', world, .08, true);
+    inner.rotation.x = -Math.PI / 2;
+  }
+
+  function addMasonry(obstacle, accent = '#806b79') {
+    // Thin stone courses are real geometry, so both renderers show the detail.
+    const { x, z, hw, hd, top } = obstacle;
+    for (let y = .44; y < top - .15; y += .55) mesh('box', x, y, z, hw * 2 + .025, .035, hd * 2 + .025, accent);
   }
 
   function clearLevel() {
+    for (const prop of scenery) prop.material.dispose();
+    scenery = [];
     for (const npc of npcs) npc.sprite.material.dispose();
     for (const pickup of pickups) pickup.sprite?.material.dispose();
     for (const effect of effects) if (effect.sprite) effect.object.material.dispose();
@@ -374,21 +438,23 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     mapSize = getLevelConfig(level).mapSize;
     worldSide = CELL * mapSize;
     const half = worldSide / 2;
-    scene.fog.near = worldSide * 0.8;
-    scene.fog.far = worldSide * 1.8;
-    camera.far = Math.max(95, worldSide * 1.9);
+    scene.fog.near = worldSide * .42;
+    scene.fog.far = worldSide * 1.28;
+    camera.far = Math.max(95, worldSide * 1.6);
     camera.updateProjectionMatrix();
-    mesh('box', 0, -0.3, 0, worldSide + 5, 0.6, worldSide + 5, '#b8d7b9');
-    // Every sector connects to wide, unobstructed lanes around its edges.
+    mesh('box', 0, -.3, 0, worldSide + 5, .6, worldSide + 5, '#28473e');
+    // The wide slate lanes remain connected around every randomized sector.
     for (let line = 0; line <= mapSize; line++) {
       const p = -half + line * CELL;
-      mesh('box', p, 0.014, 0, 1.6, 0.025, worldSide, '#ede0c9');
-      mesh('box', 0, 0.016, p, worldSide, 0.027, 1.6, '#ede0c9');
+      mesh('box', p, .014, 0, 1.8, .025, worldSide, '#515260');
+      mesh('box', 0, .016, p, worldSide, .027, 1.8, '#515260');
+      mesh('box', p - .87, .029, 0, .08, .018, worldSide, '#86777c');
+      mesh('box', 0, .031, p - .87, worldSide, .018, .08, '#86777c');
     }
-    mesh('box', 0, 0.4, -half - 0.6, worldSide + 1.2, 0.8, 1.2, '#92bca2');
-    mesh('box', 0, 0.4, half + 0.6, worldSide + 1.2, 0.8, 1.2, '#92bca2');
-    mesh('box', -half - 0.6, 0.4, 0, 1.2, 0.8, worldSide + 1.2, '#92bca2');
-    mesh('box', half + 0.6, 0.4, 0, 1.2, 0.8, worldSide + 1.2, '#92bca2');
+    for (const [x, z, w, d] of [[0,-half-.6,worldSide+1.2,1.2],[0,half+.6,worldSide+1.2,1.2],[-half-.6,0,1.2,worldSide+1.2],[half+.6,0,1.2,worldSide+1.2]]) {
+      mesh('box', x, .4, z, w, .8, d, '#233b36');
+      mesh('box', x, .82, z, w + .08, .12, d + .08, '#52655a');
+    }
 
     const sectorOrder = Array.from({ length: mapSize * mapSize }, (_, index) => index);
     for (let index = sectorOrder.length - 1; index > 0; index--) {
@@ -396,58 +462,67 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       [sectorOrder[index], sectorOrder[other]] = [sectorOrder[other], sectorOrder[index]];
     }
     const landmark = (mapSize - 2) * mapSize + Math.floor((mapSize - 1) / 2);
-    const lookoutCount = Math.max(4, Math.round(mapSize * mapSize * 0.16));
+    const lookoutCount = Math.min(18, Math.max(5, Math.round(mapSize * mapSize * .13)));
     const lookouts = new Set([landmark, ...sectorOrder.filter(index => index !== landmark).slice(0, lookoutCount - 1)]);
+    // A welcoming landmark gives the first clearing a recognizable silhouette.
+    addProp('arch', 0, half - 7, 4.6);
+    addProp('lamp', -2.3, half - 3.9, 3.5); lampGlow(-2.3, half - 3.9);
+    addProp('flowers', 2.3, half - 3.7, .95);
     for (let row = 0; row < mapSize; row++) for (let col = 0; col < mapSize; col++) {
-      const x = -half + CELL * (col + 0.5);
-      const z = -half + CELL * (row + 0.5);
+      const x = -half + CELL * (col + .5), z = -half + CELL * (row + .5);
       const sector = row * mapSize + col;
       const kind = lookouts.has(sector) ? 5 : Math.floor(Math.random() * 5);
       if (kind === 0 || kind === 3) {
-        const h = kind === 0 ? 1.3 : 1.7;
-        const offset = random(-0.35, 0.35);
-        addObstacle(x + offset, z, 1.8, 1.7, h, kind === 0 ? '#cf9aa7' : '#d9bb8f');
-        mesh('box', x + offset, h + 0.025, z, 1.8, 0.05, 1.7, '#f2d7bb');
-        addObstacle(x - 1.75, z + 0.3, 1.0, 1.2, kind === 0 ? 0.55 : 0.85, '#c9b3d5', 'platform');
+        const h = kind === 0 ? 1.3 : 1.7, offset = random(-.35, .35);
+        const box = addObstacle(x + offset, z, 1.8, 1.7, h, kind === 0 ? '#785b50' : '#75515c');
+        if (addProp('crate', box.x, z, h + .08)) box.object.visible = false;
+        else { mesh('box', box.x, h + .025, z, 1.8, .05, 1.7, '#b18a6a'); addMasonry(box, '#a77f62'); }
+        const ledge = addObstacle(x - 1.75, z + .3, 1, 1.2, kind === 0 ? .55 : .85, '#66576a', 'platform');
+        mesh('box', ledge.x, ledge.top + .025, ledge.z, 1.05, .05, 1.25, '#9d7c8b');
+        if (sector % 5 === 0) addProp('flowers', x + 1.6, z - 1.1, .8);
       } else if (kind === 1) {
-        // Broad 0.9-unit ledges leave room to land before the next jump.
         for (let tier = 0; tier < 3; tier++) {
-          const side = 4.6 - tier * 1.8;
-          const top = (tier + 1) * 0.75;
-          addObstacle(x, z, side, side, top, ['#b4ccb2', '#c6d6b7', '#dfe3c5'][tier], 'terrace');
+          const side = 4.6 - tier * 1.8, top = (tier + 1) * .75;
+          const terrace = addObstacle(x, z, side, side, top, ['#3a5b4c', '#526950', '#7d7a5d'][tier], 'terrace');
+          mesh('box', x, top + .025, z, side + .04, .05, side + .04, ['#6c7f63', '#859170', '#b49d75'][tier]);
+          if (tier === 0) addMasonry(terrace, '#4c6a58');
         }
+        addProp('flowers', x, z, .7, 2.29);
       } else if (kind === 2) {
         const treeHeight = random(3.1, 4.1);
-        addObstacle(x - 0.8, z, 0.45, 0.45, treeHeight, '#a9836f', 'tree');
-        mesh('sphere', x - 0.8, treeHeight + 0.35, z, 3.1, 2.7, 3, '#9cc5ae');
-        addObstacle(x + 1.2, z + 1.1, 1.6, 0.75, 0.65, '#d9ad98', 'platform');
+        const trunk = addObstacle(x - .8, z, .45, .45, treeHeight, '#60483d', 'tree');
+        if (addProp('tree', x - .8, z, treeHeight + 1.2)) trunk.object.visible = false;
+        else {
+          mesh('box', x - .8, treeHeight, z, 2.7, 1.8, 2.7, '#214738');
+          mesh('box', x - 1.05, treeHeight + 1, z + .15, 1.9, 1.1, 1.9, '#3b5e40');
+        }
+        const seat = addObstacle(x + 1.2, z + 1.1, 1.6, .75, .65, '#795b4a', 'platform');
+        if (addProp('bench', seat.x, seat.z, .95)) seat.object.visible = false;
       } else if (kind === 4) {
-        addObstacle(x, z - 0.7, 2.7, 0.7, 1.25, '#a7c6b0');
-        mesh('box', x, 1.3, z - 0.7, 2.8, 0.13, 0.8, '#d1dfbf');
+        const wall = addObstacle(x, z - .7, 2.7, .7, 1.25, '#3a5849');
+        mesh('box', x, 1.3, z - .7, 2.8, .13, .8, '#78916b'); addMasonry(wall, '#54745c');
+        addProp('cypress', x, z - .7, 2.7, .35);
+        if (sector % 3 === 0) addProp('flowers', x + 1.5, z + 1.5, .85);
       } else {
-        addLookout(x, z, Math.floor(Math.random() * 4), sector === landmark ? 6 : 4 + Math.floor(Math.random() * 3));
+        const roof = addLookout(x, z, Math.floor(Math.random() * 4), sector === landmark ? 6 : 4 + Math.floor(Math.random() * 3));
+        if (sector % 2 === 0) addProp('cafe', roof.x, roof.z, 2.5, roof.top + .035);
+      }
+      // Lamps stand in open corners rather than in the walking lanes.
+      if (row % 3 === 1 && col % 3 === 1) {
+        if (addProp('lamp', x + 2.45, z + 2.45, 3.6)) lampGlow(x + 2.45, z + 2.45);
       }
     }
-    // Decorative flowers are instanced: a few draw calls even on a phone.
-    for (const color of ['#fff0b8', '#eaa4bd', '#dbc5e5']) {
+    // Small flower clusters remain instanced and bounded as the map grows.
+    for (const color of ['#c69661', '#a75b78', '#647f51']) {
       const count = Math.min(48, mapSize * mapSize * 2);
       const flowers = new THREE.InstancedMesh(geometry('sphere'), material(color), count);
       const transform = new THREE.Object3D();
       for (let i = 0; i < count; i++) {
-        const col = Math.floor(Math.random() * mapSize);
-        const row = Math.floor(Math.random() * mapSize);
-        transform.position.set(-half + col * CELL + random(1.1, 1.8), 0.12, -half + row * CELL + random(1.1, 1.8));
-        transform.scale.set(0.18, 0.22, 0.18);
-        transform.updateMatrix();
-        flowers.setMatrixAt(i, transform.matrix);
+        const col = Math.floor(Math.random() * mapSize), row = Math.floor(Math.random() * mapSize);
+        transform.position.set(-half + col * CELL + random(1.1, 1.8), .12, -half + row * CELL + random(1.1, 1.8));
+        transform.scale.set(.18, .22, .18); transform.updateMatrix(); flowers.setMatrixAt(i, transform.matrix);
       }
       world.add(flowers);
-    }
-    mesh('sphere', -half - 8, 20, -half - 14, 7, 7, 7, '#fff0c1');
-    for (let i = 0; i < 6; i++) {
-      const x = random(-half - 12, half + 12);
-      const z = -half - random(6, 18);
-      for (let j = 0; j < 3; j++) mesh('sphere', x + j * 1.9, 10 + i % 3, z, 4, 1.6 + j % 2, 2.5, '#fff2ed');
     }
 
     const start = findFreePoint({ near: { x: 0, z: half - 2.4 } });
@@ -455,8 +530,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     buildNavigation();
     const count = desiredNpcCount();
     for (let i = 0; i < count; i++) spawnNpc(i === 0);
-    if (shoot) for (let i = 0; i < 4; i++) spawnPickup('ammo');
-    for (const drink of ['coca_original', 'coca_zero', 'nix_pomelo']) spawnPickup(drink);
+    if (shoot) for (let i = 0; i < 5; i++) spawnPickup('ammo');
+    for (let i = 0; i < 2; i++) for (const drink of ['coca_original', 'coca_zero', 'nix_pomelo']) spawnPickup(drink);
     nextDrinkSpawn = time + 8;
     spawnCooldown = 0.4;
     supplyCooldown = 0;
@@ -586,7 +661,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function desiredNpcCount() {
-    return Math.min(touch ? 8 : 10, 5 + Math.floor(level / 2), getLevelConfig(level).target - pointsInLevel);
+    return Math.min(touch ? 10 : 12, 7 + Math.floor(level / 2), getLevelConfig(level).target - pointsInLevel);
   }
 
   function spawnNpc(first = false) {
@@ -1315,6 +1390,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     resizeObserver.disconnect();
     if (document.pointerLockElement === renderer.domElement) document.exitPointerLock?.();
     clearLevel();
+    skyTexture.dispose();
     for (const texture of frameTextures.values()) texture.dispose();
     for (const value of geometries.values()) value.dispose();
     for (const value of materials.values()) value.dispose();

@@ -1,4 +1,5 @@
-import { getLevelConfig } from './progress.js?v=20261218-c';
+import { getLevelConfig } from './progress.js?v=20261219-e';
+import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-e';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
@@ -22,9 +23,9 @@ const RESIDENTS = [
   { name: 'Manchitas', type: 'carey', personality: 'dormilona', favorite: 'brush', speed: 23 }
 ];
 const PALETTES = [
-  { sky: '#f8edf3', meadow: '#e8eedc', lawn: '#e0e9d5', grass: '#cbdcbd', flowers: '#e4afc3', shade: '#f3d7df' },
-  { sky: '#edf3f8', meadow: '#e7efea', lawn: '#dbe9de', grass: '#bfd6c2', flowers: '#d2b4e7', shade: '#dde1f2' },
-  { sky: '#fbefe4', meadow: '#eef0dc', lawn: '#e4ebd1', grass: '#d0ddb9', flowers: '#e1b4cc', shade: '#f1dfcc' }
+  { sky: '#141a2b', meadow: '#243e37', lawn: '#2e493e', grass: '#4e7054', flowers: '#d47b99', shade: '#3d2548' },
+  { sky: '#182336', meadow: '#293f3f', lawn: '#35564b', grass: '#57745c', flowers: '#b090b9', shade: '#27394f' },
+  { sky: '#261d30', meadow: '#33413c', lawn: '#475747', grass: '#76845b', flowers: '#d69b88', shade: '#453240' }
 ];
 const ICONS = {
   pet: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27 5 16C-2 7 8 1 16 9 24 1 34 7 27 16Z" fill="#dd91aa" stroke="#73495d" stroke-width="2"/></svg>',
@@ -33,23 +34,23 @@ const ICONS = {
   snack: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 20h22l-3 9H8z" fill="#d7a3b8" stroke="#745064" stroke-width="2"/><path d="m10 9 6-5 7 7-5 7-8-3z" fill="#ddb578" stroke="#745064" stroke-width="2"/><path d="m14 10 4 3" stroke="#f8e5b4" stroke-width="2"/></svg>'
 };
 const CSS = [
-  '.cats-game{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;border-radius:inherit;background:#e8eedc;isolation:isolate}',
+  '.cats-game{position:relative;display:block;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;border-radius:inherit;background:#141a2b;isolation:isolate}',
   '.cats-game canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated;outline:none;cursor:none}',
   '.cats-game canvas:focus-visible{outline:3px solid #b88ac7;outline-offset:-5px;border-radius:inherit}',
   '.cats-game[data-paused=true] canvas{cursor:default}',
-  '.cats-game .cats-top{position:absolute;left:12px;right:88px;top:11px;z-index:2;pointer-events:none;color:#563d52}',
-  '.cats-game .cats-mission{display:flex;gap:9px;align-items:center;padding:8px 11px;border:1px solid #eed9df;border-radius:14px;background:#fff8f0ed;box-shadow:0 3px 0 #d8bfc42b;min-height:41px}',
-  '.cats-game .cats-mission-copy{flex:1;min-width:0}.cats-game .cats-mission-kicker{display:block;font-size:7px;font-weight:800;letter-spacing:1px;color:#a66d82;text-transform:uppercase;margin-bottom:2px}',
-  '.cats-game .cats-task-title{font-size:11px;font-weight:700;line-height:1.35}.cats-game .cats-task-count{font:700 10px monospace;color:#aa5778;margin-left:5px;white-space:nowrap}',
-  '.cats-game .cats-combo{flex:none;text-align:center;padding-left:8px;border-left:1px solid #ebd5dd;line-height:1.2}.cats-game .cats-combo-label{display:block;font-size:7px;letter-spacing:.5px;color:#a66d82}.cats-game .cats-combo-hearts{display:block;font:700 14px monospace;color:#bd6b8c;letter-spacing:1px}',
-  '.cats-game .cats-detail{margin:6px 3px 0;font-size:10px;font-weight:700;line-height:1.35;color:#684b60}.cats-game .cats-help{margin:4px 3px 0;font-size:10px;line-height:1.35;color:#7c6672;max-width:430px}',
-  '.cats-game .cats-return{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0 0 6px;padding:8px 12px;border:1px solid #dec5d1;border-radius:12px;background:#fff8f0ed;color:#684b60;font:700 11px sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation}.cats-game .cats-return:focus-visible{outline:3px solid #8c67ac;outline-offset:1px}.cats-game .cats-return:disabled{cursor:default;opacity:.65}.cats-game .cats-return span{font-size:17px}',
-  '.cats-game .cats-visit{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px;padding:7px 9px;border-radius:11px;background:#fff5e8eb;color:#78516c;border:1px solid #e8cbd8;font:700 10px sans-serif}.cats-game .cats-visit-count{white-space:nowrap}.cats-game .cats-yarn{pointer-events:auto;min-height:44px;padding:5px 8px;border:1px solid #c49bc9;border-radius:10px;background:#f3e1f2;color:#765080;font:700 9px sans-serif;cursor:pointer;touch-action:manipulation}.cats-game .cats-yarn:disabled{opacity:.65;cursor:default}.cats-game .cats-yarn:focus-visible{outline:3px solid #8c67ac;outline-offset:1px}.cats-game .cats-goodbye{position:absolute;left:12px;right:88px;bottom:12px;z-index:5;padding:12px 15px;border:1px solid #dbb7c9;border-radius:14px;background:#fff4f4f2;color:#815c76;text-align:center;font:700 12px sans-serif;pointer-events:none}.cats-game [hidden]{display:none!important}.cats-game[data-leaving=true] .cats-visit{background:#f4e1eb}',
+  '.cats-game .cats-top{position:absolute;left:12px;right:88px;top:11px;z-index:2;pointer-events:none;color:#f3e0ca}',
+  '.cats-game .cats-mission{display:flex;gap:9px;align-items:center;padding:8px 11px;border:1px solid #6b5068;border-radius:14px;background:#1d2436f2;box-shadow:0 3px 0 #070d1b70;min-height:41px}',
+  '.cats-game .cats-mission-copy{flex:1;min-width:0}.cats-game .cats-mission-kicker{display:block;font-size:7px;font-weight:800;letter-spacing:1px;color:#d3a7b4;text-transform:uppercase;margin-bottom:2px}',
+  '.cats-game .cats-task-title{font-size:11px;font-weight:700;line-height:1.35}.cats-game .cats-task-count{font:700 10px monospace;color:#edbc78;margin-left:5px;white-space:nowrap}',
+  '.cats-game .cats-combo{flex:none;text-align:center;padding-left:8px;border-left:1px solid #655067;line-height:1.2}.cats-game .cats-combo-label{display:block;font-size:7px;letter-spacing:.5px;color:#d3a7b4}.cats-game .cats-combo-hearts{display:block;font:700 14px monospace;color:#e6a3b7;letter-spacing:1px}',
+  '.cats-game .cats-detail{margin:6px 3px 0;font-size:10px;font-weight:700;line-height:1.35;color:#eed6b8}.cats-game .cats-help{margin:4px 3px 0;font-size:10px;line-height:1.35;color:#ddc9ba;max-width:430px}',
+  '.cats-game .cats-return{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0 0 6px;padding:8px 12px;border:1px solid #68516e;border-radius:12px;background:#1d2436f2;color:#eed6b8;font:700 11px sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation}.cats-game .cats-return:focus-visible{outline:3px solid #edbc78;outline-offset:1px}.cats-game .cats-return:disabled{cursor:default;opacity:.65}.cats-game .cats-return span{font-size:17px}',
+  '.cats-game .cats-visit{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px;padding:7px 9px;border-radius:11px;background:#20293bec;color:#f4d3b5;border:1px solid #5f4c64;font:700 10px sans-serif}.cats-game .cats-visit-count{white-space:nowrap}.cats-game .cats-yarn{pointer-events:auto;min-height:44px;padding:5px 8px;border:1px solid #9a729a;border-radius:10px;background:#4a325b;color:#f3ddb8;font:700 9px sans-serif;cursor:pointer;touch-action:manipulation}.cats-game .cats-yarn:disabled{opacity:.65;cursor:default}.cats-game .cats-yarn:focus-visible{outline:3px solid #edbc78;outline-offset:1px}.cats-game .cats-goodbye{position:absolute;left:12px;right:88px;bottom:12px;z-index:5;padding:12px 15px;border:1px solid #94718a;border-radius:14px;background:#252c41f2;color:#f1dac1;text-align:center;font:700 12px sans-serif;pointer-events:none}.cats-game [hidden]{display:none!important}.cats-game[data-leaving=true] .cats-visit{background:#44304c}',
   '.cats-game .cats-tools{position:absolute;right:10px;top:12px;bottom:12px;z-index:4;width:62px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:1px 2px 6px;overscroll-behavior:contain}',
-  '.cats-game .cats-tools-label{font-size:7px;letter-spacing:.7px;font-weight:800;color:#997184;text-align:center;line-height:1.5;margin-bottom:1px}',
-  '.cats-game .cats-tool{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:59px;padding:6px 2px;border:1px solid #dfc6d5;border-radius:13px;background:#fff9f2f5;color:#735266;font:700 9px inherit;box-shadow:0 3px 0 #d7bdca66;cursor:pointer;touch-action:manipulation}',
-  '.cats-game .cats-tool svg,.cats-game .cats-tool img{display:block;width:27px;height:27px;object-fit:contain;image-rendering:pixelated}.cats-game .cats-tool-label{font:700 9px sans-serif}.cats-game .cats-tool-key{position:absolute;top:3px;left:5px;font:8px monospace;color:#b38a9e}',
-  '.cats-game .cats-tool[aria-pressed=true]{background:#f6dfe9;border:2px solid #b96385;box-shadow:0 3px 0 #d69bb3}.cats-game .cats-tool:focus-visible{outline:3px solid #8c67ac;outline-offset:1px}.cats-game .cats-tool:disabled{cursor:default;opacity:.65}',
+  '.cats-game .cats-tools-label{font-size:7px;letter-spacing:.7px;font-weight:800;color:#cfb7c2;text-align:center;line-height:1.5;margin-bottom:1px}',
+  '.cats-game .cats-tool{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:59px;padding:6px 2px;border:1px solid #69516a;border-radius:13px;background:#273045f5;color:#f1dcc4;font:700 9px inherit;box-shadow:0 3px 0 #070d1b7a;cursor:pointer;touch-action:manipulation}',
+  '.cats-game .cats-tool svg,.cats-game .cats-tool img{display:block;width:27px;height:27px;object-fit:contain;image-rendering:pixelated}.cats-game .cats-tool-label{font:700 9px sans-serif}.cats-game .cats-tool-key{position:absolute;top:3px;left:5px;font:8px monospace;color:#cfabbd}',
+  '.cats-game .cats-tool[aria-pressed=true]{background:#623d5c;border:2px solid #e5ae94;box-shadow:0 3px 0 #251729}.cats-game .cats-tool:focus-visible{outline:3px solid #edbc78;outline-offset:1px}.cats-game .cats-tool:disabled{cursor:default;opacity:.65}',
   '.cats-game .cats-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
   '.cats-game.is-short .cats-top{top:7px}.cats-game.is-short .cats-mission{padding:5px 8px;min-height:35px}.cats-game.is-short .cats-help{display:none}.cats-game.is-short .cats-tool{min-height:46px}.cats-game.is-short .cats-tool svg,.cats-game.is-short .cats-tool img{width:21px;height:21px}',
   '@media(max-width:480px){.cats-game .cats-top{left:8px;right:76px;top:8px}.cats-game .cats-mission{padding:7px 8px;gap:4px}.cats-game .cats-mission-kicker{font-size:6px;letter-spacing:.6px}.cats-game .cats-task-title{font-size:10px}.cats-game .cats-combo{padding-left:5px}.cats-game .cats-combo-hearts{font-size:12px;letter-spacing:0}.cats-game .cats-combo-label{font-size:6px}.cats-game .cats-tools{right:5px;width:59px;gap:6px;top:9px}.cats-game .cats-tool{min-height:55px}.cats-game .cats-detail,.cats-game .cats-help{font-size:9px}}',
@@ -88,7 +89,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   const limitedEncounter = oneCat && canReturn;
   const atlas = await fetch(new URL('assets/atlas.json', BASE)).then(response => response.ok ? response.json() : {}).catch(() => ({}));
   const catSheet = atlas.sheets?.gatitos;
-  const [sheet, playerHands] = await Promise.all([loadImage(catSheet?.image || 'assets/gatitos-8bit.png'), loadPlayerHands(selectedProfile, atlas)]);
+  const [sheet, playerHands, worldProps] = await Promise.all([loadImage(catSheet?.image || 'assets/gatitos-8bit.png'), loadPlayerHands(selectedProfile, atlas), loadWorldProps()]);
   const sprites = {};
   for (let index = 0; index < TYPES.length; index++) {
     const type = TYPES[index], w = sheet.naturalWidth / 3, h = sheet.naturalHeight / 2;
@@ -488,50 +489,39 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     const palette = PALETTES[Math.floor((level - 1) / 2) % PALETTES.length];
     context.fillStyle = palette.sky; context.fillRect(0, 0, width, height);
     const horizon = Math.max(headerHeight + 12, height * .4);
-    // A calm neighborhood doorway opens onto a broad, tiled sidewalk.
-    context.fillStyle = palette.shade; context.fillRect(playWidth * .54, 0, width * .5, horizon);
-    context.fillStyle = '#e2cfd5';
-    for (let y = horizon - 68; y < horizon; y += 22) {
-      context.fillRect(0, y, width, 1);
-      for (let x = (Math.round(y / 22) % 2) * 39; x < width; x += 78) context.fillRect(x, y, 1, 22);
+    // A little moonlit street, with warm windows behind the cats' broad pavement.
+    context.fillStyle='#e9c99b';context.fillRect(playWidth*.74,38,22,22);context.fillRect(playWidth*.74-4,42,30,14);
+    context.fillStyle=palette.sky;context.fillRect(playWidth*.74+9,35,17,18);
+    for(let n=0;n<18;n++){const x=(n*79+31)%Math.max(1,playWidth),y=17+(n*43)%Math.max(30,horizon-55);context.fillStyle=n%3?'#8b829766':'#e6bb8388';context.fillRect(x,y,n%4?1:2,1);}
+    const skylineY=Math.max(75,horizon-74);
+    for(let n=-1;n<Math.ceil(width/74)+1;n++){
+      const x=n*74,h=48+(n+6)%3*21;context.fillStyle=n%2?'#202b3e':'#293044';context.fillRect(x,skylineY-h,67,h+65);
+      context.fillStyle='#131e30';context.fillRect(x-3,skylineY-h,73,5);
+      for(let row=0;row<3;row++)for(let col=0;col<3;col++){context.fillStyle=(n+row+col)%3?'#4b4f60':'#c99a68';context.fillRect(x+9+col*18,skylineY-h+15+row*23,8,12);}
     }
-    const doorX = playWidth * .65, doorW = clamp(playWidth * .16, 39, 69);
-    context.fillStyle = '#c3a8b9'; context.fillRect(doorX - 5, horizon - 83, doorW + 10, 85);
-    context.fillStyle = '#b6cbbf'; context.fillRect(doorX, horizon - 78, doorW, 78);
-    context.fillStyle = '#d4e1d5'; context.fillRect(doorX + 6, horizon - 72, doorW - 12, 24);
-    context.fillStyle = '#f2d8a0'; context.fillRect(doorX + doorW - 9, horizon - 33, 4, 5);
-    context.fillStyle = '#fff6e9'; context.fillRect(doorX - 9, horizon - 2, doorW + 18, 7);
-    const windowX = Math.max(18, playWidth * .19 - 21);
-    context.fillStyle = '#cdb8ca'; context.fillRect(windowX - 4, horizon - 72, 49, 41);
-    context.fillStyle = '#dce7ea'; context.fillRect(windowX, horizon - 68, 41, 33);
-    context.fillStyle = '#fff6e9'; context.fillRect(windowX + 18, horizon - 68, 4, 33); context.fillRect(windowX, horizon - 53, 41, 3);
-    context.fillRect(windowX - 7, horizon - 34, 55, 5);
-    context.fillStyle = '#d8c5c9'; context.fillRect(0, horizon + 5, width, 4);
-    context.fillStyle = '#f1e8df'; context.fillRect(0, horizon + 9, width, height - horizon - 9);
-    context.fillStyle = '#dfd6cf';
-    for (let y = horizon + 35, row = 0; y < height - 8; y += 38, row++) {
-      context.fillRect(0, y, width, 1);
-      for (let x = row % 2 ? 28 : 0; x < width; x += 57) context.fillRect(x, y, 1, Math.min(38, height - y));
+    context.fillStyle=palette.shade;context.fillRect(0,horizon-47,width,54);
+    context.fillStyle='#5f485e';context.fillRect(0,horizon-49,width,4);
+    context.fillStyle='#1d2738';for(let y=horizon-34,row=0;y<horizon;y+=17,row++){context.fillRect(0,y,width,2);for(let x=row%2?25:0;x<width;x+=52)context.fillRect(x,y-15,1,15);}
+    context.fillStyle='#1c2938';context.fillRect(0,horizon+5,width,4);
+    context.fillStyle='#3a414b';context.fillRect(0,horizon+9,width,height-horizon-9);
+    context.fillStyle='#50545c';context.fillRect(0,horizon+10,width,2);
+    let row=0;
+    for(let y=horizon+29;y<height-7;y+=25+row*4,row++){
+      context.fillStyle='#242e3d';context.fillRect(0,y,width,2);
+      const step=47+row*6;for(let x=row%2?step*.5:0;x<width;x+=step)context.fillRect(x,y,1,Math.min(25+row*4,height-y));
+      context.fillStyle='#66707055';for(let x=12+(row%2)*25;x<width;x+=93)context.fillRect(x,y+5,18,1);
     }
-    context.fillStyle = '#cec8c7'; context.fillRect(0, height - 9, width, 3);
-    context.fillStyle = '#dce2df'; context.fillRect(0, height - 6, width, 6);
-    // Bench, lamp, plant pots and an empty cardboard box are ordinary street details.
-    const benchX = 13, benchW = clamp(playWidth * .22, 43, 91), benchY = horizon + 29;
-    context.fillStyle = '#ab9188'; context.fillRect(benchX + 5, benchY - 8, 4, 26); context.fillRect(benchX + benchW - 9, benchY - 8, 4, 26);
-    context.fillStyle = '#d5b4a0'; context.fillRect(benchX, benchY - 15, benchW, 7); context.fillRect(benchX, benchY - 5, benchW, 6); context.fillRect(benchX - 3, benchY + 4, benchW + 6, 6);
-    const lampX = playWidth - 20;
-    context.fillStyle = '#998a9a'; context.fillRect(lampX - 2, horizon - 86, 4, 109); context.fillRect(lampX - 7, horizon + 21, 14, 4);
-    context.fillStyle = '#b49eb4'; context.fillRect(lampX - 11, horizon - 103, 22, 4); context.fillRect(lampX - 8, horizon - 99, 16, 18);
-    context.fillStyle = '#fae9bc'; context.fillRect(lampX - 5, horizon - 96, 10, 12);
-    const potX = playWidth * .5;
-    context.fillStyle = '#d2a990'; context.fillRect(potX - 10, horizon + 10, 20, 18);
-    context.fillStyle = '#e8c3aa'; context.fillRect(potX - 13, horizon + 8, 26, 5);
-    context.fillStyle = '#a6bd98'; context.fillRect(potX - 1, horizon - 16, 3, 24); context.fillRect(potX - 10, horizon - 10, 10, 5); context.fillRect(potX + 1, horizon - 18, 10, 6);
-    flower(potX + 5, horizon - 15, palette.flowers, 1.5);
-    context.fillStyle = '#c6a484'; context.fillRect(17, height - 34, 38, 20);
-    context.fillStyle = '#e3c8a7'; context.fillRect(14, height - 37, 44, 6); context.fillRect(21, height - 30, 30, 4);
-    context.fillStyle = '#b18d70'; context.fillRect(33, height - 27, 8, 3);
-    context.fillStyle = '#b9c9a6'; context.fillRect(playWidth - 13, height - 15, 3, 7); context.fillRect(playWidth - 19, height - 12, 7, 3);
+    // Amber light pools are stepped pixels, not a veil over the original sprites.
+    const lampX=playWidth*.83;
+    for(const [w,h,alpha]of [[126,67,'09'],[94,48,'0d'],[62,29,'14']]){context.fillStyle='#edbc78'+alpha;context.fillRect(lampX-w/2,horizon+35-h/2,w,h);}
+    drawWorldProp(context,worldProps,'cafe',playWidth*.31,horizon+9,clamp(playWidth*.27,91,170));
+    drawWorldProp(context,worldProps,'cypress',playWidth-7,horizon+23,clamp(playWidth*.28,75,146));
+    drawWorldProp(context,worldProps,'lamp',lampX,horizon+48,clamp(height*.36,105,174));
+    drawWorldProp(context,worldProps,'bench',Math.min(60,playWidth*.24),horizon+47,clamp(playWidth*.12,29,48));
+    drawWorldProp(context,worldProps,'flowers',playWidth*.59,horizon+34,clamp(playWidth*.08,26,42));
+    context.fillStyle='#171e30';context.fillRect(0,height-9,width,3);context.fillStyle='#2a3e40';context.fillRect(0,height-6,width,6);
+    context.fillStyle='#69816a';context.fillRect(playWidth-13,height-15,3,7);context.fillRect(playWidth-19,height-12,7,3);
+    if(playWidth>270)drawWorldProp(context,worldProps,'crate',28,height-13,34);
   }
   function drawRequest(cat) {
     const b = cat.bounds, x = cat.x, y = Math.max(headerHeight + 7, b.top - 22);
@@ -557,15 +547,15 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     const walking = cat.state === 'walk' || cat.state === 'chase';
     const bob = reducedMotion ? 0 : walking ? Math.abs(Math.sin(time * .013 + cat.phase)) * 3 : Math.sin(time * .002 + cat.phase) * .65;
     const jump = !reducedMotion && time < cat.jumpUntil ? Math.sin(clamp((cat.jumpUntil - time) / 650, 0, 1) * Math.PI) * 12 : 0;
-    context.fillStyle = '#a9bc9a42'; context.beginPath(); context.ellipse(cat.x, cat.y + 2, w * .39, Math.max(3, w * .045), 0, 0, Math.PI * 2); context.fill();
+    context.fillStyle = '#080e225e'; context.beginPath(); context.ellipse(cat.x, cat.y + 2, w * .39, Math.max(3, w * .045), 0, 0, Math.PI * 2); context.fill();
     if (cats[selected] === cat) {
-      context.strokeStyle = '#b47b9c'; context.lineWidth = 2; context.setLineDash(keyboardSelection ? [4, 3] : []);
+      context.strokeStyle = '#e2ad88'; context.lineWidth = 2; context.setLineDash(keyboardSelection ? [4, 3] : []);
       context.beginPath(); context.ellipse(cat.x, cat.y + 3, Math.max(25, w * .5), Math.max(7, w * .075), 0, 0, Math.PI * 2); context.stroke(); context.setLineDash([]);
     }
     context.save(); context.translate(cat.x, cat.y - bob - jump);
     if (walking && cat.direction < 0) context.scale(-1, 1);
     context.drawImage(frame.image, -frame.pivot.x * w, -frame.pivot.y * h, w, h); context.restore();
-    context.font = 'bold 10px sans-serif'; context.textAlign = 'center'; context.fillStyle = '#70536a';
+    context.font = 'bold 10px sans-serif'; context.textAlign = 'center'; context.fillStyle = '#f3d9b9';
     context.fillText(cat.name, cat.x, Math.min(height - 7, cat.y + 17));
     drawRequest(cat);
     if (cats[selected] === cat || happy) {

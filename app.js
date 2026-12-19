@@ -1,4 +1,4 @@
-import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261219-c';
+import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261219-e';
 import { createMusic } from './js/music.js?v=20261219-a';
 import { createGameFullscreen } from './js/fullscreen.js?v=20261218-f';
 
@@ -33,7 +33,7 @@ const gameCopy = {
     progress: 'AGARRADOS',
     desktop: '<kbd>WASD</kbd> moverte · mouse mirar · clic agarrar · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para mirar y usá los botones para agarrar y saltar.',
-    progression: 'Nivel 1: 10. Nivel 2: 20. Nivel 3: 30… Mapas de 6×6 al empezar, 7×7 desde el nivel 4 y 8×8 desde el 6. Nuevos caminos y alturas en cada ronda.',
+    progression: 'Nivel 1: 10. Nivel 2: 20. Nivel 3: 30… Mapas de 8×8 al empezar, 10×10 desde el nivel 4 y 12×12 desde el 6. Nuevos caminos y alturas en cada ronda.',
     helper: 'En compu, hacé clic en el escenario para mirar con el mouse. Esc para pausar.'
   },
   shoot: {
@@ -44,7 +44,7 @@ const gameCopy = {
     progress: 'ENCONTRADOS',
     desktop: '<kbd>WASD</kbd> moverte · mouse apuntar · clic disparar · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para apuntar y usá los botones de disparo y salto.',
-    progression: 'Sumás 10 objetivos por nivel. Empezás en un mapa de 6×6, que crece a 7×7 y después a 8×8. Caminos y plataformas nuevos en cada ronda.',
+    progression: 'Sumás 10 objetivos por nivel. Empezás en un mapa de 8×8, que crece a 10×10 y después a 12×12. Caminos y plataformas nuevos en cada ronda.',
     helper: 'Buscá munición en el mapa. En compu, clic en el escenario para mirar y Esc para pausar.'
   },
   buddy: {
@@ -460,7 +460,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-b') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-c') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-e') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-e') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-e') : await import('./js/arena.js?v=20261219-e');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
