@@ -120,3 +120,7 @@ body:has(#home-view:not([hidden])) #profile-button{display:none!important}
 .memory-card:hover::after{background:#7b4b65}
 @media(max-width:420px){#juegos .approved-game-logo{width:105%;max-height:185px}}
 @media(prefers-reduced-motion:reduce){#juegos .approved-game-logo{transition:none}}
+
+/* Logos raster originales; carga directa, sin esperar JavaScript. */
+#juegos .game-card-art>.game-card-logo{display:none!important}
+#juegos .game-card-art>.approved-game-logo{display:block!important;background-image:url('./assets/approved-logos-8bit.avif')!important}

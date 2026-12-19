@@ -61,10 +61,10 @@
       board.style.gridTemplateRows='repeat('+n+',minmax(0,1fr))';
       const fragment=root.createDocumentFragment();
       const hole=tiles.indexOf(-1);
-      const src=JSON.stringify(original.currentSrc||original.src);
+      const src=JSON.stringify(original.src);
       tiles.forEach((tile,index)=>{
         if(tile===-1){
-          const empty=root.createElement('div');empty.className='photo-puzzle-hole';empty.setAttribute('aria-label','Hueco vacío');fragment.append(empty);return;
+          if(complete){const finalTile=root.createElement('div');finalTile.className='photo-puzzle-piece';finalTile.style.backgroundImage='url('+src+')';finalTile.style.backgroundSize=(n*100)+'% '+(n*100)+'%';finalTile.style.backgroundPosition='100% 100%';fragment.append(finalTile);}else{const empty=root.createElement('div');empty.className='photo-puzzle-hole';empty.setAttribute('aria-label','Hueco vacío');fragment.append(empty);}return;
         }
         const p=root.createElement('button');p.type='button';p.className='photo-puzzle-piece';p.setAttribute('aria-label','Mover pieza '+(tile+1));
         p.style.backgroundImage='url('+src+')';
@@ -147,6 +147,7 @@
       if(lastTrigger?.isConnected)lastTrigger.focus({preventScroll:true});
     });
     window.addEventListener('resize',configureBoardSize);
+    original.addEventListener('load',configureBoardSize);
     document.addEventListener('keydown',event=>{
       if(!dialog.open||!dialog.classList.contains('puzzle-mode')||complete)return;
       const offsets={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]};
