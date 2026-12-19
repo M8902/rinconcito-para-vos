@@ -32,6 +32,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .face-smile{background-position:100% 100%}
 .face-surprise{background-position:100% 0%}
 .face-silly{background-position:50% 100%}
+.mini-face.spa-face{background-image:url('./assets/dante-spa-8bit.png');background-size:contain;background-position:center;background-repeat:no-repeat}
 .mini-cat,.cat-face{display:inline-block;width:29px;height:29px;flex:none;background-image:url('./assets/gatitos-8bit.png');background-size:300% 200%;background-position:0% 0%;background-repeat:no-repeat;image-rendering:pixelated}
 .overlay-face.cat-face{width:62px;height:62px}
 .sidebar-note{margin-top:auto;position:relative;background:#f8e9e6;border:1px dashed #dec4c5;border-radius:13px;padding:18px 12px 14px;text-align:center;transform:rotate(-2deg)}
@@ -168,6 +169,18 @@ h2{font-family:var(--serif);font-weight:400;letter-spacing:-1.2px;font-size:34px
 .game-card-platform:hover .platform-card-dante{transform:translateY(-8px)}
 .game-card-platform:hover .platform-card-ella{transform:translateX(5px)}
 .game-card-platform .round-arrow{background:#e1e6ef;color:#8589a7}
+.game-card-spa{grid-column:1/-1}
+.spa-card-art{background-color:#e2eae3;background-image:linear-gradient(#cedbd055 1px,transparent 1px),linear-gradient(90deg,#cedbd055 1px,transparent 1px);background-size:30px 30px}
+.spa-card-mirror{position:absolute;bottom:19px;left:50%;transform:translateX(-50%);width:174px;height:181px;border:8px solid #f6eee1;border-radius:72px 72px 20px 20px;background:#f4dfe2;box-shadow:0 0 0 2px #bccec0,5px 6px 0 #c2d1c1;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.spa-card-mirror img{width:160px;max-width:none;height:160px;object-fit:contain;image-rendering:pixelated;transition:transform .25s}
+.game-card-spa:hover .spa-card-mirror img{transform:translateY(-4px)}
+.spa-card-bottle{position:absolute;bottom:15px;left:17%;width:27px;height:37px;border:2px solid #858399;border-radius:4px;background:#aca5bd;box-shadow:4px 4px 0 #c0cec1}
+.spa-card-bottle:before{content:"";position:absolute;left:5px;top:-9px;width:13px;height:8px;background:#f7eee6;border:2px solid #858399}
+.spa-card-bottle:after{content:"♡";position:absolute;left:3px;right:3px;top:8px;background:#fff6eb;text-align:center;color:#aa7187;font:16px/19px var(--serif)}
+.spa-card-spark{position:absolute;right:16%;top:31px;color:#a883a1;font-size:25px}
+.spa-card-spark.spark-small{right:auto;left:15%;top:66px;font-size:19px;color:#94ae98}
+.game-card-spa .round-arrow{background:#e4ede5;color:#799681}
+@media(max-width:620px){.spa-card-mirror{width:137px;height:161px;bottom:22px}.spa-card-mirror img{width:143px;height:143px}.spa-card-bottle{left:8%;bottom:13px;width:23px;height:31px}.spa-card-bottle:before{left:3px}.spa-card-spark{right:8%;top:32px;font-size:21px}.spa-card-spark.spark-small{left:7%;top:70px}}
 @media(max-width:620px){.game-card-platform{grid-template-columns:37% minmax(0,1fr)}.platform-card-sprite{width:75px;height:75px}.platform-card-dante{left:-11%;bottom:13px}.platform-card-ella{right:-16%;bottom:84px}.platform-card-step{width:70px}.step-low{left:-10%;bottom:13px}.step-high{right:-19%;bottom:84px;width:85px}.platform-card-heart{right:13%;top:36px;font-size:15px}.platform-card-trail{left:13%;bottom:91px;font-size:13px}.platform-art:before{left:8%;top:22%;width:36px;box-shadow:50px 13px #fff8ef,14px -7px #fff8ef}}
 .games-footnote{font-size:11px;color:#a08d95;display:flex;gap:7px;align-items:center;margin:18px 0 0;line-height:1.6}
 .games-footnote .icon{height:13px;width:13px;color:#b391a0}

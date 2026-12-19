@@ -1,5 +1,5 @@
-import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261218-e';
-import { createMusic } from './js/music.js?v=20261218-e';
+import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261219-a';
+import { createMusic } from './js/music.js?v=20261219-a';
 import { createGameFullscreen } from './js/fullscreen.js?v=20261218-f';
 
 const $ = (selector) => document.querySelector(selector);
@@ -69,6 +69,17 @@ const gameCopy = {
     progression: 'Cada gato acepta 8 cuidados, o 16 si usás un ovillo. Los puntos se conservan al volver al mapa. Metas de 10, 20, 30… y nuevos barrios para seguir paseando.',
     helper: 'Buscá gatos y ovillos por el barrio. Usá un ovillo durante el encuentro para extender los mimos.'
   },
+  spa: {
+    title: GAME_NAMES.spa,
+    tagline: 'Dos granitos, una mascarilla y una nariz para dejar impecable.',
+    description: 'Primero sacale dos granitos de la cara a Dante. Después aplicá la mascarilla negra en la nariz, ventilala, saltá los 10 minutos y despegala. Terminá con la herramienta y con los dedos.',
+    face: 'spa-face',
+    progress: 'PUNTOS',
+    desktop: 'Mantené el clic para apretar y arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
+    mobile: 'Tocá y mantené sobre los granitos. Deslizá el dedo para aplicar la mascarilla y después arrancarla. Cada paso muestra su herramienta.',
+    progression: 'Cada limpieza completa suma 10 puntos. Las metas suben a 10, 20, 30… y aparecen nuevos puntitos para seguir jugando. El botón «Saltar 10 minutos» seca la mascarilla sin esperar.',
+    helper: 'Seguí los pasos de arriba. Jugás con las manos de Ella y la cara siempre es Dante.'
+  },
   platform: {
     title: GAME_NAMES.platform,
     tagline: 'Doble salto para Dante. Fuerza para ella.',
@@ -104,7 +115,8 @@ try {
   const saved = localStorage.getItem('rinconcito-profile-v1');
   if (saved === 'dante' || saved === 'ella') selectedProfile = saved;
 } catch { }
-const profileId = () => currentMode === 'grab' ? 'ella' : selectedProfile || 'dante';
+const usesElla = mode => mode === 'grab' || mode === 'spa';
+const profileId = () => usesElla(currentMode) ? 'ella' : selectedProfile || 'dante';
 const profileName = () => profileId() === 'ella' ? 'Ella' : 'Dante';
 
 function integer(value, fallback = 0) {
@@ -119,7 +131,7 @@ function displayNumber(value) {
 function updateRecordCards() {
   document.querySelectorAll('[data-record-label]').forEach((element) => {
     const gameId = element.dataset.recordLabel;
-    const record = getRecord(gameId, gameId === 'grab' ? 'ella' : profileId());
+    const record = getRecord(gameId, usesElla(gameId) ? 'ella' : profileId());
     element.textContent = record.score > 0
       ? `Tu récord: ${displayNumber(record.score)} · nivel ${record.level}`
       : 'Tu primer récord te espera';
@@ -287,7 +299,7 @@ function destroyGame() {
 }
 
 function setNav(route) {
-  const active = ['grab', 'shoot', 'buddy', 'cats', 'platform', 'recuerdos'].includes(route) ? route : 'inicio';
+  const active = ['grab', 'shoot', 'buddy', 'cats', 'platform', 'spa', 'recuerdos'].includes(route) ? route : 'inicio';
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
     const selected = link.dataset.route === active;
     link.classList.toggle('is-active', selected);
@@ -333,13 +345,14 @@ function showIntro(mode) {
   music.pause();
   setGameOverlayVisible(true);
   gameOverlay.classList.remove('is-paused');
-  overlayEyebrow.textContent = mode === 'grab' ? 'JUGÁS COMO ELLA' : 'ELEGÍ TU PERSONAJE AL EMPEZAR';
+  overlayEyebrow.textContent = usesElla(mode) ? 'JUGÁS COMO ELLA' : 'ELEGÍ TU PERSONAJE AL EMPEZAR';
   overlayTitle.textContent = copy.title;
   overlayDescription.textContent = copy.description;
   overlayFace.className = `overlay-face mini-face ${copy.face}`;
   const desktop = !selectedProfile || profileId() === 'ella' ? copy.desktop.replace('saltar dos veces.', 'saltar.') : copy.desktop;
   let ability;
-  if (mode === 'grab') ability = 'Salto simple y un 25 % más de alcance para agarrar a Dante.';
+  if (mode === 'spa') ability = 'Sus manos, la mascarilla y las herramientas para cuidar la cara de Dante.';
+  else if (mode === 'grab') ability = 'Salto simple y un 25 % más de alcance para agarrar a Dante.';
   else if (mode === 'platform') ability = profileId() === 'ella'
     ? 'Salto simple. Usá E, X o Poder junto a un obstáculo para romperlo o empujar una caja pesada.'
     : 'Doble salto. Volvé a tocar Salto en el aire para alcanzar las plataformas altas.';
@@ -348,8 +361,8 @@ function showIntro(mode) {
   else ability = profileId() === 'ella'
     ? 'Salto simple, doble fuerza y más alcance. Un traguito de Coca o Nix y seguimos.'
     : 'Doble salto y fuerza normal. Un traguito de Coca o Nix y seguimos.';
-  if (!selectedProfile && mode !== 'grab') ability = mode === 'platform' ? 'Dante llega más alto con doble salto. Ella rompe obstáculos y mueve cajas pesadas. Elegís al tocar A jugar.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
-  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop} <kbd>F</kbd> pantalla completa.</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || mode === 'grab' ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
+  if (!selectedProfile && !usesElla(mode)) ability = mode === 'platform' ? 'Dante llega más alto con doble salto. Ella rompe obstáculos y mueve cajas pesadas. Elegís al tocar A jugar.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
+  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop} <kbd>F</kbd> pantalla completa.</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || usesElla(mode) ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
   controlsGuide.hidden = false;
   progression.textContent = copy.progression;
   progression.hidden = false;
@@ -361,7 +374,7 @@ function showIntro(mode) {
   const helper = mode === 'platform' && selectedProfile
     ? profileId() === 'ella' ? 'Acercate a un muro o una caja y usá Fuerza (E / X). Las banderas guardan tu lugar.' : 'Volvé a saltar en el aire para alcanzar los lugares altos. Las banderas guardan tu lugar.'
     : copy.helper;
-  $('#game-helper').textContent = selectedProfile || mode === 'grab' ? `${profileName()} · ${helper}` : helper;
+  $('#game-helper').textContent = selectedProfile || usesElla(mode) ? `${profileName()} · ${helper}` : helper;
   updateShareLink();
   focusOverlay();
 }
@@ -434,9 +447,9 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'platform' ? await import('./js/platformer.js?v=20261218-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-a') : mode === 'platform' ? await import('./js/platformer.js?v=20261218-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
     if (token !== session || currentMode !== mode) return;
-    const factory = mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
+    const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
     if (token !== session || currentMode !== mode) {
       handle?.destroy();
@@ -464,12 +477,12 @@ function startGame() {
     prepareGame();
     return;
   }
-  if (currentMode === 'grab') playPreparedGame();
+  if (usesElla(currentMode)) playPreparedGame();
   else openProfilePicker(true);
 }
 
 function playPreparedGame() {
-  if (!currentMode || !currentGame || (!selectedProfile && currentMode !== 'grab')) return;
+  if (!currentMode || !currentGame || (!selectedProfile && !usesElla(currentMode))) return;
   status = 'playing';
   unlockMusic();
   setGameOverlayVisible(false);
@@ -549,7 +562,7 @@ function goTo(route) {
 }
 
 function updateProfileUI() {
-  $('#profile-button').hidden = currentMode === 'grab';
+  $('#profile-button').hidden = usesElla(currentMode);
   $('#profile-button-name').textContent = selectedProfile ? profileName() : 'Elegir personaje';
   $('#active-profile-avatar').className = `active-profile-avatar avatar-${profileId()}`;
   $('#profile-button').setAttribute('aria-label', selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
@@ -572,7 +585,7 @@ function updateProfileUI() {
 }
 
 function openProfilePicker(startOnSelect = false) {
-  if (profileDialog.open || currentMode === 'grab') return;
+  if (profileDialog.open || usesElla(currentMode)) return;
   profileStartsGame = startOnSelect === true;
   profileWasPlaying = status === 'playing';
   if (profileWasPlaying) pauseGame();
@@ -629,7 +642,7 @@ document.addEventListener('click', (event) => {
       main.scrollIntoView({ block: 'start', behavior: 'auto' });
       return;
     }
-    if (['inicio', 'recuerdos', 'carta', 'juegos', 'grab', 'shoot', 'buddy', 'cats', 'platform'].includes(route)) {
+    if (['inicio', 'recuerdos', 'carta', 'juegos', 'grab', 'shoot', 'buddy', 'cats', 'platform', 'spa'].includes(route)) {
       event.preventDefault();
       music.unlock();
       goTo(route);

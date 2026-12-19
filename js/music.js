@@ -19,6 +19,26 @@ const MELODY = [
   [71, REST, 74, 77, REST, 74, 72, REST],
 ];
 
+// A slower answering melody leaves room for the spa's brush, air and pops.
+const SPA_MELODY = [
+  [76, REST, 79, REST, 76, REST, 74, REST],
+  [72, REST, REST, 76, REST, 74, 72, REST],
+  [69, REST, 72, REST, 76, REST, 72, REST],
+  [71, REST, REST, 74, REST, 72, 71, REST],
+  [76, REST, 79, REST, 81, REST, 79, REST],
+  [77, REST, REST, 76, REST, 72, 74, REST],
+  [76, REST, 72, REST, 69, REST, 72, REST],
+  [74, REST, REST, 71, REST, 74, 72, REST],
+  [79, REST, 76, REST, 74, REST, 72, REST],
+  [76, REST, REST, 81, REST, 79, 76, REST],
+  [77, REST, 76, REST, 72, REST, 69, REST],
+  [74, REST, REST, 79, REST, 77, 74, REST],
+  [76, REST, 72, REST, 69, REST, 72, REST],
+  [77, REST, REST, 76, REST, 74, 72, REST],
+  [74, REST, 71, REST, 74, REST, 77, REST],
+  [76, REST, REST, 74, REST, 72, REST, REST],
+];
+
 // Four warm diatonic colors, expressed as bass note plus chord tones.
 const HARMONY = [
   { bass: 48, chord: [60, 64, 67] }, // C
@@ -35,6 +55,7 @@ export const MUSIC_SCENES = Object.freeze({
   buddy: Object.freeze({ name: 'Dante de resorte', bpm: 102, transpose: -2, lead: 'square', pulse: 1, softness: 0.85 }),
   cats: Object.freeze({ name: 'Siesta entre mimos', bpm: 72, transpose: -5, lead: 'sine', pulse: 0, softness: 0.76 }),
   platform: Object.freeze({ name: 'Un salto más', bpm: 116, transpose: 5, lead: 'square', pulse: 1, softness: 0.82 }),
+  spa: Object.freeze({ name: 'Un mimo más', bpm: 76, transpose: 0, lead: 'triangle', pulse: 0, softness: 0.62 }),
 });
 
 const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -144,20 +165,21 @@ export function createMusic({ muted = false, onStateChange = () => {} } = {}) {
     const beat = index % 8;
     const eighth = 30 / theme.bpm;
     const chord = HARMONY[PROGRESSION[bar]];
-    let lead = MELODY[bar][beat];
+    const calm = scene === 'cats' || scene === 'spa';
+    let lead = (scene === 'spa' ? SPA_MELODY : MELODY)[bar][beat];
     // The cat variation leaves more air, with a different answering phrase.
     if (scene === 'cats' && beat === 3 && bar % 2 === 0) lead = REST;
     if (scene === 'cats' && beat === 7 && bar % 4 === 1) lead = chord.chord[1] + 12;
     if (scene === 'shoot' && beat === 7 && bar % 2 === 0) lead = chord.chord[2] + 12;
     if (lead !== REST) {
       const level = theme.lead === 'square' ? 0.035 : 0.095;
-      const length = eighth * (scene === 'cats' ? 1.32 : scene === 'buddy' ? 0.66 : 0.88);
+      const length = eighth * (calm ? 1.32 : scene === 'buddy' ? 0.66 : 0.88);
       note(lead + theme.transpose, start, length, level * theme.softness, theme.lead);
     }
 
     if (beat === 0 || beat === 4) {
       const bass = chord.bass + theme.transpose + (beat === 4 && theme.pulse ? 7 : 0);
-      note(bass, start, eighth * (scene === 'cats' ? 3.3 : 1.5), 0.085 * theme.softness, 'triangle');
+      note(bass, start, eighth * (calm ? 3.3 : 1.5), 0.085 * theme.softness, 'triangle');
     } else if (theme.pulse && (beat === 2 || beat === 6)) {
       note(chord.bass + 12 + theme.transpose, start, eighth * 0.8, 0.038, 'triangle');
     }
@@ -231,7 +253,7 @@ export function createMusic({ muted = false, onStateChange = () => {} } = {}) {
       master.gain.cancelScheduledValues(now);
       master.gain.setValueAtTime(0, now);
       master.gain.linearRampToValueAtTime(0.2, now + 0.18);
-      filter.frequency.setTargetAtTime(scene === 'cats' ? 1700 : 2450, now, 0.1);
+      filter.frequency.setTargetAtTime(scene === 'cats' || scene === 'spa' ? 1700 : 2450, now, 0.1);
       nextAt = now + 0.06;
       tick();
       timer = setInterval(tick, 25);

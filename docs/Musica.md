@@ -1,6 +1,6 @@
 # Música de Con amor para vos
 
-La música está compuesta para este sitio y se sintetiza directamente mediante Web Audio. No utiliza canciones conocidas, archivos de terceros, muestras descargadas ni voces. Comparte una pequeña familia de motivos para que los cinco juegos se sientan parte del mismo regalo.
+La música está compuesta para este sitio y se sintetiza directamente mediante Web Audio. No utiliza canciones conocidas, archivos de terceros, muestras descargadas ni voces. Comparte una pequeña familia de motivos para que los seis juegos se sientan parte del mismo regalo.
 
 ## Variaciones
 
@@ -14,8 +14,9 @@ Cada arreglo tiene **16 compases de 4 tiempos**, con una melodía escrita y vari
 | Desquitate con el novio | Dante de resorte | 102 BPM | Notas saltarinas y un registro un poco más bajo. |
 | Acaricia al gatito | Siesta entre mimos | 72 BPM | Más silencio entre notas, timbre suave y acordes largos. |
 | Plataformero 2D | Un salto más | 116 BPM | Arreglo más agudo y con pulso para acompañar los saltos. |
+| Sacale los puntos negros | Un mimo más | 76 BPM | Melodía propia de 16 compases, pausas amplias, onda triangular suave y acordes largos. |
 
-Los arreglos usan melodía, bajo y acordes sencillos. La onda cuadrada de los juegos tiene menos volumen que las ondas suaves para evitar un sonido áspero. Un filtro pasa bajos atenúa los agudos; en el jardín de gatos se cierra un poco más. No hay golpes fuertes, gritos ni voces.
+Los arreglos usan melodía, bajo y acordes sencillos. La onda cuadrada de los juegos tiene menos volumen que las ondas suaves para evitar un sonido áspero. Un filtro pasa bajos atenúa los agudos; en el juego de gatos y en el spa se cierra un poco más. El spa tiene una melodía distinta, sin percusión, que deja espacio a los sonidos de la brocha y el ventilador. No hay golpes fuertes, gritos ni voces.
 
 ## Comportamiento
 
@@ -37,7 +38,7 @@ const music = createMusic({
 
 // Dentro de un clic u otro gesto real del usuario:
 music.unlock();
-music.play('cats'); // home, grab, shoot, buddy, cats o platform
+music.play('cats'); // home, grab, shoot, buddy, cats, platform o spa
 
 music.pause();
 music.setMuted(true);
@@ -53,6 +54,7 @@ El programador mira sólo 160 ms hacia adelante, se actualiza cada 25 ms y desca
 
 - `MUSIC_SCENES` define nombre, pulso, transposición y timbre de cada variación.
 - `MELODY` contiene los 16 compases. Cada fila tiene ocho posiciones de corchea; `null` es silencio.
+- `SPA_MELODY` contiene los 16 compases específicos del minijuego de puntos negros.
 - `PROGRESSION` elige los acordes de cada compás.
 - El volumen maestro está en la rampa de entrada de `sync()`. Su valor actual es 0,2, aplicado sobre ganancias individuales bajas.
 

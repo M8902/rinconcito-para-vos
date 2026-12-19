@@ -3,7 +3,8 @@ export const GAME_NAMES = Object.freeze({
   shoot: 'Caga a tiros al novio',
   buddy: 'Desquitate con el novio',
   cats: 'Acaricia al gatito',
-  platform: 'Plataformero 2D'
+  platform: 'Plataformero 2D',
+  spa: 'Sacale los puntos negros'
 });
 
 const PREFIX = 'rinconcito-record-v1:';

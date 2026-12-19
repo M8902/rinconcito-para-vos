@@ -1,6 +1,6 @@
 # Efectos de sonido
 
-Los cinco juegos usan una paleta original de efectos sintetizados con Web Audio. No hay voces grabadas, imitaciones habladas ni archivos de audio externos. La música se controla por separado.
+Los seis juegos usan efectos originales sintetizados con Web Audio. No hay voces grabadas, imitaciones habladas ni archivos de audio externos. La música se controla por separado.
 
 ## Carácter
 
@@ -55,3 +55,29 @@ effects.dispose();
 El motor permite hasta ocho efectos simultáneos, limita la repetición de las alertas y del ronroneo y libera los nodos al terminar cada sonido. Una compresión suave contiene las sumas de efectos. Al cerrar un juego se cierra también su contexto de efectos.
 
 Los parámetros opcionales son `pan` (posición estéreo de −1 a 1), `intensity` (de 0 a 1,5) y `pitch` (de 0,6 a 1,8). Los valores se limitan antes de usarse. La música conserva su propio control de volumen y silencio.
+
+## Sacale los puntos negros
+
+`js/spa-audio.js` contiene una paleta propia para las siete etapas de la rutina. Los pops son pequeñas burbujas de arcade; no se usan sonidos realistas de extracción.
+
+| Evento | Sonido |
+| --- | --- |
+| `pop` | Bloop breve al terminar un granito o punto negro. |
+| `brush` | Roce liviano al aplicar la mascarilla. |
+| `fan` | Dos soplos filtrados al ventilar. |
+| `skip` | Seis tics que se aceleran y una campanita al saltar los diez minutos. |
+| `peel` | Roce descendente al despegar la mascarilla seca. |
+| `stage` | Dos notas suaves al completar una etapa. |
+| `complete` | Cuatro campanitas al terminar la rutina. |
+| `tap` | Clic suave al seleccionar. |
+
+```js
+import { createSpaAudio } from './spa-audio.js';
+const effects = createSpaAudio({ muted: false });
+await effects.unlock(); // Sólo en un clic o toque real.
+effects.play('brush');
+effects.setMuted(true); // También corta inmediatamente las voces al pausar.
+effects.dispose();
+```
+
+La instancia del spa usa un único contexto de efectos y ningún temporizador. Cada sonido programa su final en el reloj de audio; los eventos repetidos tienen límites de frecuencia y se mantienen como máximo seis grupos sonoros activos. Un filtro atenúa los agudos y un compresor suave contiene la suma de efectos. Silenciar o salir libera también los sonidos programados para más adelante, incluido el pequeño reloj. Desactivar el silencio por sí solo no crea ni reanuda un contexto.
