@@ -1,6 +1,6 @@
 import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261218-e';
 import { createMusic } from './js/music.js?v=20261218-e';
-import { createGameFullscreen } from './js/fullscreen.js?v=20261218-e';
+import { createGameFullscreen } from './js/fullscreen.js?v=20261218-f';
 
 const $ = (selector) => document.querySelector(selector);
 const homeView = $('#home-view');
@@ -349,7 +349,7 @@ function showIntro(mode) {
     ? 'Salto simple, doble fuerza y más alcance. Un traguito de Coca o Nix y seguimos.'
     : 'Doble salto y fuerza normal. Un traguito de Coca o Nix y seguimos.';
   if (!selectedProfile && mode !== 'grab') ability = mode === 'platform' ? 'Dante llega más alto con doble salto. Ella rompe obstáculos y mueve cajas pesadas. Elegís al tocar A jugar.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
-  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop}</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || mode === 'grab' ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
+  controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop} <kbd>F</kbd> pantalla completa.</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || mode === 'grab' ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
   controlsGuide.hidden = false;
   progression.textContent = copy.progression;
   progression.hidden = false;
@@ -358,7 +358,10 @@ function showIntro(mode) {
   startButton.disabled = false;
   setStartButton('A jugar');
   setPauseButton(false);
-  $('#game-helper').textContent = selectedProfile || mode === 'grab' ? `${profileName()} · ${copy.helper}` : copy.helper;
+  const helper = mode === 'platform' && selectedProfile
+    ? profileId() === 'ella' ? 'Acercate a un muro o una caja y usá Fuerza (E / X). Las banderas guardan tu lugar.' : 'Volvé a saltar en el aire para alcanzar los lugares altos. Las banderas guardan tu lugar.'
+    : copy.helper;
+  $('#game-helper').textContent = selectedProfile || mode === 'grab' ? `${profileName()} · ${helper}` : helper;
   updateShareLink();
   focusOverlay();
 }
@@ -685,6 +688,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 window.addEventListener('pagehide', () => { saveProgress(); music.pause(); });
 window.addEventListener('pageshow', syncMusic);
 document.addEventListener('keydown', (event) => {
+  if (event.key?.toLowerCase() === 'f' && currentMode && !photoDialog.open && !profileDialog.open && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && !event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) {
+    event.preventDefault(); void gameFullscreen.toggle(); return;
+  }
   if (event.key !== 'Escape' || photoDialog.open || profileDialog.open || event.repeat) return;
   if (expanded) { event.preventDefault(); void gameFullscreen.exit(); if (status === 'playing') pauseGame(); }
   else if (status === 'playing') { event.preventDefault(); pauseGame(); }

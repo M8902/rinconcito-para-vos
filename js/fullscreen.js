@@ -16,7 +16,7 @@ export function createGameFullscreen({ element, button, onLayout = () => {}, onE
     button.setAttribute('aria-pressed', String(active));
     const label = mode === 'native' ? 'Salir de pantalla completa' : mode === 'fallback' ? 'Salir de vista ampliada' : 'Pantalla completa';
     button.setAttribute('aria-label', label);
-    button.title = label;
+    button.title = `${label} · F`;
     onLayout(active, mode === 'native');
   }
   function sync() {

@@ -7,6 +7,7 @@ Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 - Cada gato admite ocho acciones exitosas de cuidado. Los bonus de puntaje no consumen acciones extra. Un ovillo permite ocho más; se consume una vez por gato, con mochila máxima de tres. La despedida de 1,2 segundos usa el tiempo del juego y se detiene al pausar. Volver manualmente conserva el límite usado y los gatos agotados descansan. Se comprobaron estas reglas con los dos módulos reales de gatos y DOM, Canvas y audio simulados.
 - Plataformero 2D: 24 recorridos completos con la física real, para Dante y Ella, niveles 1, 4, 6 y 1000 y tres semillas por combinación. Ambos alcanzaron el portal con puntos suficientes. Dante cruzó muros con doble salto; Ella rompió muros y movió cajas pesadas. Se comprobó una caída recuperada desde una bandera, sin impedir terminar.
 - Colisiones del plataformero con pasos de 50 ms: los personajes no atraviesan muros al correr; cada muro roto sólo da un premio; Dante no mueve las cajas pesadas y Ella sí. Una caída mantiene los corazones recogidos. El nivel 1000 conserva límites de 35 corazones, cinco muros y cinco cajas.
+- Módulo completo del plataformero con DOM y Canvas simulados: ambos perfiles en 640 × 430, 304 × 567 y 820 × 290. Se verificaron teclado, multitáctil simultáneo, cancelación de puntero, pérdida de foco, pausa, reinicio, rotura con puntos, transición de portal detenida al pausar, sobrantes y destrucción del bucle de animación. Mantener Espacio o flecha arriba no desplaza la página ni repite saltos.
 - Arena: el primer blanco del nivel 1 tiene dos puntos de resistencia. Dante necesita dos tiros y Ella uno; con tres de resistencia necesitan tres y dos respectivamente. Las paredes bloquean los disparos de ambos. La trayectoria probada alcanza 2,066 unidades con doble salto frente a 1,076 con salto simple. El alcance extra de Ella permite agarrar desde 2,6 unidades, fuera del alcance de Dante.
 - Flujo de selección ampliado al quinto juego: 58 escenarios con fábricas simuladas. La portada no abre el selector; cada juego con dos personajes lo pide al empezar, y Mano larga simulator sigue forzando Ella.
 - El nuevo arreglo musical del plataformero se incluyó en los seis ciclos completos de 16 compases del test del programador: un contexto, máximo observado de 12 voces, pausa, silencio, cambios de escena y limpieza.
@@ -14,6 +15,15 @@ Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 ### Referencia para pantalla completa
 
 La integración usa la API de pantalla completa sobre la zona del juego y escucha sus cambios para sincronizar la distribución y la salida con Escape. Referencias: [requestFullscreen](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen) y [exitFullscreen](https://developer.mozilla.org/en-US/docs/Web/API/Document/exitFullscreen). Cuando el navegador no permite esa API, se comunica la limitación y se ofrece la vista ampliada dentro de la página.
+
+El controlador se probó con un documento y promesas simuladas: la solicitud ocurre en el gesto original; entrada, salida con botón, Escape, variante WebKit, falta de API, rechazo, navegación durante una solicitud pendiente, fallo de salida seguido de Escape y destrucción. Se corrigieron un callback tardío después de destruir y la pérdida de la notificación de Escape tras un fallo de salida.
+
+### Prueba de esta ampliación en el sitio publicado
+
+- En el navegador, el juego entró en pantalla completa nativa: `#game-view` coincidió con `:fullscreen`, ocultó la navegación y ocupó toda el área. Escape quitó la pantalla completa y dejó la partida en pausa con el puntaje conservado. También se agregó F como acceso directo desde el juego, para usarlo cuando la arena captura el mouse.
+- Ella rompió el primer muro con E y sumó los puntos de la rotura. Con Dante, el segundo salto activó el impulso, dejó el contador en cero de dos saltos y mostró el mensaje correspondiente.
+- El primer gatito volvió automáticamente al mapa al llegar a ocho mimos, manteniendo los ocho puntos. Se recogió un ovillo en el barrio y se usó en otro encuentro: el contador pasó a dieciséis, permitió superar ocho y volvió automáticamente al terminar. La mochila pasó de uno a cero y se conservaron treinta puntos totales, incluidos los bonus.
+- A 320 × 720 se revisaron los controles del plataformero y la nueva franja de mimos. El botón del ovillo mide 44 px de alto y el contador cabe sin desbordar. Esta revisión de tamaños se hizo en navegador, no en un teléfono físico.
 
 ## Revisión de la ampliación en el sitio publicado
 
