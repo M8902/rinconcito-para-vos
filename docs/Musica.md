@@ -1,6 +1,6 @@
 # Música de Con amor para vos
 
-La música está compuesta para este sitio y se sintetiza directamente mediante Web Audio. No utiliza canciones conocidas, archivos de terceros, muestras descargadas ni voces. Comparte una pequeña familia de motivos para que los cuatro juegos se sientan parte del mismo regalo.
+La música está compuesta para este sitio y se sintetiza directamente mediante Web Audio. No utiliza canciones conocidas, archivos de terceros, muestras descargadas ni voces. Comparte una pequeña familia de motivos para que los cinco juegos se sientan parte del mismo regalo.
 
 ## Variaciones
 
@@ -13,6 +13,7 @@ Cada arreglo tiene **16 compases de 4 tiempos**, con una melodía escrita y vari
 | Caga a tiros al novio | ¿Dónde se metió? | 120 BPM | Más movimiento, respuestas entre frases y percusión ligera. |
 | Desquitate con el novio | Dante de resorte | 102 BPM | Notas saltarinas y un registro un poco más bajo. |
 | Acaricia al gatito | Siesta entre mimos | 72 BPM | Más silencio entre notas, timbre suave y acordes largos. |
+| Plataformero 2D | Un salto más | 116 BPM | Arreglo más agudo y con pulso para acompañar los saltos. |
 
 Los arreglos usan melodía, bajo y acordes sencillos. La onda cuadrada de los juegos tiene menos volumen que las ondas suaves para evitar un sonido áspero. Un filtro pasa bajos atenúa los agudos; en el jardín de gatos se cierra un poco más. No hay golpes fuertes, gritos ni voces.
 
@@ -36,7 +37,7 @@ const music = createMusic({
 
 // Dentro de un clic u otro gesto real del usuario:
 music.unlock();
-music.play('cats'); // home, grab, shoot, buddy o cats
+music.play('cats'); // home, grab, shoot, buddy, cats o platform
 
 music.pause();
 music.setMuted(true);

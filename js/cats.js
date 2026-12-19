@@ -44,6 +44,7 @@ const CSS = [
   '.cats-game .cats-combo{flex:none;text-align:center;padding-left:8px;border-left:1px solid #ebd5dd;line-height:1.2}.cats-game .cats-combo-label{display:block;font-size:7px;letter-spacing:.5px;color:#a66d82}.cats-game .cats-combo-hearts{display:block;font:700 14px monospace;color:#bd6b8c;letter-spacing:1px}',
   '.cats-game .cats-detail{margin:6px 3px 0;font-size:10px;font-weight:700;line-height:1.35;color:#684b60}.cats-game .cats-help{margin:4px 3px 0;font-size:10px;line-height:1.35;color:#7c6672;max-width:430px}',
   '.cats-game .cats-return{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:0 0 6px;padding:8px 12px;border:1px solid #dec5d1;border-radius:12px;background:#fff8f0ed;color:#684b60;font:700 11px sans-serif;pointer-events:auto;cursor:pointer;touch-action:manipulation}.cats-game .cats-return:focus-visible{outline:3px solid #8c67ac;outline-offset:1px}.cats-game .cats-return:disabled{cursor:default;opacity:.65}.cats-game .cats-return span{font-size:17px}',
+  '.cats-game .cats-visit{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px;padding:7px 9px;border-radius:11px;background:#fff5e8eb;color:#78516c;border:1px solid #e8cbd8;font:700 10px sans-serif}.cats-game .cats-visit-count{white-space:nowrap}.cats-game .cats-yarn{pointer-events:auto;min-height:44px;padding:5px 8px;border:1px solid #c49bc9;border-radius:10px;background:#f3e1f2;color:#765080;font:700 9px sans-serif;cursor:pointer;touch-action:manipulation}.cats-game .cats-yarn:disabled{opacity:.65;cursor:default}.cats-game .cats-yarn:focus-visible{outline:3px solid #8c67ac;outline-offset:1px}.cats-game .cats-goodbye{position:absolute;left:12px;right:88px;bottom:12px;z-index:5;padding:12px 15px;border:1px solid #dbb7c9;border-radius:14px;background:#fff4f4f2;color:#815c76;text-align:center;font:700 12px sans-serif;pointer-events:none}.cats-game [hidden]{display:none!important}.cats-game[data-leaving=true] .cats-visit{background:#f4e1eb}',
   '.cats-game .cats-tools{position:absolute;right:10px;top:12px;bottom:12px;z-index:4;width:62px;display:flex;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:1px 2px 6px;overscroll-behavior:contain}',
   '.cats-game .cats-tools-label{font-size:7px;letter-spacing:.7px;font-weight:800;color:#997184;text-align:center;line-height:1.5;margin-bottom:1px}',
   '.cats-game .cats-tool{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:59px;padding:6px 2px;border:1px solid #dfc6d5;border-radius:13px;background:#fff9f2f5;color:#735266;font:700 9px inherit;box-shadow:0 3px 0 #d7bdca66;cursor:pointer;touch-action:manipulation}',
@@ -80,10 +81,11 @@ function textureFrame(image, entry, fallback) {
 }
 
 /** A gentle neighborhood encounter. Requests never expire and cats cannot be harmed. */
-export async function createCatsGame(container, { profile = 'dante', onUpdate = () => {}, onToast = () => {}, encounterType = null, encounterName = '', onReturn = null } = {}) {
+export async function createCatsGame(container, { profile = 'dante', onUpdate = () => {}, onToast = () => {}, encounterType = null, encounterName = '', onReturn = null, encounterUsed = 0, encounterExtended = false, extensionAvailable = 0, onUseExtension = null } = {}) {
   const selectedProfile = profile === 'ella' ? 'ella' : 'dante';
   const oneCat = TYPES.includes(encounterType);
   const canReturn = typeof onReturn === 'function';
+  const limitedEncounter = oneCat && canReturn;
   const atlas = await fetch(new URL('assets/atlas.json', BASE)).then(response => response.ok ? response.json() : {}).catch(() => ({}));
   const catSheet = atlas.sheets?.gatitos;
   const [sheet, playerHands] = await Promise.all([loadImage(catSheet?.image || 'assets/gatitos-8bit.png'), loadPlayerHands(selectedProfile, atlas)]);
@@ -102,10 +104,10 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   root.dataset.handProfile = playerHands.profile; root.dataset.handSource = playerHands.source;
   root.setAttribute('aria-label', 'Los gatitos que nos cruzamos cuando caminamos');
   root.innerHTML = '<style>' + CSS + '</style><canvas tabindex="0" role="application" aria-label="Gatitos. Flechas para elegir un gato. Teclas 1 a 4 para cambiar de cuidado. Enter o Espacio para usarlo." aria-describedby="' + descriptionId + '"></canvas>' +
-    '<div class="cats-top">' + (canReturn ? '<button class="cats-return" type="button" disabled><span aria-hidden="true">‹</span> Volver al paseo</button>' : '') + '<div class="cats-mission"><div class="cats-mission-copy"><span class="cats-mission-kicker">Pequeño encargo</span><span class="cats-task-title"></span><span class="cats-task-count"></span></div><div class="cats-combo"><span class="cats-combo-label">VARIEDAD</span><span class="cats-combo-hearts" aria-label="Combo de cuidados"></span></div></div><p class="cats-detail"></p><p class="cats-help" id="' + descriptionId + '"></p></div>' +
+    '<div class="cats-top">' + (canReturn ? '<button class="cats-return" type="button" disabled><span aria-hidden="true">‹</span> Volver al paseo</button>' : '') + (limitedEncounter ? '<div class="cats-visit"><span class="cats-visit-count" role="status"></span><button type="button" class="cats-yarn" disabled aria-label="Usar un ovillo de cariño para sumar ocho mimos a este gatito">Ovillo +8</button></div>' : '') + '<div class="cats-mission"><div class="cats-mission-copy"><span class="cats-mission-kicker">Pequeño encargo</span><span class="cats-task-title"></span><span class="cats-task-count"></span></div><div class="cats-combo"><span class="cats-combo-label">VARIEDAD</span><span class="cats-combo-hearts" aria-label="Combo de cuidados"></span></div></div><p class="cats-detail"></p><p class="cats-help" id="' + descriptionId + '"></p></div>' +
     '<div class="cats-tools" role="group" aria-label="Cuidados de los gatitos"><span class="cats-tools-label">CUIDADOS</span>' + TOOLS.map((tool, index) =>
       '<button type="button" class="cats-tool" data-cat-tool="' + tool.id + '" aria-pressed="' + (index === 0) + '" aria-label="' + tool.label + '. Tecla ' + (index + 1) + '" title="' + tool.hint + '" disabled><span class="cats-tool-key" aria-hidden="true">' + (index + 1) + '</span><span class="cats-tool-art">' + ICONS[tool.id] + '</span><span class="cats-tool-label">' + tool.label + '</span></button>'
-    ).join('') + '</div><p class="cats-sr-only" aria-live="polite" aria-atomic="true"></p>';
+    ).join('') + '</div><div class="cats-goodbye" role="status" hidden>¡Mimos completos! Volvemos al paseo…</div><p class="cats-sr-only" aria-live="polite" aria-atomic="true"></p>';
   container.append(root);
   const canvas = root.querySelector('canvas'), context = canvas.getContext('2d');
   const live = root.querySelector('[aria-live]');
@@ -113,6 +115,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   const taskTitle = root.querySelector('.cats-task-title'), taskCount = root.querySelector('.cats-task-count'), comboHearts = root.querySelector('.cats-combo-hearts');
   const toolButtons = [...root.querySelectorAll('[data-cat-tool]')];
   const returnButton = root.querySelector('.cats-return');
+  const visitCount = root.querySelector('.cats-visit-count'), yarnButton = root.querySelector('.cats-yarn'), goodbye = root.querySelector('.cats-goodbye');
   const handIcon = document.createElement('img');
   handIcon.src = playerHands.frames.mano_reposo.image.toDataURL(); handIcon.alt = '';
   root.querySelector('[data-cat-tool="pet"] .cats-tool-art').replaceChildren(handIcon);
@@ -124,10 +127,15 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   let tool = 'pet', pointer = null, activePointer = null, gesture = null, keyboardSelection = false;
   let particles = [], items = [], nextItem = 0, lastPlacedAt = -Infinity, infoAt = 0;
   let combo = 0, previousComboTool = null, taskIndex = 0, task;
+  let visitExtended = Boolean(encounterExtended), visitUsed = Math.max(0, Math.floor(Number(encounterUsed) || 0));
+  let yarnStock = Math.max(0, Math.floor(Number(extensionAvailable) || 0)), leaving = false, returnPending = false, goodbyeRemaining = 0;
+  const visitLimit = () => 8 + (visitExtended ? 8 : 0);
+  visitUsed = Math.min(visitUsed, visitLimit());
   const on = (target, name, handler, options = {}) => target.addEventListener(name, handler, { ...options, signal: events.signal });
   const getState = () => ({
     mode: 'cats', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo: null, mapSize: null,
     catCount: cats.length, started, paused, tool, combo, encounterType: oneCat ? encounterType : null,
+    encounterCare: limitedEncounter ? { used: visitUsed, limit: visitLimit(), extended: visitExtended, exhausted: visitUsed >= visitLimit(), leaving } : null,
     task: task ? { title: task.title, progress: task.progress, target: task.target } : null,
     cats: cats.map(cat => ({ name: cat.name, personality: cat.personality, favorite: cat.favorite, request: cat.request, requestProgress: cat.requestProgress, requestTarget: TOOL[cat.request].need, happiness: Math.round(cat.happiness), mood: cat.state }))
   });
@@ -160,9 +168,40 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     root.dataset.tool = tool;
     for (const button of toolButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.catTool === tool));
-      button.disabled = paused;
+      button.disabled = paused || leaving || returnPending;
     }
-    if (returnButton) returnButton.disabled = paused;
+    if (returnButton) returnButton.disabled = paused || returnPending;
+    if (visitCount) visitCount.textContent = 'Mimos: ' + visitUsed + ' / ' + visitLimit();
+    if (yarnButton) {
+      yarnButton.disabled = paused || returnPending || visitExtended || yarnStock < 1 || typeof onUseExtension !== 'function';
+      yarnButton.textContent = visitExtended ? 'Ovillo usado ♡' : yarnStock > 0 ? 'Ovillo +8 · ' + yarnStock : 'Sin ovillos';
+      yarnButton.title = visitExtended ? 'Este gatito ya tuvo ocho mimos extra.' : yarnStock > 0 ? 'Consumí un ovillo para agregar ocho mimos a este encuentro. Tecla O.' : 'Buscá ovillos de cariño por el barrio.';
+    }
+    root.dataset.leaving = String(leaving); goodbye.hidden = !leaving;
+  }
+  function beginGoodbye() {
+    if (!limitedEncounter || leaving || returnPending || destroyed) return;
+    leaving = true; goodbyeRemaining = 1200; releasePointer(); items = [];
+    for (const cat of cats) { cat.itemId = null; cat.state = 'cozy'; cat.stateUntil = time + 1500; cat.happyUntil = time + 1500; }
+    live.textContent = 'Este gatito ya recibió ' + visitLimit() + ' mimos. Volvemos al paseo.';
+    updateInfo();
+  }
+  function leaveEncounter(reason) {
+    if (!canReturn || destroyed || returnPending || paused) return;
+    returnPending = true;
+    const state = getState(); pause();
+    Promise.resolve().then(() => { if (!destroyed) return onReturn(state, reason); }).catch(() => {
+      if (!destroyed) { returnPending = false; if (reason === 'limit') goodbyeRemaining = 1200; resume(); onToast('No se pudo volver al paseo. Probá de nuevo.'); }
+    });
+  }
+  function useYarn() {
+    if (!limitedEncounter || paused || destroyed || returnPending || visitExtended || yarnStock < 1 || typeof onUseExtension !== 'function') return false;
+    if (onUseExtension() !== true) { onToast('No quedan ovillos de cariño. Buscá otro en el barrio.'); return false; }
+    visitExtended = true; yarnStock--; leaving = false; goodbyeRemaining = 0;
+    unlockSound(); effects.play('pickup');
+    live.textContent = 'Ovillo de cariño usado. Podés dar ocho mimos más a este gatito.';
+    onToast('Ovillo de cariño: +8 mimos con este gatito.');
+    updateInfo(); publish(); canvas.focus({ preventScroll: true }); return true;
   }
   function updateBounds(cat) {
     const frames = Object.values(sprites[cat.type]);
@@ -215,7 +254,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     const rect = root.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     width = rect.width; height = rect.height; playWidth = Math.max(130, width - (width <= 480 ? 74 : 88));
-    headerHeight = (height < 350 ? 76 : 105) + (canReturn ? 50 : 0); root.classList.toggle('is-short', height < 350);
+    headerHeight = (height < 350 ? 76 : 105) + (canReturn ? 50 : 0) + (limitedEncounter ? 58 : 0); root.classList.toggle('is-short', height < 350);
     canvas.width = Math.max(1, Math.round(width / 2)); canvas.height = Math.max(1, Math.round(height / 2));
     context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0); context.imageSmoothingEnabled = false;
     releasePointer(); pointer = null; layoutCats(); draw();
@@ -259,7 +298,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     }
   }
   function care(cat, action, position, fromItem = false) {
-    if (paused || !started || destroyed || !cat || !TOOL[action]) return false;
+    if (paused || !started || destroyed || leaving || returnPending || !cat || !TOOL[action]) return false;
     if (!fromItem && time - lastCareAt < TOOL[action].cooldown) return false;
     lastCareAt = time; selected = cats.indexOf(cat);
     if (cat.itemId !== null) items = items.filter(item => item.id !== cat.itemId);
@@ -289,9 +328,10 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     unlockSound(); const pan = clamp(cat.x / Math.max(1, playWidth) * 2 - 1, -.75, .75);
     effects.play(action === 'pet' ? 'pet' : action, { pan });
     if (time - lastPurrAt > 1800) { effects.play('purr', { pan }); lastPurrAt = time; }
-    score(points); updateInfo();
+    score(points); if (limitedEncounter) visitUsed++; updateInfo();
     live.textContent = cat.name + ': ' + (completed ? 'pedido cumplido. ' : 'contento. ') + '+' + points + ' corazones. Ahora pide ' + TOOL[cat.request].request + '.';
     if (gesture && position) { gesture.lastCare = { ...position }; gesture.didCare = true; }
+    if (limitedEncounter && visitUsed >= visitLimit()) beginGoodbye();
     publish(); return true;
   }
   function catAt(x, y) {
@@ -301,7 +341,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     });
   }
   function placeItem(action, point, chosen = null) {
-    if (paused || !started || destroyed || !['toy', 'snack'].includes(action) || time - lastPlacedAt < TOOL[action].cooldown) return false;
+    if (paused || !started || destroyed || leaving || returnPending || !['toy', 'snack'].includes(action) || time - lastPlacedAt < TOOL[action].cooldown) return false;
     const available = cats.filter(cat => cat.itemId === null);
     const interested = chosen || [...(available.length ? available : cats)].sort((a, b) =>
       (Math.hypot(a.x - point.x, a.y - point.y) - (a.request === action ? 70 : 0)) - (Math.hypot(b.x - point.x, b.y - point.y) - (b.request === action ? 70 : 0))
@@ -319,7 +359,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     publish(); return true;
   }
   function setTool(next) {
-    if (!TOOL[next] || paused || destroyed) return;
+    if (!TOOL[next] || paused || destroyed || leaving || returnPending) return;
     releasePointer(); tool = next; unlockSound(); updateInfo();
     live.textContent = TOOL[tool].label + '. ' + TOOL[tool].hint;
     canvas.focus({ preventScroll: true }); publish();
@@ -329,7 +369,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     return { x: (event.clientX - rect.left) * width / rect.width, y: (event.clientY - rect.top) * height / rect.height };
   }
   on(canvas, 'pointerdown', event => {
-    if (paused || !started || destroyed || activePointer !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (paused || !started || destroyed || leaving || returnPending || activePointer !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
     event.preventDefault(); keyboardSelection = false; unlockSound(); canvas.focus({ preventScroll: true });
     pointer = { ...positionOf(event), expires: Infinity }; activePointer = event.pointerId;
     gesture = { start: { ...pointer }, lastCare: { ...pointer }, didCare: false };
@@ -362,6 +402,8 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   on(canvas, 'contextmenu', event => event.preventDefault());
   on(canvas, 'keydown', event => {
     if (paused || !started || destroyed || event.repeat || document.activeElement !== canvas) return;
+    if (event.key.toLowerCase() === 'o') { event.preventDefault(); useYarn(); return; }
+    if (leaving || returnPending) return;
     if (/^[1-4]$/.test(event.key)) { event.preventDefault(); setTool(TOOLS[Number(event.key) - 1].id); return; }
     const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
     if (delta !== undefined) {
@@ -376,13 +418,8 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     }
   });
   for (const button of toolButtons) on(button, 'click', () => setTool(button.dataset.catTool));
-  if (returnButton) on(returnButton, 'click', () => {
-    if (paused || destroyed) return;
-    pause();
-    Promise.resolve().then(() => onReturn(getState())).catch(() => {
-      if (!destroyed) { resume(); onToast('No se pudo volver al paseo. Probá de nuevo.'); }
-    });
-  });
+  if (returnButton) on(returnButton, 'click', () => leaveEncounter('manual'));
+  if (yarnButton) on(yarnButton, 'click', useYarn);
 
   function roam(cat) {
     const bound = limits(cat);
@@ -576,7 +613,8 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
   function tick(now) {
     if (paused || destroyed) return;
     const elapsed = Math.min(50, Math.max(0, now - lastFrame)); lastFrame = now; time += elapsed;
-    updateCats(elapsed);
+    if (leaving) { goodbyeRemaining -= elapsed; if (goodbyeRemaining <= 0) { leaveEncounter('limit'); return; } }
+    else updateCats(elapsed);
     for (const particle of particles) { particle.age += elapsed; if (!reducedMotion) { particle.x += particle.vx * elapsed; particle.y += particle.vy * elapsed; } }
     particles = particles.filter(particle => particle.age < particle.life); draw(); raf = requestAnimationFrame(tick);
   }
@@ -600,6 +638,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     if (destroyed) return;
     releasePointer(); pointer = null; particles = []; items = []; cats = []; selected = 0; tool = 'pet';
     level = 1; pointsInLevel = 0; total = 0; time = 0; combo = 0; previousComboTool = null; taskIndex = 0;
+    visitUsed = Math.min(Math.max(0, Math.floor(Number(encounterUsed) || 0)), visitLimit()); leaving = false; returnPending = false; goodbyeRemaining = 0;
     lastCareAt = -Infinity; lastPurrAt = -Infinity; lastPlacedAt = -Infinity;
     ensureResidents(); task = createTask(0); updateInfo(); draw(); publish();
   }
@@ -609,6 +648,7 @@ export async function createCatsGame(container, { profile = 'dante', onUpdate = 
     root.remove(); cats = []; particles = []; items = []; pointer = null;
   }
   ensureResidents(); task = createTask(0);
+  if (limitedEncounter && visitUsed >= visitLimit()) beginGoodbye();
   canvas.width = 240; canvas.height = 195; context.setTransform(.5, 0, 0, .5, 0, 0); context.imageSmoothingEnabled = false;
   const observer = new ResizeObserver(resize); observer.observe(root);
   resize(); updateInfo(); draw(); publish();

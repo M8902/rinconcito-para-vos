@@ -29,6 +29,9 @@ const CSS = `
 @keyframes arena-action{0%{translate:0 0;rotate:0deg}45%{translate:-13px -35px;rotate:-7deg}100%{translate:0 0;rotate:0deg}}
 @keyframes arena-shot{0%{translate:0 0}35%{translate:0 15px;rotate:-3deg}100%{translate:0 0;rotate:0deg}}
 .dante-arena .arena-mini{position:absolute;right:12px;top:12px;display:flex;gap:7px;z-index:7}
+.dante-arena .arena-ability{position:absolute;left:12px;top:12px;max-width:min(255px,calc(100% - 108px));display:grid;gap:3px;padding:9px 12px;border:1px solid #fff8ed;border-radius:13px;background:#fff8eee6;color:#71516b;box-shadow:0 3px 12px #68445d14;pointer-events:none;z-index:4;line-height:1.3}
+.dante-arena .arena-ability strong{font-size:11px;font-weight:850}.dante-arena .arena-ability span{font-size:10px}.dante-arena .arena-ability.is-active{background:#f4d4e6f2;border-color:#b86b99;color:#7e3f71}
+.dante-arena.has-external-ui .arena-ability{max-width:min(255px,calc(100% - 24px))}
 .dante-arena button.arena-icon{all:unset;box-sizing:border-box;display:grid;place-items:center;width:35px;height:35px;border:1px solid #ffffffaa;border-radius:12px;background:#fff7ecd9;color:#714d67;cursor:pointer;font-family:inherit;font-size:16px;box-shadow:0 3px 10px #714d6712}
 .dante-arena button:focus-visible{outline:3px solid #a64c84;outline-offset:3px}
 .dante-arena .arena-gate{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:#6c4c602d;backdrop-filter:blur(3px)}
@@ -83,6 +86,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let lastToast = -10;
   let actionCooldown = 0;
   let toolActionUntil = 0;
+  let powerFeedbackUntil = 0;
+  let powerFeedbackText = '';
   let lastToolFrame = '';
   let transition = 0;
   let bannerUntil = 0;
@@ -122,10 +127,12 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const root = document.createElement('div');
   root.className = `dante-arena${touch ? ' is-touch' : ''}${externalUI ? ' has-external-ui' : ''}`;
   root.dataset.mode = shoot ? 'shoot' : 'grab';
+  root.dataset.profile = selectedProfile;
   root.innerHTML = `
     <div class="arena-look" aria-hidden="true"></div>
     <div class="arena-reticle" aria-hidden="true"></div>
     <div class="arena-target-hint" aria-hidden="true"></div>
+    <div class="arena-ability" role="group" aria-label="Poder del personaje"><strong>${selectedProfile === 'dante' ? 'Dante · Doble salto' : shoot ? 'Ella · Fuerza ×2' : 'Ella · Más alcance'}</strong><span></span></div>
     <canvas class="arena-tool" aria-hidden="true"></canvas>
     <div class="arena-mini"><button class="arena-icon arena-sound" type="button" aria-label="Silenciar sonidos" title="Sonidos">♫</button><button class="arena-icon arena-pause" type="button" aria-label="Pausar" title="Pausar">Ⅱ</button></div>
     <div class="arena-stick" role="group" aria-label="Joystick para caminar"><div class="arena-stick-knob"></div></div>
@@ -144,6 +151,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const toolContext = toolCanvas.getContext('2d');
   const reticle = $('.arena-reticle');
   const targetHint = $('.arena-target-hint');
+  const ability = $('.arena-ability');
+  const abilityDetail = $('.arena-ability span');
   const banner = $('.arena-banner');
   const flash = $('.arena-flash');
   const live = $('.arena-live');
@@ -187,7 +196,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function getState() {
-    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode };
+    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode, maxJumps, damage, grabRange };
   }
 
   function emit() {
@@ -200,6 +209,25 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     lastToast = time;
     live.textContent = message;
     try { onToast?.(message); } catch { /* A host notification cannot interrupt play. */ }
+  }
+
+  function updateAbility() {
+    const available = Math.max(0, maxJumps - player.jumps);
+    const active = time < powerFeedbackUntil;
+    const jumpKey = touch ? 'SALTO' : 'Espacio';
+    const detail = active ? powerFeedbackText : maxJumps === 2
+      ? `Saltos ${available}/2 · ${player.grounded ? `${jumpKey}, después ${jumpKey}` : available ? `Otro ${jumpKey} te impulsa` : 'Aterrizá para recargarlos'}`
+      : `Salto ${available}/1 · ${shoot ? 'Cada tiro quita 2 de resistencia' : 'Alcance de agarre +25%'}`;
+    if (abilityDetail.textContent !== detail) abilityDetail.textContent = detail;
+    ability.classList.toggle('is-active', active);
+    ability.dataset.jumpsAvailable = String(available);
+  }
+
+  function showPower(message, seconds = 1.35) {
+    powerFeedbackText = message;
+    powerFeedbackUntil = time + seconds;
+    live.textContent = message;
+    updateAbility();
   }
 
   async function loadAssets() {
@@ -565,8 +593,10 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     const point = first
       ? findFreePoint({ near: { x: player.x, z: player.z - 5 }, minDistance: 3 })
       : findFreePoint({ minDistance: 5 });
-    const maximumHp = level < 2 ? 1 : level < 4 ? 2 : 3;
-    const hp = shoot ? (Math.random() < 0.5 ? 1 : 1 + Math.floor(Math.random() * maximumHp)) : 1;
+    // A tougher first target makes Ella's strength observable from round one:
+    // she removes its two resistance points with one hit, Dante needs two.
+    const maximumHp = level < 4 ? 2 : 3;
+    const hp = shoot ? (first ? 2 : Math.random() < 0.55 ? 1 : 2 + Math.floor(Math.random() * (maximumHp - 1))) : 1;
     const data = asset('personajes', 'distraido') || findAsset(['espaldas_coca'], ['espaldas']);
     const sprite = new THREE.Sprite(spriteMaterial(data));
     sprite.position.set(point.x, 0.035, point.z);
@@ -875,11 +905,17 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function jump() {
-    if (!started || paused || transition > 0 || player.jumps >= maxJumps) return;
+    if (!started || paused || transition > 0) return;
+    if (player.jumps >= maxJumps) {
+      showPower(maxJumps === 2 ? 'Aterrizá para recargar los dos saltos.' : shoot ? 'Ella tiene salto simple y doble fuerza.' : 'Ella tiene salto simple y más alcance.');
+      return;
+    }
     player.vy = player.jumps === 0 ? 6.3 : 6.1;
     player.jumps += 1;
     player.grounded = false;
     sound(player.jumps === 2 ? 'doublejump' : 'jump');
+    if (player.jumps === 2) showPower('¡Doble salto! Segundo impulso en el aire.');
+    else updateAbility();
   }
 
   function grabCandidate() {
@@ -942,7 +978,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     animateTool();
     if (!shoot) {
       const npc = grabCandidate();
-      if (npc) { sound('grab'); removeNpc(npc, true); }
+      if (npc) { sound('grab'); if (selectedProfile === 'ella') showPower('¡Agarrado! Alcance de Ella +25%.'); removeNpc(npc, true); }
       else { sound('miss', 0.3); toast(closestSeen ? 'Rodealo: el agarre es desde atrás ♡' : 'Acercate por atrás y apuntá al jean.'); }
       return;
     }
@@ -953,7 +989,9 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     flash.classList.add('is-lit');
     const npc = shootCandidate();
     if (npc) {
+      const removed = Math.min(npc.hp, damage);
       npc.hp -= damage;
+      showPower(`${selectedProfile === 'ella' ? 'Fuerza ×2' : 'Impacto'} · −${removed} de resistencia`);
       npc.hitUntil = time + 0.24;
       burst(npc.x, 1.35, npc.z, '#eaa3bd', 4);
       if (npc.hp <= 0) { sound('defeat'); removeNpc(npc); }
@@ -1080,6 +1118,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     actionCooldown = 0;
     bannerUntil = 0;
     toolActionUntil = 0;
+    powerFeedbackUntil = 0;
+    powerFeedbackText = '';
     banner.classList.remove('is-visible');
     makeGarden();
     started = false;
@@ -1136,7 +1176,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
           nearestGrab = shoot ? null : grabCandidate();
           const aimed = shoot ? shootCandidate() : nearestGrab;
           reticle.classList.toggle('is-ready', !!aimed);
-          targetHint.textContent = nearestGrab ? (touch ? '♡ Tocá AGARRAR' : '♡ Clic para agarrar') : !shoot && closestSeen ? 'Por atrás ♡' : '';
+          targetHint.textContent = shoot && aimed ? `Resistencia ${aimed.hp} · ${Math.ceil(aimed.hp / damage)} ${Math.ceil(aimed.hp / damage) === 1 ? 'tiro' : 'tiros'}` : nearestGrab ? (touch ? '♡ Tocá AGARRAR' : '♡ Clic para agarrar') : !shoot && closestSeen ? 'Por atrás ♡' : '';
           targetHint.classList.toggle('is-visible', !!targetHint.textContent);
         }
       }
@@ -1144,6 +1184,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       if (time > toolActionUntil) flash.classList.remove('is-lit');
     }
     drawTool();
+    updateAbility();
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }

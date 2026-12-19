@@ -1,5 +1,6 @@
-import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261218-c';
-import { createMusic } from './js/music.js';
+import { GAME_NAMES, getRecord, recordResult, getShareURL, getLevelConfig } from './js/progress.js?v=20261218-e';
+import { createMusic } from './js/music.js?v=20261218-e';
+import { createGameFullscreen } from './js/fullscreen.js?v=20261218-e';
 
 const $ = (selector) => document.querySelector(selector);
 const homeView = $('#home-view');
@@ -60,13 +61,24 @@ const gameCopy = {
   cats: {
     title: GAME_NAMES.cats,
     tagline: 'Los gatitos que nos cruzamos cuando caminamos.',
-    description: 'Recorré el barrio y tocá un gatito para acercarte. En cada encuentro podés acariciarlo, cepillarlo, jugar y darle un snack. Sumá puntos y volvé al paseo para conocer a los demás.',
+    description: 'Recorré el barrio y tocá un gatito para acercarte. Después de 8 mimos vuelve a descansar y vos seguís el paseo. Juntá un ovillo de cariño para darle 8 mimos extra.',
     face: 'cat-face',
     progress: 'MIMOS',
     desktop: '<kbd>WASD</kbd> o flechas para caminar. Clic en un gatito para acercarte; <kbd>Enter</kbd> para saludar al más cercano.',
     mobile: 'Tocá el mapa para caminar y un gatito para acercarte. En el encuentro, elegí mano, cepillo, juguete o snack.',
-    progression: 'Primero 10 mimos, después 20, 30… Atendé sus pedidos, descubrí sus favoritos y completá pequeños encargos para sumar más cariño.',
-    helper: 'Caminá por el barrio y tocá un gato. En cada encuentro podés elegir una herramienta y volver al paseo.'
+    progression: 'Cada gato acepta 8 cuidados, o 16 si usás un ovillo. Los puntos se conservan al volver al mapa. Metas de 10, 20, 30… y nuevos barrios para seguir paseando.',
+    helper: 'Buscá gatos y ovillos por el barrio. Usá un ovillo durante el encuentro para extender los mimos.'
+  },
+  platform: {
+    title: GAME_NAMES.platform,
+    tagline: 'Doble salto para Dante. Fuerza para ella.',
+    description: 'Recorré plataformas, juntá corazones y llegá al portal. Dante puede saltar otra vez en el aire; ella rompe obstáculos y empuja cajas pesadas para abrir atajos.',
+    face: 'face-smile',
+    progress: 'CORAZONES',
+    desktop: '<kbd>A D</kbd> o flechas para moverte · <kbd>Espacio</kbd> saltar · <kbd>E</kbd> o <kbd>X</kbd> usar el poder.',
+    mobile: 'Usá las flechas laterales para caminar, Salto para saltar y Poder para activar tu habilidad.',
+    progression: 'Juntá 10 corazones, después 20, 30… El portal te lleva a otro recorrido generado. Si caés, volvés al último punto de control y conservás los corazones.',
+    helper: 'Dante: segundo salto en el aire. Ella: acercate a una caja u obstáculo y usá Poder. Los banderines guardan tu lugar.'
   }
 };
 
@@ -242,13 +254,22 @@ function setExpanded(value) {
   expanded = Boolean(value);
   document.body.classList.toggle('game-expanded', expanded);
   document.querySelectorAll('.sidebar, .topbar, .site-footer, .skip-link').forEach((element) => { element.inert = expanded; });
-  expandButton.setAttribute('aria-pressed', String(expanded));
-  expandButton.setAttribute('aria-label', expanded ? 'Volver al tamaño normal' : 'Expandir juego');
-  expandButton.title = expanded ? 'Achicar' : 'Expandir';
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
+const gameFullscreen = createGameFullscreen({
+  element: gameView,
+  button: expandButton,
+  onLayout: (value, native) => {
+    setExpanded(value);
+    document.body.classList.toggle('game-fullscreen', native);
+  },
+  onExit: () => pauseGame(),
+  onUnavailable: showToast
+});
+
 function destroyGame() {
+  void gameFullscreen.exit();
   music.pause();
   session += 1;
   clearTimeout(toastTimer);
@@ -266,7 +287,7 @@ function destroyGame() {
 }
 
 function setNav(route) {
-  const active = ['grab', 'shoot', 'buddy', 'cats', 'recuerdos'].includes(route) ? route : 'inicio';
+  const active = ['grab', 'shoot', 'buddy', 'cats', 'platform', 'recuerdos'].includes(route) ? route : 'inicio';
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
     const selected = link.dataset.route === active;
     link.classList.toggle('is-active', selected);
@@ -318,12 +339,16 @@ function showIntro(mode) {
   overlayFace.className = `overlay-face mini-face ${copy.face}`;
   const desktop = !selectedProfile || profileId() === 'ella' ? copy.desktop.replace('saltar dos veces.', 'saltar.') : copy.desktop;
   let ability;
-  if (mode === 'cats') ability = 'Tu propia mano para acariciar. Acá sólo se suman mimos.';
+  if (mode === 'grab') ability = 'Salto simple y un 25 % más de alcance para agarrar a Dante.';
+  else if (mode === 'platform') ability = profileId() === 'ella'
+    ? 'Salto simple. Usá E, X o Poder junto a un obstáculo para romperlo o empujar una caja pesada.'
+    : 'Doble salto. Volvé a tocar Salto en el aire para alcanzar las plataformas altas.';
+  else if (mode === 'cats') ability = 'Tu propia mano para acariciar. Acá sólo se suman mimos.';
   else if (mode === 'buddy') ability = profileId() === 'ella' ? 'Doble fuerza. El muñeco siempre es Dante.' : 'Fuerza normal. El muñeco siempre es Dante.';
   else ability = profileId() === 'ella'
     ? 'Salto simple, doble fuerza y más alcance. Un traguito de Coca o Nix y seguimos.'
     : 'Doble salto y fuerza normal. Un traguito de Coca o Nix y seguimos.';
-  if (!selectedProfile && mode !== 'grab') ability = mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
+  if (!selectedProfile && mode !== 'grab') ability = mode === 'platform' ? 'Dante llega más alto con doble salto. Ella rompe obstáculos y mueve cajas pesadas. Elegís al tocar A jugar.' : mode === 'cats' ? 'Cada personaje usa su propia mano para cuidar a los michis.' : mode === 'buddy' ? 'Ella tiene doble fuerza; Dante, fuerza normal. Elegís al tocar A jugar.' : 'Dante tiene doble salto; Ella, más fuerza. Elegís al tocar A jugar.';
   controlsGuide.innerHTML = `<div class="control-row"><span class="control-device">COMPU</span><span>${desktop}</span></div><div class="control-row"><span class="control-device">CELU</span><span>${copy.mobile}</span></div><div class="control-row"><span class="control-device">${selectedProfile || mode === 'grab' ? profileName().toUpperCase() : 'PERSONAJES'}</span><span>${ability}</span></div>`;
   controlsGuide.hidden = false;
   progression.textContent = copy.progression;
@@ -406,9 +431,9 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-d') : await import('./js/arena.js?v=20261218-c');
+    const module = mode === 'platform' ? await import('./js/platformer.js?v=20261218-e') : mode === 'buddy' ? await import('./js/buddy.js?v=20261218-c') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261218-e') : await import('./js/arena.js?v=20261218-e');
     if (token !== session || currentMode !== mode) return;
-    const factory = mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
+    const factory = mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
     if (token !== session || currentMode !== mode) {
       handle?.destroy();
@@ -525,6 +550,17 @@ function updateProfileUI() {
   $('#profile-button-name').textContent = selectedProfile ? profileName() : 'Elegir personaje';
   $('#active-profile-avatar').className = `active-profile-avatar avatar-${profileId()}`;
   $('#profile-button').setAttribute('aria-label', selectedProfile ? `Jugando como ${profileName()}. Cambiar personaje` : 'Elegir personaje');
+  const abilities = currentMode === 'platform'
+    ? {dante:['Doble salto ↑↑', 'Llegá a plataformas altas'], ella:['Romper y empujar ✦', 'Salto simple · Poder con E / X']}
+    : currentMode === 'cats'
+    ? {dante:['Su mano para cuidar', 'Caricia, cepillo, juego y premio'], ella:['Su mano para cuidar', 'Caricia, cepillo, juego y premio']}
+    : currentMode === 'buddy'
+    ? {dante:['Agarrar y lanzar', 'Fuerza normal'], ella:['Agarrar y lanzar', 'Doble fuerza']}
+    : {dante:['Doble salto ↑↑', 'Fuerza normal'], ella:['Doble fuerza ✦', 'Más alcance · salto simple']};
+  for (const [profile, lines] of Object.entries(abilities)) {
+    $(`[data-profile-ability="${profile}-primary"]`).textContent = lines[0];
+    $(`[data-profile-ability="${profile}-secondary"]`).textContent = lines[1];
+  }
   document.querySelectorAll('[data-profile]').forEach((button) => {
     const chosen = button.dataset.profile === selectedProfile;
     button.classList.toggle('is-selected', chosen);
@@ -590,7 +626,7 @@ document.addEventListener('click', (event) => {
       main.scrollIntoView({ block: 'start', behavior: 'auto' });
       return;
     }
-    if (['inicio', 'recuerdos', 'carta', 'juegos', 'grab', 'shoot', 'buddy', 'cats'].includes(route)) {
+    if (['inicio', 'recuerdos', 'carta', 'juegos', 'grab', 'shoot', 'buddy', 'cats', 'platform'].includes(route)) {
       event.preventDefault();
       music.unlock();
       goTo(route);
@@ -615,7 +651,7 @@ pauseButton.addEventListener('click', () => status === 'paused' ? resumeGame() :
 restartButton.addEventListener('click', restartGame);
 $('#exit-button').addEventListener('click', () => goTo('inicio'));
 overlayExit.addEventListener('click', () => goTo('inicio'));
-expandButton.addEventListener('click', () => setExpanded(!expanded));
+expandButton.addEventListener('click', () => { void gameFullscreen.toggle(); });
 soundButton.addEventListener('click', () => {
   muted = !muted;
   setSoundButton();
@@ -650,8 +686,8 @@ window.addEventListener('pagehide', () => { saveProgress(); music.pause(); });
 window.addEventListener('pageshow', syncMusic);
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || photoDialog.open || profileDialog.open || event.repeat) return;
-  if (status === 'playing') { event.preventDefault(); pauseGame(); }
-  else if (expanded) { event.preventDefault(); setExpanded(false); }
+  if (expanded) { event.preventDefault(); void gameFullscreen.exit(); if (status === 'playing') pauseGame(); }
+  else if (status === 'playing') { event.preventDefault(); pauseGame(); }
 });
 
 setSoundButton();

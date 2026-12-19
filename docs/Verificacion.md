@@ -2,6 +2,19 @@
 
 Fecha de revisión: 18 de diciembre de 2026, Uruguay.
 
+## Límites de mimos, poderes y plataformero 2D
+
+- Cada gato admite ocho acciones exitosas de cuidado. Los bonus de puntaje no consumen acciones extra. Un ovillo permite ocho más; se consume una vez por gato, con mochila máxima de tres. La despedida de 1,2 segundos usa el tiempo del juego y se detiene al pausar. Volver manualmente conserva el límite usado y los gatos agotados descansan. Se comprobaron estas reglas con los dos módulos reales de gatos y DOM, Canvas y audio simulados.
+- Plataformero 2D: 24 recorridos completos con la física real, para Dante y Ella, niveles 1, 4, 6 y 1000 y tres semillas por combinación. Ambos alcanzaron el portal con puntos suficientes. Dante cruzó muros con doble salto; Ella rompió muros y movió cajas pesadas. Se comprobó una caída recuperada desde una bandera, sin impedir terminar.
+- Colisiones del plataformero con pasos de 50 ms: los personajes no atraviesan muros al correr; cada muro roto sólo da un premio; Dante no mueve las cajas pesadas y Ella sí. Una caída mantiene los corazones recogidos. El nivel 1000 conserva límites de 35 corazones, cinco muros y cinco cajas.
+- Arena: el primer blanco del nivel 1 tiene dos puntos de resistencia. Dante necesita dos tiros y Ella uno; con tres de resistencia necesitan tres y dos respectivamente. Las paredes bloquean los disparos de ambos. La trayectoria probada alcanza 2,066 unidades con doble salto frente a 1,076 con salto simple. El alcance extra de Ella permite agarrar desde 2,6 unidades, fuera del alcance de Dante.
+- Flujo de selección ampliado al quinto juego: 58 escenarios con fábricas simuladas. La portada no abre el selector; cada juego con dos personajes lo pide al empezar, y Mano larga simulator sigue forzando Ella.
+- El nuevo arreglo musical del plataformero se incluyó en los seis ciclos completos de 16 compases del test del programador: un contexto, máximo observado de 12 voces, pausa, silencio, cambios de escena y limpieza.
+
+### Referencia para pantalla completa
+
+La integración usa la API de pantalla completa sobre la zona del juego y escucha sus cambios para sincronizar la distribución y la salida con Escape. Referencias: [requestFullscreen](https://developer.mozilla.org/en-US/docs/Web/API/Element/requestFullscreen) y [exitFullscreen](https://developer.mozilla.org/en-US/docs/Web/API/Document/exitFullscreen). Cuando el navegador no permite esa API, se comunica la limitación y se ofrece la vista ampliada dentro de la página.
+
 ## Revisión de la ampliación en el sitio publicado
 
 - La portada muestra «Con amor para vos», la frase de bienvenida aprobada y «De Dante, con cariño», sin abrir el selector de personajes.

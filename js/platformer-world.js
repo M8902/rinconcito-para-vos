@@ -1,0 +1,127 @@
+// The platformer's world and physics are independent of rendering and input devices.
+// Coordinates are logical pixels; y grows downwards.
+export const PHYSICS = Object.freeze({ gravity: 1450, speed: 205, jump: 470, doubleJump: 640, floor: 480, playerWidth: 26, playerHeight: 52 });
+export const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+export const runnerBox = p => ({ x: p.x - p.w / 2, y: p.y - p.h, w: p.w, h: p.h });
+
+/** Ground routes and low ledges are traversable with a single jump. The first
+ * gate teaches each power: Dante clears it in the air; Ella breaks it.
+ * Later low ledges offer alternatives. High roofs never hold required hearts.
+ */
+export function generatePlatformWorld(level = 1, random = Math.random) {
+  const n = Math.max(1, Math.floor(Number(level) || 1));
+  const sections = n <= 3 ? 3 : n <= 5 ? 4 : 5;
+  const width = sections * 680 + 240, floor = PHYSICS.floor;
+  const world = { level: n, width, height: 760, floor, sections, platforms: [], gates: [], crates: [], coins: [], gaps: [], checkpoints: [{ x: 80, y: floor }], decorations: [], portal: { x: width - 110, y: floor - 82, w: 55, h: 82 }, seed: Math.floor(random() * 1e6) };
+  for (let i = 0; i < sections; i++) {
+    const origin = i * 680 + 70 + Math.floor(random() * 5) * 8 - 16, variation = Math.floor(random() * 4) * 8;
+    world.gates.push({ x: origin + 240, y: floor - 120, w: 34 + Math.floor(random() * 3) * 7, h: 120, broken: false, id: i });
+    world.crates.push({ x: origin + 398 + Math.floor(random() * 3) * 8, y: floor - 42, w: 42, h: 42, vx: 0, vy: 0, heavy: true, id: i });
+    if (i > 0) world.platforms.push({ x: origin + 76, y: floor - (56 + Math.floor(random() * 4) * 4), w: 102 + variation, h: 15, kind: 'flower' });
+    world.platforms.push({ x: origin + 207, y: floor - (164 + Math.floor(random() * 3) * 8), w: 104 + variation, h: 16, kind: 'roof' });
+    // A gap is narrow enough for either character's normal jump at full speed.
+    if (i > 0 || n > 1) world.gaps.push({ x: origin + 510, w: 66 + Math.floor(random() * 3) * 4 });
+    world.checkpoints.push({ x: origin + 330, y: floor });
+    world.decorations.push({ x: origin + 25, type: i % 3 }, { x: origin + 610, type: (i + 1) % 3 });
+  }
+  let from = 0;
+  for (const gap of world.gaps) { world.platforms.push({ x: from, y: floor, w: gap.x - from, h: world.height - floor, kind: 'ground' }); from = gap.x + gap.w; }
+  world.platforms.push({ x: from, y: floor, w: width - from, h: world.height - floor, kind: 'ground' });
+  const target = n * 10, count = Math.min(30, target + 3), value = Math.max(1, Math.ceil(target / (count - 2)));
+  // All points needed for a round are on the base route. Distribution is bounded
+  // even at very high levels; hearts become worth more, rather than thousands of entities.
+  for (let i = 0; i < count; i++) {
+    let x = 155 + (width - 400) * i / Math.max(1, count - 1);
+    for (const gap of world.gaps) if (x > gap.x - 20 && x < gap.x + gap.w + 20) x = gap.x - 27;
+    for (const gate of world.gates) if (x > gate.x - 32 && x < gate.x + gate.w + 32) x = gate.x + gate.w + 42;
+    for (const crate of world.crates) if (x > crate.x - 20 && x < crate.x + crate.w + 20) x = crate.x + crate.w + 24;
+    world.coins.push({ x, y: floor - 29, value, collected: false, id: i, high: false });
+  }
+  for (const platform of world.platforms.filter(p => p.kind === 'roof')) world.coins.push({ x: platform.x + platform.w / 2, y: platform.y - 27, value: 2 * value, collected: false, id: world.coins.length, high: true });
+  return world;
+}
+
+export function createRunner(profile = 'dante', x = 80, y = PHYSICS.floor) {
+  return { profile: profile === 'ella' ? 'ella' : 'dante', x, y, w: PHYSICS.playerWidth, h: PHYSICS.playerHeight, vx: 0, vy: 0, facing: 1, grounded: true, jumps: 0, coyote: .1, jumpBuffer: 0, cooldown: 0, powerTime: 0, airTrail: 0, checkpoint: { x, y }, checkpointIndex: 0, respawnTime: 0 };
+}
+
+export function jumpRunner(player) {
+  const grounded = player.grounded || player.coyote > 0;
+  if (grounded) {
+    player.vy = -PHYSICS.jump; player.jumps = 1; player.grounded = false; player.coyote = 0; player.jumpBuffer = 0;
+    return 'jump';
+  }
+  if (player.profile === 'dante' && player.jumps < 2) {
+    player.vy = -PHYSICS.doubleJump; player.jumps = 2; player.airTrail = .42; player.jumpBuffer = 0;
+    return 'doublejump';
+  }
+  return null;
+}
+
+export function useRunnerPower(world, player) {
+  if (player.profile === 'dante') {
+    if (player.grounded || player.coyote > 0) return [{ type: 'hint', message: 'Primero saltá. En el aire, volvé a saltar para impulsarte más alto.' }];
+    const jump = jumpRunner(player); return jump ? [{ type: jump, x: player.x, y: player.y }] : [];
+  }
+  if (player.cooldown > 0) return [];
+  player.cooldown = .48; player.powerTime = .28;
+  const reach = { x: player.facing > 0 ? player.x : player.x - 92, y: player.y - player.h - 6, w: 92, h: player.h + 16 };
+  const events = [{ type: 'force', x: player.x + player.facing * 38, y: player.y - 27, direction: player.facing }];
+  for (const gate of world.gates) if (!gate.broken && overlap(reach, gate)) { gate.broken = true; events.push({ type: 'break', x: gate.x + gate.w / 2, y: gate.y + gate.h / 2, value: 2 }); }
+  for (const crate of world.crates) if (overlap(reach, crate)) { crate.vx = player.facing * 340; crate.vy = -100; events.push({ type: 'push', x: crate.x + crate.w / 2, y: crate.y + crate.h / 2 }); }
+  return events;
+}
+
+function moveCrate(world, crate, dt) {
+  crate.vx *= Math.max(0, 1 - 2.5 * dt); crate.vy += PHYSICS.gravity * dt;
+  crate.x = clamp(crate.x + crate.vx * dt, 0, world.width - crate.w);
+  for (const gate of world.gates) if (!gate.broken && overlap(crate, gate)) { crate.x = crate.vx > 0 ? gate.x - crate.w : gate.x + gate.w; crate.vx = 0; }
+  const bottom = crate.y + crate.h; crate.y += crate.vy * dt;
+  if (crate.vy >= 0) for (const platform of world.platforms) if (bottom <= platform.y + 1 && crate.y + crate.h >= platform.y && crate.x + crate.w > platform.x && crate.x < platform.x + platform.w) { crate.y = platform.y - crate.h; crate.vy = 0; }
+  if (crate.y > world.height + 100) { crate.x = -1000; crate.vx = 0; crate.vy = 0; crate.y = world.height + 101; }
+}
+
+function respawn(player) {
+  player.x = player.checkpoint.x; player.y = player.checkpoint.y; player.vx = 0; player.vy = 0; player.grounded = true; player.jumps = 0; player.coyote = .1; player.jumpBuffer = 0; player.respawnTime = .8;
+}
+
+/** Fixed substeps avoid tunnelling through narrow gates or platforms. */
+export function stepRunner(world, player, input, elapsed) {
+  const events = [], dt = clamp(Number(elapsed) || 0, 0, .05), steps = Math.max(1, Math.ceil(dt / (1 / 120))), step = dt / steps;
+  if (input.jump) player.jumpBuffer = .12;
+  if (Number(input.move)) player.facing = Math.sign(Number(input.move));
+  if (input.power) events.push(...useRunnerPower(world, player));
+  for (let k = 0; k < steps; k++) {
+    const move = clamp(Number(input.move) || 0, -1, 1), acceleration = move ? 1550 : 1850, desired = move * PHYSICS.speed;
+    player.vx += clamp(desired - player.vx, -acceleration * step, acceleration * step);
+    if (move) player.facing = Math.sign(move);
+    player.cooldown = Math.max(0, player.cooldown - step); player.powerTime = Math.max(0, player.powerTime - step); player.airTrail = Math.max(0, player.airTrail - step); player.respawnTime = Math.max(0, player.respawnTime - step);
+    player.jumpBuffer = Math.max(0, player.jumpBuffer - step);
+    if (player.jumpBuffer > 0) { const type = jumpRunner(player); if (type) events.push({ type, x: player.x, y: player.y }); }
+    player.coyote = player.grounded ? .1 : Math.max(0, player.coyote - step);
+    for (const crate of world.crates) if (crate.x > -500) moveCrate(world, crate, step);
+    player.x = clamp(player.x + player.vx * step, player.w / 2, world.width - player.w / 2);
+    for (const gate of world.gates) if (!gate.broken && overlap(runnerBox(player), gate)) { player.x = player.vx >= 0 ? gate.x - player.w / 2 : gate.x + gate.w + player.w / 2; player.vx = 0; }
+    for (const crate of world.crates) if (overlap(runnerBox(player), crate)) {
+      if (player.profile === 'ella' && move) {
+        const trial = { ...crate, x: crate.x + move * 125 * step };
+        if (!world.gates.some(g => !g.broken && overlap(trial, g))) crate.x = clamp(trial.x, 0, world.width - crate.w);
+      }
+      player.x = player.vx >= 0 || move > 0 ? crate.x - player.w / 2 : crate.x + crate.w + player.w / 2; player.vx = 0;
+    }
+    const oldFeet = player.y; player.vy = Math.min(820, player.vy + PHYSICS.gravity * step); player.y += player.vy * step;
+    const wasGrounded = player.grounded; player.grounded = false;
+    if (player.vy >= 0) {
+      const surfaces = [...world.platforms, ...world.gates.filter(g => !g.broken), ...world.crates.filter(c => c.x > -500)];
+      let landing = Infinity;
+      for (const surface of surfaces) if (oldFeet <= surface.y + 1 && player.y >= surface.y && player.x + player.w / 2 > surface.x && player.x - player.w / 2 < surface.x + surface.w) landing = Math.min(landing, surface.y);
+      if (Number.isFinite(landing)) { player.y = landing; player.vy = 0; player.grounded = true; player.jumps = 0; player.coyote = .1; if (!wasGrounded) events.push({ type: 'land', x: player.x, y: player.y }); }
+    }
+    for (let i = player.checkpointIndex + 1; i < world.checkpoints.length; i++) { const checkpoint = world.checkpoints[i]; if (player.x >= checkpoint.x && player.y <= world.floor + 4) { player.checkpoint = { ...checkpoint }; player.checkpointIndex = i; events.push({ type: 'checkpoint', x: checkpoint.x, y: checkpoint.y }); } }
+    if (player.y > world.height) { respawn(player); events.push({ type: 'respawn', x: player.x, y: player.y }); }
+    const box = runnerBox(player);
+    for (const coin of world.coins) if (!coin.collected && overlap(box, { x: coin.x - 12, y: coin.y - 12, w: 24, h: 24 })) { coin.collected = true; events.push({ type: 'coin', x: coin.x, y: coin.y, value: coin.value }); }
+  }
+  return events;
+}

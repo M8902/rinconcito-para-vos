@@ -2,7 +2,8 @@ export const GAME_NAMES = Object.freeze({
   grab: 'Mano larga simulator',
   shoot: 'Caga a tiros al novio',
   buddy: 'Desquitate con el novio',
-  cats: 'Acaricia al gatito'
+  cats: 'Acaricia al gatito',
+  platform: 'Plataformero 2D'
 });
 
 const PREFIX = 'rinconcito-record-v1:';

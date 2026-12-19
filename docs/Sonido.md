@@ -1,6 +1,6 @@
 # Efectos de sonido
 
-Los cuatro juegos usan una paleta original de efectos sintetizados con Web Audio. No hay voces grabadas, imitaciones habladas ni archivos de audio externos. La música se controla por separado.
+Los cinco juegos usan una paleta original de efectos sintetizados con Web Audio. No hay voces grabadas, imitaciones habladas ni archivos de audio externos. La música se controla por separado.
 
 ## Carácter
 

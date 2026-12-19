@@ -34,6 +34,7 @@ export const MUSIC_SCENES = Object.freeze({
   shoot: Object.freeze({ name: '¿Dónde se metió?', bpm: 120, transpose: 2, lead: 'triangle', pulse: 1, softness: 0.9 }),
   buddy: Object.freeze({ name: 'Dante de resorte', bpm: 102, transpose: -2, lead: 'square', pulse: 1, softness: 0.85 }),
   cats: Object.freeze({ name: 'Siesta entre mimos', bpm: 72, transpose: -5, lead: 'sine', pulse: 0, softness: 0.76 }),
+  platform: Object.freeze({ name: 'Un salto más', bpm: 116, transpose: 5, lead: 'square', pulse: 1, softness: 0.82 }),
 });
 
 const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
