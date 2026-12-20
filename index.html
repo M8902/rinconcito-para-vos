@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8f0'/%3E%3Cpath d='M6 8h7v4h6V8h7v10h-5v5h-5v4h-5v-4H6z' fill='%23bb4f65'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css?v=20261219-e">
   <link rel="stylesheet" href="./night.css?v=20261219-hd-1">
-  <script defer src="./app.js?v=20261220-renewal"></script>
+  <script defer src="./app.js?v=20261220-polish"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -223,7 +223,7 @@
     b.disabled=true;b.textContent='Cargando…';
     try{
       const file=mode==='spa'?'nose-spa':mode==='cats'?'cats-walk':mode==='platform'?'platformer':mode==='buddy'?'buddy':'arena';
-      const mod=await import('./js/'+file+'.js?v=20261220-renewal');
+      const mod=await import('./js/'+file+'.js?v=20261220-polish');
       if(!isFallback()||token!==generation)return;
       const factory=mode==='spa'?mod.createNoseSpaGame:mode==='cats'?mod.createCatsGame:mode==='platform'?mod.createPlatformerGame:mode==='buddy'?mod.createBuddyGame:mod.createArenaGame;
       if(typeof factory!=='function')throw new Error('No se encontró el motor del juego.');

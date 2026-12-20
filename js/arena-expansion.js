@@ -21,14 +21,14 @@ export function sectorPlan(size,level,mode='grab',random=Math.random){
 export const PICKUP_RULES=Object.freeze({
  coca_original:{name:'Coca clásica',effect:'speed',seconds:7,color:'#e98491',label:'Velocidad'},
  coca_zero:{name:'Coca Zero',effect:'quiet',seconds:8,color:'#aaa5e7',label:'Sigilo'},
- nix_pomelo:{name:'Nix pomelo',effect:'jump',seconds:8,color:'#d6e58c',label:'Salto alto'},
+ nix_pomelo:{name:'Nix pomelo',effect:'jump',extraEffects:['speed'],seconds:8,color:'#d6e58c',label:'Salto alto + velocidad'},
  heart:{name:'Corazón',effect:'reach',seconds:9,color:'#f69fbc',label:'Alcance extra'},
  star:{name:'Estrella',effect:'quick',seconds:8,color:'#f8d58c',label:'Acción rápida'},
  ammo:{name:'Caja dorada',effect:'ammo',seconds:0,color:'#ecca85',label:'Munición'}
 });
 export function activeEffects(timers,time){return Object.entries(timers).filter(([,end])=>end>time).map(([key,end])=>({key,seconds:Math.ceil(end-time)}));}
 export function nextStreak(previous,last,time,window=11){return time-last<=window?previous+1:1;}
-export function applyPickup(timers,type,time){const rule=PICKUP_RULES[type];if(!rule||rule.effect==='ammo')return null;timers[rule.effect]=Math.max(timers[rule.effect]||0,time+rule.seconds);return rule;}
+export function applyPickup(timers,type,time){const rule=PICKUP_RULES[type];if(!rule||rule.effect==='ammo')return null;for(const effect of [rule.effect,...(rule.extraEffects||[])])timers[effect]=Math.max(timers[effect]||0,time+rule.seconds);return rule;}
 export function directionLabel(yaw){return ['N','NE','E','SE','S','SO','O','NO'][((Math.round(-yaw/(Math.PI/4))%8)+8)%8];}
 function rng(seed){return()=>{seed=(Math.imul(seed,1664525)+1013904223)|0;return(seed>>>0)/4294967296;};}
 export function paintArenaSky(ctx,theme,width=1024,height=512){

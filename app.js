@@ -501,7 +501,7 @@ const gameCopy = {
     progress: 'AGARRADOS',
     desktop: '<kbd>WASD</kbd> moverte · mouse mirar · clic agarrar · <kbd>Q</kbd> dejar Coca · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para mirar y usá los botones para agarrar y saltar.',
-    progression: 'Cinco barrios con cielos y luces distintos. Coca clásica: velocidad; Zero: sigilo; Nix: salto alto; corazón: alcance. El mapa solo marca Dantes visibles; el radar los revela 12 segundos.',
+    progression: 'Cinco barrios con cielos y luces distintos. Coca clásica: velocidad; Zero: sigilo; Nix: velocidad y salto alto; corazón: alcance. El mapa solo marca Dantes visibles; el radar los revela 12 segundos.',
     helper: 'En compu, hacé clic en el escenario para mirar con el mouse. Esc para pausar.'
   },
   shoot: {
@@ -540,11 +540,11 @@ const gameCopy = {
   spa: {
     title: GAME_NAMES.spa,
     tagline: 'Tu salón de mimos, maquillaje y cuidados.',
-    description: 'Dante te espera acostado en la camilla. Sacale los granitos y los puntos negros, aplicá la mascarilla, limpiá la cara, elegí maquillaje, teñile los mechones y terminá con un masaje.',
+    description: 'Dante te espera con la cabeza apoyada en la almohada. Sacale los granitos y los puntos negros, aplicá la mascarilla, limpiá la cara, elegí maquillaje, teñile los mechones y terminá con un masaje.',
     face: 'spa-face',
     progress: 'PUNTOS',
-    desktop: 'Mantené el clic para apretar y arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
-    mobile: 'Mantené o pellizcá con dos dedos. Deslizá para pintar la mascarilla y tirá desde un borde. Si Dante protesta, volvé a apretar cuando se calme.',
+    desktop: 'Hacé clic en un granito o mantené apretado; arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
+    mobile: 'Tocá un granito, mantené o pellizcá con dos dedos. Deslizá para pintar la mascarilla y tirá desde un borde. Si Dante protesta, volvé a apretar cuando se calme.',
     progression: 'Cada rutina combina extracciones, mascarilla, limpieza, maquillaje, pelo y masajes. Elegí colores y mezclá reflejos; podés omitir las estaciones extra y comparar el antes y después.',
     helper: 'Seguí los pasos de arriba. Jugás con las manos de Ella y la cara siempre es Dante.'
   },
@@ -923,7 +923,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-renewal') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261220-renewal');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-polish') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261220-polish');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);

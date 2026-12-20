@@ -3,7 +3,7 @@ import { getLevelConfig } from './progress.js?v=20261219-e';
 import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-g';
 import { SoftwareRenderer } from './software-renderer.js?v=20261219-f';
 import { createEffects } from './sound-effects.js?v=20261218-c';
-import { arenaTheme,sectorPlan,paintArenaSky,PICKUP_RULES,activeEffects,applyPickup,nextStreak,directionLabel } from './arena-expansion.js?v=1';
+import { arenaTheme,sectorPlan,paintArenaSky,PICKUP_RULES,activeEffects,applyPickup,nextStreak,directionLabel } from './arena-expansion.js?v=20261220-items';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
 // The arena grows at levels 4 and 6. Its actors remain capped while the
@@ -25,8 +25,8 @@ const CSS = `
 .dante-arena .arena-reticle.is-ready{transform:scale(1.5)}.dante-arena .arena-reticle.is-ready:before,.dante-arena .arena-reticle.is-ready:after{background:#f05b91}
 .dante-arena .arena-target-hint{position:absolute;top:calc(50% + 24px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:12px;background:#222738ed;color:#f1d2aa;font-size:11px;font-weight:750;white-space:nowrap;pointer-events:none;z-index:3;opacity:0;transition:opacity .15s}
 .dante-arena .arena-target-hint.is-visible{opacity:1}
-.dante-arena .arena-tool{position:absolute;bottom:-19px;left:50%;width:clamp(150px,29%,280px);height:auto;transform:translateX(-24%);transform-origin:50% 100%;z-index:2;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(0 7px 1px #68435220)}
-.dante-arena[data-mode=shoot] .arena-tool{width:clamp(135px,25%,245px);transform:translateX(-50%)}
+.dante-arena .arena-tool{position:absolute;bottom:-8px;left:50%;width:clamp(82px,15%,150px);height:auto;transform:translateX(-24%);transform-origin:50% 100%;z-index:2;pointer-events:none;image-rendering:pixelated;filter:drop-shadow(0 7px 1px #68435220)}
+.dante-arena[data-mode=shoot] .arena-tool{width:clamp(90px,16%,155px);transform:translateX(-50%)}
 .dante-arena .arena-tool.is-acting{animation:arena-action .24s ease-out}.dante-arena[data-mode=shoot] .arena-tool.is-acting{animation:arena-shot .18s ease-out}
 @keyframes arena-action{0%{translate:0 0;rotate:0deg}45%{translate:-13px -35px;rotate:-7deg}100%{translate:0 0;rotate:0deg}}
 @keyframes arena-shot{0%{translate:0 0}35%{translate:0 15px;rotate:-3deg}100%{translate:0 0;rotate:0deg}}
@@ -47,7 +47,7 @@ const CSS = `
 .dante-arena .arena-stick-knob{position:absolute;left:34px;top:34px;width:36px;height:36px;background:#d6b98eaa;border:1px solid #fff6ed;border-radius:50%;box-shadow:0 3px 9px #68445d24;pointer-events:none}
 .dante-arena button.arena-touch-button{all:unset;box-sizing:border-box;position:absolute;display:none;place-items:center;border-radius:50%;background:#222d41e8;border:2px solid #9c7d8399;color:#f4d9b1;box-shadow:0 4px 12px #69455d16;z-index:6;touch-action:none;user-select:none;font:inherit;font-size:10px;font-weight:900;text-align:center;cursor:pointer;line-height:1.2}
 .dante-arena .arena-touch-button span{display:block;font-size:21px;margin-bottom:3px}.dante-arena button.arena-action{right:22px;bottom:25px;width:74px;height:74px;background:#743e57e8}.dante-arena button.arena-jump{right:105px;bottom:52px;width:59px;height:59px}
-.dante-arena.is-touch .arena-look,.dante-arena.is-touch .arena-stick{display:block}.dante-arena.is-touch button.arena-touch-button{display:grid}.dante-arena.is-touch .arena-tool{width:clamp(135px,28%,225px);bottom:-12px}
+.dante-arena.is-touch .arena-look,.dante-arena.is-touch .arena-stick{display:block}.dante-arena.is-touch button.arena-touch-button{display:grid}.dante-arena.is-touch .arena-tool{width:clamp(86px,18%,145px);bottom:-8px}
 .dante-arena .arena-flash{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;background:#fff8d2;transition:opacity .14s}.dante-arena .arena-flash.is-lit{opacity:.09}
 .dante-arena .arena-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dante-arena.has-external-ui{min-height:0}.dante-arena.has-external-ui .arena-mini,.dante-arena.has-external-ui .arena-gate{display:none}
@@ -880,20 +880,21 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       else if(type==='heart'){for(const [x,y,w,h]of [[-.17,.12,.25,.24],[.17,.12,.25,.24],[0,-.03,.52,.20],[0,-.18,.28,.15],[0,-.27,.12,.09]])mesh('box',x,y,0,w,h,.18,color,group,1,true);}
       else{mesh('diamond',0,.03,0,.44,.72,.36,color,group,1,true);mesh('diamond',0,.03,0,.76,.34,.28,color,group,1,true);}
     } else {
-      const data = asset('bebidas', type);
+      const visualType=type==='coca_zero'?'coca_zero':'coca_original';
+      const data=asset('bebidas',visualType)||asset('bebidas','coca_original');
       if (data) {
         sprite = new THREE.Sprite(spriteMaterial(data));
         setSpriteFrame(sprite, data, { height: 0.8 });
         sprite.position.y = -0.25;
         group.add(sprite);
       } else {
-        const color = type === 'coca_original' ? '#bd5266' : type === 'coca_zero' ? '#555363' : '#c6ca7e';
+        const color=type==='coca_zero'?'#555363':'#bd5266';
         mesh('cylinder', 0, 0, 0, 0.36, 0.65, 0.36, color, group);
         mesh('cylinder', 0, 0.34, 0, 0.34, 0.055, 0.34, '#f3eaf2', group);
         mesh('box', 0, 0.02, 0.185, 0.18, 0.28, 0.02, '#f9f5ed', group);
       }
     }
-    const shadow = mesh('circle', 0, -0.3, 0, 0.8, 0.8, 1, '#866078', group, 0.12);
+    const shadow=mesh('circle',0,-.3,0,.9,.9,1,type==='radar'?'#7ce6e4':PICKUP_RULES[type]?.color||'#866078',group,.28,true);
     shadow.rotation.x = -Math.PI / 2;
     world.add(group);
     pickups.push({ ...point, type, group, sprite, phase: random(0, Math.PI * 2) });

@@ -14,7 +14,7 @@ for(const mode of ['grab','shoot'])for(let level=1;level<=5;level++){
  paintArenaSky(ctx,arenaTheme(level,mode));assert(calls>400&&ctx.globalAlpha===1,'complete sky');skyDraws++;
 }
 const timers={};for(const [i,type]of ['coca_original','heart','nix_pomelo','coca_zero','star'].entries())applyPickup(timers,type,i);
-assert(activeEffects(timers,5).length===5,'stacking');assert(activeEffects(timers,12).length===0,'expiration');assert(applyPickup(timers,'ammo',5)===null,'ammo separate');
+assert(activeEffects(timers,5).length===5,'stacking');assert(timers.speed===10,'Nix extends speed');const nixOnly={};applyPickup(nixOnly,'nix_pomelo',0);assert(nixOnly.jump===8&&nixOnly.speed===8,'Nix gives speed and jump');assert(activeEffects(timers,12).length===0,'expiration');assert(applyPickup(timers,'ammo',5)===null,'ammo separate');
 assert(nextStreak(3,10,20)===4&&nextStreak(3,10,22)===1,'streak timing');
 assert(directionLabel(0)==='N'&&directionLabel(-Math.PI/2)==='E'&&directionLabel(Math.PI)==='S','compass');
 const result={maps,skyDraws,items:5};
