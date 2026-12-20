@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "python3 scripts/serve.py",
     "check": "node scripts/check.mjs",
-    "test:spa": "node tests/spa-check.mjs"
+    "test:spa": "node tests/spa-check.mjs",
+    "test:arena": "node tests/arena-check.mjs"
   }
 }
