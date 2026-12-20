@@ -59,6 +59,19 @@ function award(state, points, detail = {}) {
   state.events.push({ type: 'points', points, ...detail });
 }
 
+// Hit-testing uses the same logical coordinates as the renderer.
+export function closestSpaTarget(targets,position,project,radius){
+ let selected=-1,closest=Infinity;
+ for(const [i,target] of targets.entries()){
+  if(target.done)continue;
+  const at=project(target),distance=Math.hypot(at.x-position.x,at.y-position.y);
+  if(distance<=radius&&distance<closest){closest=distance;selected=i;}
+ }
+ return selected;
+}
+export function isSpaTap(press,position,now){
+ return !!press&&press.target>=0&&now-press.began<=300&&Math.hypot(position.x-press.start.x,position.y-press.start.y)<=14&&press.secondId==null;
+}
 export function selectSpaTarget(state, index) {
   const targets = spaTargets(state);
   if (!Number.isInteger(index) || index < 0 || index >= targets.length || targets[index].done) return false;

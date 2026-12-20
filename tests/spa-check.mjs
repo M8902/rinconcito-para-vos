@@ -1,4 +1,4 @@
-import {createSpaSession,spaTargets,stepSpa,paintMask,maskCoverage,skipDrying,peelMask,nextSpaRoutine,setBeautyColor} from '../js/nose-spa-model.js';
+import {createSpaSession,spaTargets,stepSpa,paintMask,maskCoverage,skipDrying,peelMask,nextSpaRoutine,setBeautyColor,closestSpaTarget,isSpaTap} from '../js/nose-spa-model.js';
 const assert=(c,msg)=>{if(!c)throw Error(msg)};
 const s=createSpaSession();let flinches=0,extractions=0;
 const advance=input=>{stepSpa(s,25,input);const es=s.events.splice(0);flinches+=es.filter(e=>e.type==='flinch').length;extractions+=es.filter(e=>e.type==='points'&&['face','tool','fingers'].includes(e.part)).length;return es;};
@@ -22,3 +22,13 @@ for(let round=1;round<=5;round++){
 }
 const result={rounds:5,flinches,extractions};
 console.log('SPA checks passed:',result);
+
+// Test hit areas and tap-vs-drag at desktop and mobile scales.
+for(const size of [180,320,640,900]){
+ const points=[{x:.35,y:.59,done:false},{x:.64,y:.60,done:false},{x:.50,y:.70,done:true}],project=p=>({x:19+p.x*size,y:24+p.y*size});
+ const radius=Math.max(30,Math.min(54,size*.105));
+ for(let i=0;i<2;i++){const at=project(points[i]);assert(closestSpaTarget(points,at,project,radius)===i,'exact hit '+size);assert(closestSpaTarget(points,{x:at.x+12,y:at.y+9},project,radius)===i,'forgiving hit '+size);}
+ assert(closestSpaTarget(points,{x:-100,y:-100},project,radius)===-1,'reject outside');
+}
+assert(isSpaTap({target:0,start:{x:30,y:20},began:0},{x:31,y:22},110),'simple click');assert(!isSpaTap({target:0,start:{x:30,y:20},began:0},{x:60,y:20},110),'drag');assert(!isSpaTap({target:0,start:{x:30,y:20},began:0},{x:30,y:20},500),'long hold');
+console.log('Hit-testing and click tests passed');

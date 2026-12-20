@@ -1,25 +1,22 @@
-import {BEAUTY_STAGES,BEAUTY_PALETTES,createSalonArt} from './spa-salon.js?v=1';
+import {BEAUTY_STAGES,BEAUTY_PALETTES,createSalonArt} from './spa-salon.js?v=20261220-head';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 import { createSpaAudio } from './spa-audio.js?v=20261220-c';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
-import { SPA_STAGES, setBeautyColor, skipBeautyStation, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-salon';
+import { SPA_STAGES, setBeautyColor, skipBeautyStation, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-hit';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;
 // Portrait-relative overlay geometry, aligned to the custom sprite.
 const NOSE = { x: .414, y: .555, w: .176, h: .093 };
-const BODY_URL=new URL('../assets/dante-personajes-8bit.png',import.meta.url).href;
-// Original full-body pixel sprites, exact personal atlas coordinates.
-const BODY_FRAMES=Object.freeze({idle:[608,7,266,497],wary:[131,7,246,497],ouch:[1078,7,330,496],recoil:[81,529,356,479]});
 const COMPLAINTS=['¡Ay, me dolió!','¡Pará, amor!','¡Suaveee!','¡Sacá la mano!','¡Bo, despacito!'];
 const RELIEF=['Ta, uno menos.','Bueno, ese salió.','Qué satisfacción…','Bueno, seguí, pero suave.'];
 const COPY = Object.freeze({
-  face: { name: 'Granitos de Dante', short: 'Granitos', hint: 'Mantené o pellizcá con dos dedos. Si Dante protesta, soltá y volvé.', action: 'Presionar', tool: 'Tus dedos', icon: 'fingers' },
+  face: { name: 'Granitos de Dante', short: 'Granitos', hint: 'Hacé clic en un granito o mantené apretado. Si Dante protesta, volvé a tocarlo.', action: 'Presionar', tool: 'Tus dedos', icon: 'fingers' },
   apply: { name: 'Aplicá la mascarilla', short: 'Aplicar', hint: 'Pintá la nariz con el pincel hasta cubrirla.', action: 'Aplicar', tool: 'Mascarilla', icon: 'brush' },
   fan: { name: 'Un poquito de aire', short: 'Ventilar', hint: 'Mové el abanico o mantené para ventilar.', action: 'Ventilar', tool: 'Abanico', icon: 'fan' },
   wait: { name: 'A esperar que se seque', short: 'Esperar', hint: 'Podés adelantar los 10 minutos con el botón.', action: 'Saltar 10 minutos', tool: 'Reloj', icon: 'clock' },
   peel: { name: 'Despegá la mascarilla', short: 'Despegar', hint: 'Agarrá un borde y tirá hacia afuera. Mirá lo que queda pegado.', action: 'Despegar', tool: 'Mascarilla seca', icon: 'mask' },
-  tool: { name: 'Ahora, la herramienta', short: 'Herramienta', hint: 'Centrala sobre un punto y mantené. Algunos son más tercos.', action: 'Extraer', tool: 'Herramienta', icon: 'loop' },
-  fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Mantené o juntá dos dedos hasta que salga.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
+  tool: { name: 'Ahora, la herramienta', short: 'Herramienta', hint: 'Tocá o mantené sobre un punto. Algunos son más tercos.', action: 'Extraer', tool: 'Herramienta', icon: 'loop' },
+  fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Tocá el punto o mantené para juntar los dedos.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
   clean:{name:'Limpieza suave',short:'Limpiar',hint:'Pasá el algodón por la frente, mejillas y mentón.',action:'Limpiar',tool:'Algodón',icon:'brush'},
   makeup:{name:'Maquillá a Dante',short:'Makeup',hint:'Elegí un color y pintá rubor, sombras y labial.',action:'Maquillar',tool:'Brocha',icon:'brush'},
   hair:{name:'Salón de pelo',short:'Pelo',hint:'Elegí un tinte y pintá los mechones. Mezclá colores para reflejos.',action:'Teñir',tool:'Tinte',icon:'brush'},
@@ -47,7 +44,7 @@ const CSS = `
 .spa-game .spa-steps{display:flex;gap:4px;grid-column:1/-1;align-items:center}.spa-game .spa-step{height:5px;flex:1;border-radius:4px;background:#3c414f;transition:background .2s}.spa-game .spa-step.is-done{background:#87a28b}.spa-game .spa-step.is-current{background:#cd8b9e}
 .spa-game .spa-body{display:grid;grid-template-columns:minmax(0,1fr) 136px;min-height:0;gap:0;overflow:hidden}
 .spa-game .spa-scene{position:relative;min-width:0;min-height:0;overflow:hidden;background:#1e3037}
-.spa-game canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:none;outline:none}
+.spa-game canvas{width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline:none}.spa-game .spa-scene>canvas{position:absolute;inset:0;z-index:0}
 .spa-game canvas:focus-visible{outline:3px solid #b686ab;outline-offset:-4px}
 .spa-game .spa-tray{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:13px 12px 12px;background:#222d39;border-left:1px solid #42525b;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .spa-game .spa-tool{display:grid;place-items:center;border-radius:17px;background:#2a3541;border:1px solid #4b5260;padding:11px 4px 9px;gap:7px;box-shadow:0 3px 0 #111b29}
@@ -73,6 +70,10 @@ const CSS = `
 .spa-game .spa-dialog-card{max-height:100%;overflow:auto;overscroll-behavior:contain}
 .spa-game.is-short .spa-finale{max-height:64px}
 .spa-game .spa-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.spa-game .spa-color{min-width:0;min-height:30px;border:2px solid #777185;border-radius:7px;background:var(--swatch);cursor:pointer}.spa-game .spa-color[aria-pressed=true]{border-color:#fff5dc;outline:2px solid #d0a0bd;outline-offset:1px}.spa-game .spa-omit{font-size:10px;min-height:32px;background:#293444;border:1px solid #76677e;border-radius:8px;color:#e9d2da;cursor:pointer}.spa-game.is-compact .spa-colors{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.spa-game.is-compact .spa-color{min-height:25px}.spa-game .spa-speech{max-width:calc(100% - 16px)}.spa-game[data-paused=true] canvas{cursor:default}
+.spa-game .spa-targets,.spa-game.is-compact .spa-targets{position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%;gap:4px;overflow:visible;padding:0;flex:none}
+.spa-game .spa-target,.spa-game.is-compact .spa-target{width:100%;min-width:0;min-height:30px;flex:none;font-size:10px}
+.spa-game.is-compact .spa-targets{grid-template-columns:repeat(2,minmax(0,1fr))}.spa-game .spa-tray{touch-action:pan-y}
+.spa-game .spa-targets:empty{display:none}.spa-game .spa-dialog-card .spa-finale{position:static}
 @media(prefers-reduced-motion:reduce){.spa-game .spa-step{transition:none}}
 `;
 
@@ -80,13 +81,13 @@ const loadImage = src => new Promise((resolve, reject) => { const image = new Im
 
 /** Pixel spa: one pausable clock, direct gestures and equivalent accessible actions. */
 export async function createNoseSpaGame(container, { onUpdate = () => {}, onToast = () => {} } = {}) {
-  const [portrait,hands,worldProps,bodySheet]=await Promise.all([loadImage(PORTRAIT_URL),loadPlayerHands('ella'),loadWorldProps(),loadImage(BODY_URL)]);
+  const [portrait,hands,worldProps]=await Promise.all([loadImage(PORTRAIT_URL),loadPlayerHands('ella'),loadWorldProps()]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Spa de Dante');
-  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
+  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
   container.append(root);
   const $ = selector => root.querySelector(selector), canvas = $('canvas'), scene = $('.spa-scene'), ctx = canvas.getContext('2d');
-  const title = $('.spa-heading h2'), hint = $('.spa-hint'), roundLabel = $('.spa-round'), toolArt = $('.spa-tool span'), toolName = $('.spa-tool strong'), progressLabel = $('.spa-progress-label'), progressBar = $('.spa-progress'), progressFill = $('.spa-progress>span'), targetList = $('.spa-targets'), action = $('.spa-action'), dialog = $('.spa-dialog'), dialogTitle = $('.spa-dialog h3'), dialogText = $('.spa-dialog p'), dialogIcon = $('.spa-dialog-icon'), clock = $('.spa-clock'), skipButton = $('.spa-skip'), live = $('.spa-live'), caption = $('.spa-caption'),speech=$('.spa-speech'),finale=$('.spa-finale'),colors=$('.spa-colors'),omit=$('.spa-omit'),art=createSalonArt(portrait,bodySheet);
+  const title = $('.spa-heading h2'), hint = $('.spa-hint'), roundLabel = $('.spa-round'), toolArt = $('.spa-tool span'), toolName = $('.spa-tool strong'), progressLabel = $('.spa-progress-label'), progressBar = $('.spa-progress'), progressFill = $('.spa-progress>span'), targetList = $('.spa-targets'), action = $('.spa-action'), dialog = $('.spa-dialog'), dialogTitle = $('.spa-dialog h3'), dialogText = $('.spa-dialog p'), dialogIcon = $('.spa-dialog-icon'), clock = $('.spa-clock'), skipButton = $('.spa-skip'), live = $('.spa-live'), caption = $('.spa-caption'),speech=$('.spa-speech'),finale=$('.spa-finale'),colors=$('.spa-colors'),omit=$('.spa-omit'),art=createSalonArt(portrait);
   const listeners = new AbortController(), audio = createSpaAudio({ muted: true });
   const on = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal: listeners.signal });
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -109,9 +110,9 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       : { x: noseRect.x + point.x * noseRect.w, y: noseRect.y + point.y * noseRect.h };
   }
   function updateGeometry() {
-    const noseStage=!fullPortrait(state.stage),size=noseStage?Math.min(width*4.05,height*4.4):Math.min(width*.85,height*.69);
+    const noseStage=!fullPortrait(state.stage),size=noseStage?Math.min(width*4.05,height*4.4):Math.min(width*.94,height*.89);
     portraitRect = noseStage ? { x: width * .5 - size * (NOSE.x + NOSE.w * .5), y: height*.43-size*(NOSE.y+NOSE.h*.5),size }
-      : {x:(width-size)/2,y:height*.07,size};
+      : {x:(width-size)/2,y:(height-size)/2,size};
     noseRect = { x: portraitRect.x + NOSE.x * size, y: portraitRect.y + NOSE.y * size, w: NOSE.w * size, h: NOSE.h * size };
   }
   function resize() {
@@ -122,7 +123,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     // A bounded backing canvas keeps the pixel art crisp on mobile and large displays.
     screenScale = Math.min(1, 740 / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * screenScale)); canvas.height = Math.max(1, Math.round(height * screenScale));
-    ctx.setTransform(screenScale, 0, 0, screenScale, 0, 0); ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0); ctx.imageSmoothingEnabled = false;
     updateGeometry(); draw();
   }
   function updateLabels(force = false) {
@@ -184,11 +185,11 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     const bounds = canvas.getBoundingClientRect();
     return { x: (event.clientX - bounds.left) * width / Math.max(1, bounds.width), y: (event.clientY - bounds.top) * height / Math.max(1, bounds.height) };
   }
+  function targetRadius(){
+    return fullPortrait(state.stage)?clamp(portraitRect.size*.105,30,54):clamp(noseRect.w*.17,26,44);
+  }
   function targetAt(position) {
-    const targets = spaTargets(state), radius = Math.max(22, Math.min(28, noseRect.w * .115));
-    let selected = -1, closest = Infinity;
-    targets.forEach((target, i) => { if (target.done) return; const at = targetPosition(target), distance = Math.hypot(at.x - position.x, at.y - position.y); if (distance < radius && distance < closest) { selected = i; closest = distance; } });
-    return selected;
+    return closestSpaTarget(spaTargets(state),position,target=>targetPosition(target),targetRadius());
   }
   const inNose = position => position.x >= noseRect.x - 16 && position.x <= noseRect.x + noseRect.w + 16 && position.y >= noseRect.y - 18 && position.y <= noseRect.y + noseRect.h + 18;
   function paintStroke(from, to) {
@@ -201,7 +202,8 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     if (painted) audio.play('brush'); consumeEvents(); updateLabels();
   }
   function beginPointer(event) {
-    if(paused||destroyed||event.button!==0||state.elapsed<state.flinchUntil||['wait','done'].includes(state.stage))return;
+    if(paused||destroyed||event.button!==0||['wait','done'].includes(state.stage))return;
+    if(hold?.tap)releaseHold();
     if(hold){
       if(event.pointerType==='touch'&&['face','fingers'].includes(state.stage)&&hold.pointerId!=null&&hold.pointerId!==event.pointerId&&hold.secondId==null){
         const next=pointAt(event),center=targetPosition(spaTargets(state)[state.selected]);
@@ -220,8 +222,8 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       const edge=noseRect.x+noseRect.w*(peelSide===1?state.peel:1-state.peel);
       if(Math.abs(pointer.x-edge)>Math.max(24,noseRect.w*.28)){say('Agarrá el borde claro de la mascarilla.');return;}
     }
-    hold={pointerId:event.pointerId,stage:state.stage,target,accessible:false,start:{...pointer},last:{...pointer},furthest:0,peelSide,intensity:1};
-    canvas.setPointerCapture?.(event.pointerId);
+    hold={pointerId:event.pointerId,stage:state.stage,target,accessible:false,start:{...pointer},last:{...pointer},furthest:0,peelSide,intensity:1,began:performance.now()};
+    try{canvas.setPointerCapture?.(event.pointerId);}catch{}
     if (state.stage === 'apply') paintStroke(pointer, pointer);
     updateLabels(); draw();
   }
@@ -245,10 +247,21 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       const pull=Math.max(0,outward+vertical)/Math.max(26,Math.min(noseRect.w*.72,height*.39));
       const delta=Math.max(0,pull-hold.furthest);hold.furthest=Math.max(hold.furthest,pull);
       if(delta){peelMask(state,delta,hold.peelSide);audio.play('peel');consumeEvents();updateLabels();}
-    }else if(spaTargets(state).length){hold.target=targetAt(next);if(beauty()&&hold.target>=0)selectSpaTarget(state,hold.target);}
+    }else if(spaTargets(state).length){
+      const index=targetAt(next),selected=spaTargets(state)[state.selected];
+      if(beauty()&&index>=0){hold.target=index;selectSpaTarget(state,index);}
+      else if(selected&&!selected.done){const at=targetPosition(selected);hold.target=Math.hypot(next.x-at.x,next.y-at.y)<=targetRadius()*1.55?state.selected:-1;}
+    }
     if(hold)hold.last=next;draw();
   }
-  function endPointer(e){if(hold&&[hold.pointerId,hold.secondId].includes(e.pointerId)){e.preventDefault();releaseHold();updateLabels();draw();}}
+  function endPointer(e){
+    if(!hold||![hold.pointerId,hold.secondId].includes(e.pointerId))return;
+    e.preventDefault();const previous=hold,point=spaTargets(state)[previous.target];
+    const tap=e.type==='pointerup'&&previous.stage===state.stage&&point&&!point.done&&isSpaTap(previous,pointAt(e),performance.now());
+    releaseHold();
+    if(tap&&selectSpaTarget(state,previous.target))hold={accessible:true,tap:true,stage:state.stage,target:previous.target,intensity:1};
+    updateLabels();draw();
+  }
   on(canvas,'pointerdown',beginPointer);on(canvas,'pointermove',movePointer);on(canvas,'pointerup',endPointer);on(canvas,'pointercancel',endPointer);
   on(canvas,'lostpointercapture',e=>{if(hold&&[hold.pointerId,hold.secondId].includes(e.pointerId)){releaseHold();updateLabels();}});
   on(canvas, 'contextmenu', event => event.preventDefault());
@@ -312,19 +325,19 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   }
   function drawPortrait(){
     const p=portraitRect,ouch=reaction?.kind==='ouch'&&state.elapsed<reaction.until;
-    if(fullPortrait(state.stage))art.bust(ctx,p,state,ouch);else ctx.drawImage(portrait,p.x,p.y,p.size,p.size);
+    if(fullPortrait(state.stage))art.head(ctx,p,state,ouch);else ctx.drawImage(portrait,p.x,p.y,p.size,p.size);
   }
   function drawCharacterCard(){
     const active=reaction&&reaction.until>state.elapsed;speech.hidden=!active||['done','wait'].includes(state.stage);caption.hidden=!speech.hidden;
     if(!speech.hidden&&speech.textContent!==reaction.text)speech.textContent=reaction.text;
     if(fullPortrait(state.stage)||['wait','done'].includes(state.stage))return;
     const h=Math.max(45,Math.min(94,height*.24)),w=h*.88,x=width-w-7,y=height-h-7;
-    roundedRect(x,y,w,h,5,'#202637ed');ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,w-6,h-6);ctx.clip();art.bust(ctx,{x:x+4,y:y+5,size:w-8},state,active&&reaction.kind==='ouch');ctx.restore();
+    roundedRect(x,y,w,h,5,'#202637ed');ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,w-6,h-6);ctx.clip();art.head(ctx,{x:x+4,y:y+5,size:w-8},state,active&&reaction.kind==='ouch');ctx.restore();
   }
   function drawFinale(){
     const g=finale.getContext('2d');if(!g)return;g.imageSmoothingEnabled=false;g.clearRect(0,0,240,100);
     for(const [i,x]of [25,145].entries()){
-      g.save();g.beginPath();g.rect(x-7,1,84,80);g.clip();art.bust(g,{x,y:2,size:67},state,false,!!i);g.restore();
+      g.save();g.beginPath();g.rect(x-7,1,84,80);g.clip();art.head(g,{x,y:2,size:67},state,false,!!i);g.restore();
       if(!i){g.fillStyle='#6f484c';for(const p of state.maskPlugs)g.fillRect(x+67*(NOSE.x+p.x*NOSE.w),2+67*(NOSE.y+p.y*NOSE.h),2,2);}
       g.fillStyle='#f0c9d5';g.font='bold 10px monospace';g.textAlign='center';g.fillText(i?'DESPUÉS':'ANTES',x+34,94);
     }
@@ -400,14 +413,14 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     const active=Boolean(hold),showTool=['apply','fan','tool',...BEAUTY_STAGES].includes(state.stage),retreat=reaction?.kind==='ouch'&&state.elapsed-reaction.born<420&&reaction.at;
     let x = position?.x ?? width * .76, y = position?.y ?? height * .73;
     if (hold?.accessible && !target) { x = noseRect.x + noseRect.w * (.2 + (state.stage === 'apply' ? (Math.floor(clockTime / 110) % 7) / 10 : .5)); y = noseRect.y + noseRect.h * (state.stage === 'apply' ? .2 + (Math.floor(clockTime / 550) % 4) / 5 : .65); }
-    const frame = hands.frames[active ? 'mano_agarrando' : 'mano_reposo'], handSize = clamp(width * .29, 54, 112), handHeight = handSize * frame.h / frame.w;
+    const frame=hands.frames[active?'mano_agarrando':'mano_reposo'],desktop=matchMedia('(pointer: fine)').matches,handSize=desktop?clamp(width*.105,34,60):clamp(width*.18,38,65),handHeight=handSize*frame.h/frame.w;
     if(retreat&&!reducedMotion){
       const t=clamp((state.elapsed-reaction.born)/420,0,1),center=reaction.at,gap=19+65*t;
       for(const dir of [-1,1]){ctx.save();ctx.globalAlpha=1-t*.8;ctx.translate(center.x+dir*gap,center.y+9+25*t);ctx.scale(dir===1?-1:1,1);ctx.rotate(-.42);ctx.drawImage(hands.frames.mano_agarrando.image,-handSize*.24,0,handSize,handHeight);ctx.restore();}
       return;
     }
     if ((state.stage === 'face' || state.stage === 'fingers') && active && target) {
-      const center=targetPosition(target),gap=Math.max(12,34-target.progress*21-((hold?.intensity||1)-1)*7);
+      const center=targetPosition(target),gap=Math.max(9,handSize*.53-target.progress*handSize*.31-((hold?.intensity||1)-1)*5);
       for (const direction of [-1, 1]) { ctx.save(); ctx.translate(center.x + direction * gap, center.y + 9); ctx.scale(direction === 1 ? -1 : 1, 1); ctx.rotate(-.42); ctx.drawImage(frame.image, -handSize * .24, 0, handSize, handHeight); ctx.restore(); }
     } else {
       ctx.save(); ctx.translate(x + (showTool ? 24 : 9), y + (showTool ? 30 : 10)); ctx.rotate(showTool ? -.4 : -.18); ctx.drawImage(frame.image, -handSize * .3, 0, handSize, handHeight); ctx.restore();
@@ -435,6 +448,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
    ctx.clearRect(0,0,width,height);drawRoom();drawPortrait();drawPores();drawMask();drawBeauty();
    for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.age/p.life);if(p.kind==='heart')heart(p.x,p.y,10,p.color);else{ctx.fillStyle=p.color;ctx.fillRect(p.x-4,p.y-1,8,2);ctx.fillRect(p.x-1,p.y-4,2,8);}}
    ctx.globalAlpha=1;drawHands();drawExtrusions();
+    if(pointer&&!hold){const i=targetAt(pointer);if(i>=0){const at=targetPosition(spaTargets(state)[i]);ctx.strokeStyle='#fff1d6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(at.x,at.y,12,0,Math.PI*2);ctx.stroke();}}
    for(const p of pops){const t=clamp((state.elapsed-p.born)/p.life,0,1);if(t>=1)continue;const rise=reducedMotion?12:12+42*t;
     plugArt(p.x+Math.sin(t*3)*9,p.y-rise,7+p.length*6,3,1-t);ctx.globalAlpha=1-t;ctx.fillStyle='#fff0cb';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('+1',p.x+18,p.y-rise-6);ctx.globalAlpha=1;}
    drawCharacterCard();drawReceipt();
