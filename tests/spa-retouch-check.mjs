@@ -19,3 +19,5 @@ assert.equal(closestSpaTarget([{done:true,x:1,y:1}],{x:1,y:1},p=>p,10,true),0);
 assert.equal(closestSpaTarget([{done:true,x:1,y:1}],{x:1,y:1},p=>p,10,false),-1);
 assert.equal(nextSpaRoutine(s),true);assert.equal(s.retouch,false);
 console.log('Free styling, reselecting completed areas and no duplicate points: OK');
+
+const uniform=createSpaSession();uniform.stage='done';beginSpaRetouch(uniform,'hair');setBeautyColor(uniform,'#e779ad');recolorSpaTarget(uniform);setBeautyColor(uniform,'#4d6cda');assert.equal(uniform.beauty.hair.length,1);assert.equal(uniform.beauty.hair[0].color,'#4d6cda');assert.equal(uniform.beauty.hair[0].progress,1);

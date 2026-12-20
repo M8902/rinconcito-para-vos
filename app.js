@@ -4,7 +4,7 @@ const GAME_NAMES = Object.freeze({
   shoot: 'Caga a tiros al novio',
   buddy: 'Desquitate con el novio',
   cats: 'Acaricia al gatito',
-  platform: 'Plataformero 2D',
+  platform: 'Aventura de a dos',
   spa: 'Spa'
 });
 
@@ -540,12 +540,12 @@ const gameCopy = {
   spa: {
     title: GAME_NAMES.spa,
     tagline: 'Tu salón de mimos, maquillaje y cuidados.',
-    description: 'Dante te espera con la cabeza apoyada en la almohada. Sacale los granitos y los puntos negros, aplicá la mascarilla, limpiá la cara, elegí maquillaje, teñile los mechones y terminá con un masaje.',
+    description: 'Dante te espera con la cabeza apoyada en la almohada. Sacale los granitos y los puntos negros, aplicá la mascarilla, hacé el skincare y los masajes, maquillalo y terminá tiñéndole todo el pelo de un color.',
     face: 'spa-face',
     progress: 'PUNTOS',
     desktop: 'Hacé clic en un granito o mantené apretado; arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
     mobile: 'Tocá un granito, mantené o pellizcá con dos dedos. Deslizá para pintar la mascarilla y tirá desde un borde. Si Dante protesta, volvé a apretar cuando se calme.',
-    progression: 'Cada rutina combina extracciones, mascarilla, limpieza, maquillaje, pelo y masajes. Elegí colores y mezclá reflejos; podés omitir las estaciones extra y comparar el antes y después.',
+    progression: 'Cada rutina combina extracciones, mascarilla, skincare, maquillaje y un tinte uniforme. Elegí tus colores y compará el antes y después.',
     helper: 'Seguí los pasos de arriba. Jugás con las manos de Ella y la cara siempre es Dante.'
   },
   platform: {
@@ -923,7 +923,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-retouch') : mode === 'platform' ? await import('./js/platformer.js?v=20261220-route') : mode === 'buddy' ? await import('./js/buddy.js?v=20261220-challenges') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261220-journal-b') : await import('./js/arena.js?v=20261220-walk');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-uniform') : mode === 'platform' ? await import('./js/platformer.js?v=20261220-name') : mode === 'buddy' ? await import('./js/buddy.js?v=20261220-challenges') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261220-journal-b') : await import('./js/arena.js?v=20261220-walk');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);

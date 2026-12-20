@@ -1,9 +1,9 @@
-import {SPA_CHAPTERS,chapterKey} from './spa-story.js?v=1';
-import {BEAUTY_STAGES,BEAUTY_PALETTES,BEAUTY_COLOR_NAMES,createSalonArt} from './spa-salon.js?v=20261220-story';
+import {SPA_CHAPTERS,chapterKey} from './spa-story.js?v=20261220-order';
+import {BEAUTY_STAGES,BEAUTY_PALETTES,BEAUTY_COLOR_NAMES,createSalonArt} from './spa-salon.js?v=20261220-uniform';
 import { loadSpaHands,drawSpaHand,squeezePose,easePressure } from './spa-hands.js?v=20261220-a';
 import { createSpaAudio } from './spa-audio.js?v=20261220-c';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
-import { SPA_STAGES, setBeautyColor, skipBeautyStation, beginSpaRetouch,recolorSpaTarget,endSpaRetouch, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-retouch';
+import { SPA_STAGES, setBeautyColor, skipBeautyStation, beginSpaRetouch,recolorSpaTarget,endSpaRetouch, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-uniform';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;
 // Portrait-relative overlay geometry, aligned to the custom sprite.
@@ -20,7 +20,7 @@ const COPY = Object.freeze({
   fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Tocá el punto o mantené para juntar los dedos.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
   clean:{name:'Skincare suave',short:'Skincare',hint:'Pasá el algodón con agua termal y sérum por cada zona.',action:'Cuidar',tool:'Algodón y sérum',icon:'brush'},
   makeup:{name:'Maquillá a Dante',short:'Makeup',hint:'Elegí colores para rubor, sombras, delineado, labios, pecas, glitter e iluminador.',action:'Maquillar',tool:'Brocha',icon:'brush'},
-  hair:{name:'Salón de pelo',short:'Pelo',hint:'Elegí un tinte y pintá los rulos, o usá «Todo el pelo». Mezclá colores para reflejos.',action:'Teñir',tool:'Tinte',icon:'brush'},
+  hair:{name:'Salón de pelo',short:'Pelo',hint:'Elegí un color y tocá el pelo o el botón Teñir. Todo el pelo cambia de color a la vez.',action:'Teñir',tool:'Tinte',icon:'brush'},
   care:{name:'Masaje y crema',short:'Mimos',hint:'Aplicá crema y masajeá cada zona para terminar.',action:'Masajear',tool:'Crema',icon:'fingers'},
   done: { name: 'Rutina completa', short: 'Listo', hint: 'Mirá cómo quedó Dante. Otra ronda cuando quieras.', action: 'Otra ronda', tool: '¡Listo!', icon: 'spark' }
 });
@@ -163,13 +163,13 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     const changed = renderStage !== state.stage || renderRound !== state.round;
     if (changed) {
       renderStage = state.stage; renderRound = state.round; root.dataset.stage = state.stage;
-      const copy = COPY[state.stage]; title.textContent = state.retouch?'Tocador libre · '+copy.name:copy.name; hint.textContent = state.retouch?'Elegí un color y tocá una zona. Podés cambiarlo las veces que quieras.':copy.hint; roundLabel.textContent = `Ronda ${state.round}`;
+      const copy = COPY[state.stage]; title.textContent = state.retouch?'Tocador libre · '+copy.name:copy.name; hint.textContent = state.retouch?(state.stage==='hair'?'Elegí otro color y aplicalo a todo el pelo.':'Elegí un color y tocá una zona. Podés cambiarlo las veces que quieras.'):copy.hint; roundLabel.textContent = `Ronda ${state.round}`;
       toolArt.innerHTML = icon(copy.icon); toolName.textContent = copy.tool; action.textContent = state.retouch?'Aplicar color':copy.action; action.setAttribute('aria-label', `${copy.action}: ${copy.hint}`);
       root.querySelectorAll('.spa-step').forEach((element, index) => { const at = SPA_STAGES.indexOf(state.stage); element.classList.toggle('is-done', index < at); element.classList.toggle('is-current', index === at); if (index === at) element.setAttribute('aria-current', 'step'); else element.removeAttribute('aria-current'); });
       targetList.replaceChildren();
       targetButtons = spaTargets(state).map((point, i) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'spa-target'; button.dataset.target = String(i); button.textContent = String(i + 1); button.setAttribute('aria-label', `Elegir ${point.name.toLowerCase()}`); targetList.append(button); return button; });
-      targetList.hidden = targetButtons.length === 0;
-      colors.hidden=!BEAUTY_PALETTES[state.stage];colorName.hidden=colors.hidden;product.hidden=!beauty();dyeAllButton.hidden=state.stage!=='hair';if(state.stage!=='hair')dyeAll=false;omit.hidden=!beauty();omit.textContent=state.retouch?'Volver al resultado':'Omitir';colors.replaceChildren();for(const color of BEAUTY_PALETTES[state.stage]||[]){const b=document.createElement('button');b.type='button';b.className='spa-color';b.dataset.color=color;b.style.setProperty('--swatch',color);const name=BEAUTY_COLOR_NAMES[color]||color;b.title=name;b.setAttribute('aria-label',name);colors.append(b);}
+      targetList.hidden = targetButtons.length === 0 || state.stage==='hair';
+      colors.hidden=!BEAUTY_PALETTES[state.stage];colorName.hidden=colors.hidden;product.hidden=!beauty();dyeAllButton.hidden=true;if(state.stage!=='hair')dyeAll=false;omit.hidden=!beauty();omit.textContent=state.retouch?'Volver al resultado':'Omitir';colors.replaceChildren();for(const color of BEAUTY_PALETTES[state.stage]||[]){const b=document.createElement('button');b.type='button';b.className='spa-color';b.dataset.color=color;b.style.setProperty('--swatch',color);const name=BEAUTY_COLOR_NAMES[color]||color;b.title=name;b.setAttribute('aria-label',name);colors.append(b);}
       dialog.hidden = !['wait', 'done'].includes(state.stage);$('.spa-retouch-options').hidden=state.stage!=='done';
       dialogTitle.textContent = state.stage === 'done' ? 'Rutina completa' : 'Que se seque…';
       dialogIcon.innerHTML = icon(state.stage === 'done' ? 'spark' : 'clock');
@@ -181,7 +181,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     }
     const targets = spaTargets(state), percent = Math.round(spaProgress(state) * 100);
     if (lastPercent !== percent || changed || force) { progressFill.style.width = `${percent}%`; progressBar.setAttribute('aria-valuenow', String(percent)); progressBar.setAttribute('aria-valuetext', `${COPY[state.stage].short}: ${percent} %`); lastPercent = percent; }
-    progressLabel.textContent = state.retouch?'Sin límite ♡':targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? `+${state.routinePoints} puntos` : `${percent} %`;
+    progressLabel.textContent = state.retouch?'Sin límite ♡':state.stage==='hair'?percent+' % del pelo':targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? `+${state.routinePoints} puntos` : `${percent} %`;
     for (let i = 0; i < targetButtons.length; i++) { targetButtons[i].disabled = paused || (targets[i].done&&!state.retouch); targetButtons[i].textContent = targets[i].done&&!state.retouch ? '✓' : String(i + 1); targetButtons[i].setAttribute('aria-pressed', String(i === state.selected && (!targets[i].done||state.retouch))); }
     action.disabled=paused||storyOpen||state.stage==='wait'||state.elapsed<state.flinchUntil;skipButton.disabled=paused||storyOpen;storyNext.disabled=paused;
     action.classList.toggle('is-working', Boolean(hold));for(const b of colors.children){b.disabled=paused;b.setAttribute('aria-pressed',String(state.beautyColor[state.stage]===b.dataset.color));}omit.disabled=paused||storyOpen;dyeAllButton.disabled=paused||storyOpen||state.stage!=='hair';dyeAllButton.textContent=dyeAll?'Parar teñido':'Todo el pelo';
@@ -223,6 +223,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     return fullPortrait(state.stage)?clamp(portraitRect.size*.105,30,54):clamp(noseRect.w*.17,26,44);
   }
   function targetAt(position) {
+    if(state.stage==='hair'){const p=portraitRect,x=(position.x-p.x)/p.size,y=(position.y-p.y)/p.size,point=spaTargets(state)[0];if(point&&(!point.done||state.retouch)&&x>=.08&&x<=.92&&y>=.01&&(y<=.43||(y<=.72&&(x<.30||x>.70))))return 0;}
     return closestSpaTarget(spaTargets(state),position,target=>targetPosition(target),targetRadius(),state.retouch);
   }
   const inNose = position => position.x >= noseRect.x - 16 && position.x <= noseRect.x + noseRect.w + 16 && position.y >= noseRect.y - 18 && position.y <= noseRect.y + noseRect.h + 18;

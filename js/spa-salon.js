@@ -1,5 +1,5 @@
 // Personal spa: cosmetic stations and reusable art, independent of the extraction state machine.
-export const BEAUTY_STAGES=Object.freeze(['makeup','hair','clean','care']);
+export const BEAUTY_STAGES=Object.freeze(['clean','care','makeup','hair']);
 const collections={
  makeup:[['Bordó','#96364e'],['Cereza','#bf425d'],['Rosa viejo','#bc637c'],['Rosa bebé','#e3a0b1'],['Fucsia','#ec5f9b'],['Coral','#eb9079'],['Durazno','#e8b092'],['Nude','#c79779'],['Canela','#9f624c'],['Chocolate','#71454d'],['Lavanda','#b481d1'],['Violeta','#8062bd'],['Azul cielo','#75b7e3'],['Turquesa','#59c7bb'],['Dorado','#d8b66c'],['Champagne','#f3dfbd'],['Perla','#f4ebed'],['Negro','#362632']],
  hair:[['Castaño cobrizo','#a15d43'],['Rubio miel','#ebc27a'],['Rosa chicle','#e779ad'],['Lavanda','#9b77c8'],['Celeste','#63a9c6'],['Chocolate','#4e403c'],['Rubio platinado','#e9e2c9'],['Rojo cereza','#c63450'],['Bordó','#8f2948'],['Naranja fuego','#ef844a'],['Azul eléctrico','#4d6cda'],['Verde menta','#75d1af'],['Verde esmeralda','#39a779'],['Violeta intenso','#9553dd'],['Blanco perla','#e6e9ed'],['Negro azulado','#313247'],['Fucsia neón','#e34aa3'],['Gris plata','#aab9cc']],
@@ -18,22 +18,20 @@ export function createBeauty(){
   ['Glitter izquierdo',.313,.563,'glitter'],['Glitter derecho',.687,.563,'glitter'],
   ['Pecas izquierdas',.411,.565,'freckles'],['Pecas derechas',.589,.565,'freckles'],
   ['Iluminador de nariz',.50,.595,'highlight'],['Iluminador de frente',.50,.459,'highlight']]),
- hair:points('hair',[['Rulos izquierdos',.22,.30],['Raíz izquierda',.36,.16],['Rulos del centro',.50,.22],['Raíz derecha',.65,.17],['Rulos derechos',.79,.30],['Flequillo',.52,.365],['Patilla izquierda',.19,.59],['Patilla derecha',.81,.59]]),
+ hair:points('hair',[['Todo el pelo',.50,.27,'dye']]).map(p=>({...p,duration:1800,value:8})),
  clean:points('clean',[['Agua termal en la frente',.50,.445],['Agua termal en la mejilla izquierda',.35,.615],['Agua termal en la mejilla derecha',.65,.615],['Sérum en el mentón',.50,.775]]),
  care:points('care',[['Crema en la frente',.50,.445],['Masaje izquierdo',.35,.62],['Masaje derecho',.65,.62],['Mimos en la sien izquierda',.31,.53],['Mimos en la sien derecha',.69,.53]])};
 }
 // Mask only the warm, dark hair colors of the original portrait. Keep skin, eyes,
-// piercing and beard intact. Nearest-lock regions cover the entire hair silhouette.
+// piercing and beard intact. The whole hair silhouette uses one color.
 export function buildHairMask(pixels,w,h,locks=createBeauty().hair){
  const mask=new Int8Array(w*h);mask.fill(-1);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=(y*w+x)*4,px=(x+.5)/w,py=(y+.5)/h,R=pixels[i],G=pixels[i+1],B=pixels[i+2];
   const fringe=py<.415||(py<.477&&(px<.35||px>.65||Math.abs(px-.5)<.09));
-  const sides=py<.755&&(px<.303||px>.697);
+  const sides=py<.765&&(px<.303||px>.697);
   if(pixels[i+3]<100||!(fringe||sides)||R>175||G>110||B>125||R-G>100||Math.max(R,G,B)-Math.min(R,G,B)<7&&R>65)continue;
-  let best=Infinity,region=-1;
-  for(const [k,lock] of locks.entries()){const d=(px-lock.x)**2+(py-lock.y)**2*1.15;if(d<best){best=d;region=k;}}
-  mask[y*w+x]=region;
+  mask[y*w+x]=0;
  }
  return mask;
 }
@@ -41,7 +39,7 @@ export function colorHairPixels(source,mask,locks){
  const out=new Uint8ClampedArray(source.length);
  const colors=locks.map(lock=>lock.color&&lock.progress>0?{rgb:[1,3,5].map(i=>parseInt(lock.color.slice(i,i+2),16)),amount:Math.min(1,lock.progress)}:null);
  for(let p=0;p<mask.length;p++){
-  const color=colors[mask[p]];if(!color)continue;
+  const color=mask[p]>=0?colors[0]:null;if(!color)continue;
   const i=p*4,R=source[i],G=source[i+1],B=source[i+2];
   const value=R*.57+G*.28+B*.15;
   const light=value<30?.27+value*.007:.43+value*.0063;
