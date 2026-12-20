@@ -1,3 +1,4 @@
+import {ellaFrameEntry,createRunnerAnimation,updateRunnerAnimation,ellaAnimationFrame} from './platformer-animation.js?v=20261220-ella';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { getLevelConfig } from './progress.js?v=20261219-e';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
@@ -45,11 +46,12 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   let selectedProfile = startingProfile;
   const response = await fetch(new URL('assets/atlas.json', BASE));
   if (!response.ok) throw new Error('No se pudo cargar el atlas del plataformero.');
-  const atlas = await response.json(), danteSheet = atlas.sheets.personajes, ellaSheet = atlas.sheets.ella;
-  const [danteImage, ellaImage, worldArt] = await Promise.all([image(danteSheet.image), image(ellaSheet.image), loadWorldProps()]);
+  const atlas=await response.json(),danteSheet=atlas.sheets.personajes;
+  const [danteImage,ellaImage,worldArt]=await Promise.all([image(danteSheet.image),image('assets/ella-platformer-animated.png?v=20261220-ella'),loadWorldProps()]);
+  if(ellaImage.naturalWidth!==192||ellaImage.naturalHeight!==192)throw new Error('El atlas animado de Ella no tiene las dimensiones correctas.');
   const sprites = {
     dante: { idle: crop(danteImage, danteSheet.frames.distraido), move: crop(danteImage, danteSheet.frames.corriendo), power: crop(danteImage, danteSheet.frames.alerta), air: crop(danteImage, danteSheet.frames.corriendo) },
-    ella: { idle: crop(ellaImage, ellaSheet.frames.reposo), move: crop(ellaImage, ellaSheet.frames.reposo), power: crop(ellaImage, ellaSheet.frames.fuerza), air: crop(ellaImage, ellaSheet.frames.reposo) }
+    ella: Array.from({length:12},(_,i)=>crop(ellaImage,ellaFrameEntry(i)))
   };
   const root = document.createElement('section'); root.className = 'platform-game'; root.dataset.profile = selectedProfile; root.dataset.paused = 'true';
   root.setAttribute('aria-label', 'Plataformero 2D con Dante y Ella. E para cambiar quién va adelante.');
@@ -58,6 +60,8 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
   const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d'), statusLabel = root.querySelector('.platform-power-status'), goalLabel = root.querySelector('.platform-goal'), helper = root.querySelector('.platform-help span'), live = root.querySelector('.platform-sr'), special = root.querySelector('[data-control="power"]'), swapButton = root.querySelector('[data-control="swap"]'), leaderLabel = root.querySelector('.platform-badge strong'), transitionLabel = root.querySelector('.platform-transition');
   const listeners = new AbortController(), effects = createEffects({ muted: true }), keys = new Set(), heldPointers = new Map();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animations=new WeakMap();
+  function animationFor(runner){let state=animations.get(runner);if(!state){state=createRunnerAnimation(runner);animations.set(runner,state);}return state;}
   const on = (target, event, fn, options = {}) => target.addEventListener(event, fn, { ...options, signal: listeners.signal });
   let level = 1, total = 0, pointsInLevel = 0, world = generatePlatformWorld(1), player = createRunner(selectedProfile), companion = createCompanion(world, player);
   let width = 640, height = 430, viewWidth = 640, viewHeight = 430, scale = 1, camera = { x: 0, y: 0 };
@@ -274,8 +278,9 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
       const from = leading ? swapVisual.leaderFrom : swapVisual.companionFrom;
       px = from.x + (px - from.x) * t; py = from.y + (py - from.y) * t - Math.sin(raw * Math.PI) * (leading ? 7 : 2);
     }
-    const x = Math.round(px - camera.x), y = Math.round(py - camera.y), frame = runner.powerTime > 0 ? sprite.power : !runner.grounded ? sprite.air : Math.abs(runner.vx) > 15 ? sprite.move : sprite.idle;
-    const h = runner.profile === 'ella' ? 61 : 65, w = h * frame.w / frame.h, bob = runner.grounded && Math.abs(runner.vx) > 15 && !reducedMotion ? Math.sin(time * 19 + (leading ? 0 : 1.3)) * 1.4 : 0;
+    const x=Math.round(px-camera.x),y=Math.round(py-camera.y),isElla=runner.profile==='ella';
+    const frame=isElla?sprite[ellaAnimationFrame(runner,animationFor(runner),reducedMotion)]:runner.powerTime>0?sprite.power:!runner.grounded?sprite.air:Math.abs(runner.vx)>15?sprite.move:sprite.idle;
+    const h=isElla?67:65,w=h*frame.w/frame.h,bob=!isElla&&runner.grounded&&Math.abs(runner.vx)>15&&!reducedMotion?Math.sin(time*19+(leading?0:1.3))*1.4:0;
     ctx.fillStyle = '#080f1d70'; ctx.beginPath(); ctx.ellipse(x, PHYSICS.floor - camera.y - 2, Math.max(7, 17 - (PHYSICS.floor - py) / 18), 4, 0, 0, Math.PI * 2); ctx.fill();
     if (runner.airTrail > 0 && !reducedMotion) { ctx.fillStyle = '#cdb4df66'; for (let i = 0; i < 4; i++) ctx.fillRect(x - 9 + i * 5, y + 5 + i % 2 * 7, 3, 12 * runner.airTrail / .42); }
     ctx.save(); ctx.translate(x, y + bob); ctx.scale(runner.facing, 1); if (runner.respawnTime > 0 && Math.floor(time * 12) % 2) ctx.globalAlpha = .6;
@@ -300,6 +305,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     const left = keys.has('a') || keys.has('ArrowLeft') || [...heldPointers.values()].some(p => p.control === 'left');
     const right = keys.has('d') || keys.has('ArrowRight') || [...heldPointers.values()].some(p => p.control === 'right');
     const events = stepRunner(world, player, { move: Number(right) - Number(left), jump: queuedJump, power: queuedPower }, dt); queuedJump = false; queuedPower = false; processEvents(events); stepCompanion(companion, world, player, dt);
+    updateRunnerAnimation(animationFor(player),player,dt);updateRunnerAnimation(animationFor(companion),companion,dt);
     if (!portalNotified && getState().portalReady) { portalNotified = true; effects.play('level', { intensity: .6 }); announce('¡Portal abierto! Llegá al final a la derecha.', true); }
     if (getState().portalReady && overlap(runnerBox(player), world.portal)) { transition = .95; clearInputs(); transitionLabel.querySelector('strong').textContent = `¡Nivel ${level} completo!`; transitionLabel.hidden = false; effects.play('level'); }
     for (const p of particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; } particles = particles.filter(p => p.life > 0);
@@ -342,7 +348,7 @@ export async function createPlatformerGame(container, { profile = 'dante', onUpd
     const oldLeader = { x: player.x, y: player.y }, oldCompanion = { x: companion.x, y: companion.y };
     selectedProfile = selectedProfile === 'ella' ? 'dante' : 'ella'; player.profile = selectedProfile; companion.profile = selectedProfile === 'ella' ? 'dante' : 'ella';
     // Roles change; the shared body, momentum and already-used air jumps do not.
-    queuedPower = false;
+    queuedPower=false;animations.set(player,createRunnerAnimation(player));animations.set(companion,createRunnerAnimation(companion));
     swapCooldown = paused ? 0 : .34;
     swapVisual = paused || reducedMotion ? null : { leaderFrom: oldCompanion, companionFrom: oldLeader, duration: .3, remaining: .3 };
     if (!paused) { effects.play('notice', { intensity: .4 }); spray(player.x - player.facing * 20, player.y - 38, ['#d9acc6', '#eee1a9', '#c3cfad'], 6, 40); }
