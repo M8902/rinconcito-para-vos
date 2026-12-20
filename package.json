@@ -17,6 +17,7 @@
     "test:arena-walk": "node tests/arena-walk-check.mjs",
     "test:spa-retouch": "node tests/spa-retouch-check.mjs",
     "test:spa-salon": "node tests/spa-salon-check.mjs",
-    "test:games": "npm run test:spa && npm run test:arena && npm run test:spa-hands && npm run test:platform-animation && npm run test:platform-route && npm run test:cats-neighborhood && npm run test:buddy-challenges && npm run test:arena-walk && npm run test:spa-retouch && npm run test:spa-salon"
+    "test:games": "npm run test:spa && npm run test:arena && npm run test:spa-hands && npm run test:platform-animation && npm run test:platform-route && npm run test:cats-neighborhood && npm run test:buddy-challenges && npm run test:arena-walk && npm run test:spa-retouch && npm run test:spa-salon && npm run test:spa-tools",
+    "test:spa-tools": "node tests/spa-beauty-tools-check.mjs"
   }
 }

@@ -1,3 +1,4 @@
+import {BEAUTY_TOOLS,loadBeautyTools,beautyToolFor,drawBeautyTool,beautyToolStyle,drawPrecisionProduct} from './spa-beauty-tools.js?v=1';
 import {SPA_CHAPTERS,chapterKey} from './spa-story.js?v=20261220-order';
 import {BEAUTY_STAGES,BEAUTY_PALETTES,BEAUTY_COLOR_NAMES,createSalonArt} from './spa-salon.js?v=20261220-uniform';
 import { loadSpaHands,drawSpaHand,squeezePose,easePressure } from './spa-hands.js?v=20261220-a';
@@ -19,7 +20,7 @@ const COPY = Object.freeze({
   tool: { name: 'Ahora, la herramienta', short: 'Herramienta', hint: 'Tocá o mantené sobre un punto. Algunos son más tercos.', action: 'Extraer', tool: 'Herramienta', icon: 'loop' },
   fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Tocá el punto o mantené para juntar los dedos.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
   clean:{name:'Skincare suave',short:'Skincare',hint:'Pasá el algodón con agua termal y sérum por cada zona.',action:'Cuidar',tool:'Algodón y sérum',icon:'brush'},
-  makeup:{name:'Maquillá a Dante',short:'Makeup',hint:'Elegí colores para rubor, sombras, delineado, labios, pecas, glitter e iluminador.',action:'Maquillar',tool:'Brocha',icon:'brush'},
+  makeup:{name:'Maquillá a Dante',short:'Makeup',hint:'Elegí colores para rubor, sombras, delineado, labios, pecas, glitter e iluminador.',action:'Maquillar',tool:'Maquillaje',icon:'brush'},
   hair:{name:'Salón de pelo',short:'Pelo',hint:'Elegí un color y tocá el pelo o el botón Teñir. Todo el pelo cambia de color a la vez.',action:'Teñir',tool:'Tinte',icon:'brush'},
   care:{name:'Masaje y crema',short:'Mimos',hint:'Aplicá crema y masajeá cada zona para terminar.',action:'Masajear',tool:'Crema',icon:'fingers'},
   done: { name: 'Rutina completa', short: 'Listo', hint: 'Mirá cómo quedó Dante. Otra ronda cuando quieras.', action: 'Otra ronda', tool: '¡Listo!', icon: 'spark' }
@@ -37,6 +38,8 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 32 34" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const CSS = `
+.spa-game .spa-tool span.has-product{width:46px;height:46px;flex:0 0 46px;background-repeat:no-repeat;background-color:transparent;border-radius:0;box-shadow:none}
+
  .spa-game{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%;min-height:0;overflow:hidden;background:#1b2733;color:#eadcd1;font:inherit;isolation:isolate;touch-action:none}
 .spa-game *{box-sizing:border-box}.spa-game [hidden]{display:none!important}
 .spa-game .spa-heading{padding:12px 15px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;background:#1b2233;border-bottom:1px solid #46505c}
@@ -100,7 +103,7 @@ const loadImage = src => new Promise((resolve, reject) => { const image = new Im
 
 /** Pixel spa: one pausable clock, direct gestures and equivalent accessible actions. */
 export async function createNoseSpaGame(container, { onUpdate = () => {}, onToast = () => {} } = {}) {
-  const [portrait,hands,worldProps]=await Promise.all([loadImage(PORTRAIT_URL),loadSpaHands(),loadWorldProps()]);
+  const [portrait,hands,worldProps,beautyTools]=await Promise.all([loadImage(PORTRAIT_URL),loadSpaHands(),loadWorldProps(),loadBeautyTools()]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Spa de Dante');
   root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button><div class="spa-retouch-options" hidden><small>¿Otro look? Tocador libre ♡</small><button type="button" class="spa-retouch" data-style="makeup">Maquillaje</button><button type="button" class="spa-retouch" data-style="hair">Pelo</button></div></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><div class="spa-product" hidden></div><div class="spa-color-name" hidden></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-dye-all" type="button" hidden>Todo el pelo</button><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside></div><div class="spa-story" role="dialog" aria-modal="true" aria-labelledby="spa-story-title" hidden><div class="spa-story-card"><div class="spa-story-kicker"></div><div class="spa-story-heart" aria-hidden="true"></div><h3 id="spa-story-title"></h3><p></p><blockquote></blockquote><button class="spa-story-next" type="button"></button></div></div><span class="spa-live" role="status" aria-live="polite"></span>`;
@@ -186,6 +189,8 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     action.disabled=paused||storyOpen||state.stage==='wait'||state.elapsed<state.flinchUntil;skipButton.disabled=paused||storyOpen;storyNext.disabled=paused;
     action.classList.toggle('is-working', Boolean(hold));for(const b of colors.children){b.disabled=paused;b.setAttribute('aria-pressed',String(state.beautyColor[state.stage]===b.dataset.color));}omit.disabled=paused||storyOpen;dyeAllButton.disabled=paused||storyOpen||state.stage!=='hair';dyeAllButton.textContent=dyeAll?'Parar teñido':'Todo el pelo';
     if(beauty()){product.textContent=targets[state.selected]?.name||'';colorName.textContent=BEAUTY_COLOR_NAMES[state.beautyColor[state.stage]]||'';}
+    const currentTool=beautyToolFor(state.stage,targets[state.selected]),toolId=currentTool||'';
+    if(toolId!==toolArt.dataset.product||changed){toolArt.dataset.product=toolId;toolArt.style.cssText=currentTool?beautyToolStyle(currentTool):'';toolArt.classList.toggle('has-product',!!currentTool);toolArt.innerHTML=currentTool?'':icon(COPY[state.stage].icon);toolName.textContent=currentTool?BEAUTY_TOOLS[currentTool].name:COPY[state.stage].tool;}
   }
   function spray(x, y, type = 'point') {
     const count = reducedMotion ? 3 : type === 'complete' ? 20 : 9;
@@ -490,18 +495,18 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       const side=state.peelSide||hold?.peelSide||1;
       const edge=noseRect.x+noseRect.w*(side===1?state.peel:1-state.peel);
       const lip=state.peel>.015?Math.min(noseRect.w*.64,noseRect.w*state.peel*.84+7):0;
-      if(active)hand('peel',edge-side*lip*.84,noseRect.y+noseRect.h*.42,handSize*1.06,{flip:side===-1,rotation:side*-.10});
+      if(active)drawBeautyTool(ctx,beautyTools,'peel',edge-side*lip*.84,noseRect.y+noseRect.h*.42,handSize*1.3,{flip:side===-1,rotation:side*-.10});
       else if(at)hand('open',at.x,at.y,handSize*.9,{flip:opposite(at.x)});
       return;
     }
     if(!at)return;
     const flip=opposite(at.x),dir=flip?-1:1,oscillate=active&&!reducedMotion?Math.sin(clockTime*.018):0;
-    if(stage==='tool'){drawTool(at.x,at.y,validHold);hand('pinch',at.x+17,at.y+35,handSize*.74,{rotation:-.12});return;}
+    if(stage==='tool'){drawBeautyTool(ctx,beautyTools,'loop',at.x,at.y,handSize*1.25,{flip,rotation:oscillate*.055});return;}
     if(stage==='fan'){drawTool(at.x,at.y,active);hand('pinch',at.x+4,at.y+41,handSize*.78,{rotation:-.1});return;}
     if(stage==='apply'){drawTool(at.x,at.y,active);hand('pinch',at.x+13,at.y+28,handSize*.75,{rotation:-.08});return;}
-    if(stage==='clean'){hand('wipe',at.x+oscillate*3,at.y+2,handSize*1.03,{flip,rotation:oscillate*.06});return;}
-    if(stage==='makeup'){hand('brush',at.x+oscillate*3,at.y,handSize*1.18,{flip,rotation:dir*oscillate*.09});return;}
-    if(stage==='hair'){hand('dye',at.x+oscillate*2,at.y+oscillate*3,handSize*1.13,{flip,rotation:dir*oscillate*.06});return;}
+    if(stage==='clean'){const kind=beautyToolFor(stage,target);drawBeautyTool(ctx,beautyTools,kind,at.x+oscillate*2,at.y+1,handSize*1.25,{flip,rotation:oscillate*.06});return;}
+    if(stage==='makeup'){const hovered=targetAt(at),selected=validHold?target:hovered>=0?targets[hovered]:target,kind=beautyToolFor(stage,selected),precise=['lip','gloss','freckles','liner','shadow'].includes(kind),x=at.x+oscillate*(precise?1.4:3),y=at.y+(kind==='glitter'&&active?oscillate*2:0);if(BEAUTY_TOOLS[kind].custom){hand('pinch',x+(flip?-14:14),y+24,handSize*.72,{flip,rotation:dir*.05});drawPrecisionProduct(ctx,kind,x,y,handSize*1.12,state.beautyColor.makeup,flip,oscillate*.04);}else drawBeautyTool(ctx,beautyTools,kind,x,y,handSize*(precise?1.1:kind==='highlight'?.96:1.24),{flip,rotation:dir*oscillate*(precise?.035:.085)});return;}
+    if(stage==='hair'){const x=validHold?portraitRect.x+portraitRect.size*(.49+Math.sin(clockTime*.005)*.22):at.x,y=validHold?portraitRect.y+portraitRect.size*(.22+Math.cos(clockTime*.006)*.09):at.y;drawBeautyTool(ctx,beautyTools,'dye',x,y,handSize*1.36,{flip,rotation:dir*oscillate*.06});return;}
     if(stage==='care'){
       const phase=clockTime*.013,dx=active&&!reducedMotion?Math.cos(phase)*4:0,dy=active&&!reducedMotion?Math.sin(phase)*3:0;
       hand(active?'massage':'swipe',at.x+dx,at.y+dy,handSize*1.03,{flip,rotation:oscillate*.07});return;
