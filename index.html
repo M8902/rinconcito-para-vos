@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8f0'/%3E%3Cpath d='M6 8h7v4h6V8h7v10h-5v5h-5v4h-5v-4H6z' fill='%23bb4f65'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css?v=20261219-e">
   <link rel="stylesheet" href="./night.css?v=20261219-hd-1">
-  <script defer src="./app.js?v=20261220-name"></script>
+  <script defer src="./app.js?v=20261220-renewal"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -102,11 +102,11 @@
             <div class="games-grid">
               <a class="game-card game-card-grab" href="#grab">
                 <div class="game-card-art grab-art" aria-hidden="true"><img class="game-card-logo" src="./assets/logos/mano-larga-simulator.png" width="512" height="512" alt="" loading="lazy" decoding="async"><span class="card-number">01</span><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><span class="character-sprite character-grab"></span><span class="card-bubble" hidden>¡vení para acá!</span><span class="art-star">✦</span></div>
-                <div class="game-card-copy"><p class="card-kicker">CORRÉ · SALTÁ · AGARRÁ</p><h3>Mano larga simulator</h3><p>Buscá a Dante, acercate y agarralo del jean.</p><div class="card-bottom"><span class="record-label" data-record-label="grab">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
+                <div class="game-card-copy"><p class="card-kicker">CORRÉ · SALTÁ · AGARRÁ</p><h3>Mano larga simulator</h3><p>Explorá los barrios, usá el radar y las Cocas de señuelo.</p><div class="card-bottom"><span class="record-label" data-record-label="grab">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
               </a>
               <a class="game-card game-card-shoot" href="#shoot">
                 <div class="game-card-art shoot-art" aria-hidden="true"><img class="game-card-logo" src="./assets/logos/caga-a-tiros-al-novio.png" width="512" height="512" alt="" loading="lazy" decoding="async"><span class="card-number">02</span><span class="art-wall wall-one"></span><span class="art-wall wall-two"></span><span class="character-sprite character-run"></span><span class="card-bubble" hidden>¡me descubrió!</span><span class="art-crosshair"></span></div>
-                <div class="game-card-copy"><p class="card-kicker">BUSCÁ · APUNTÁ · PUM</p><h3>Caga a tiros al novio</h3><p>Se esconden, hacen ruido y salen corriendo. Encontralos.</p><div class="card-bottom"><span class="record-label" data-record-label="shoot">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
+                <div class="game-card-copy"><p class="card-kicker">BUSCÁ · APUNTÁ · PUM</p><h3>Caga a tiros al novio</h3><p>Explorá los barrios nocturnos, juntá objetos y encadená rachas.</p><div class="card-bottom"><span class="record-label" data-record-label="shoot">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
               </a>
               <a class="game-card game-card-buddy" href="#buddy">
                 <div class="game-card-art buddy-art" aria-hidden="true"><img class="game-card-logo" src="./assets/logos/desquitate-con-el-novio.png" width="512" height="512" alt="" loading="lazy" decoding="async"><span class="card-number">03</span><span class="buddy-doodle doodle-one">✳</span><span class="buddy-doodle doodle-two">♡</span><span class="character-sprite character-buddy"></span><span class="card-bubble" hidden>yo me la banco</span><span class="art-star">✦</span></div>
@@ -122,7 +122,7 @@
               </a>
               <a class="game-card game-card-spa" href="#spa">
                 <div class="game-card-art spa-card-art" aria-hidden="true"><img class="game-card-logo" src="./assets/logos/sacale-los-puntos-negros.png" width="512" height="512" alt="" loading="lazy" decoding="async"><span class="card-number">06</span><span class="spa-card-mirror"><img src="./assets/dante-spa-8bit.png" alt="" loading="lazy" width="1254" height="1254"></span><span class="spa-card-bottle"></span><span class="spa-card-spark">✦</span><span class="spa-card-spark spark-small">✧</span></div>
-                <div class="game-card-copy"><p class="card-kicker">APLICÁ · DESPEGÁ · LIMPIÁ</p><h3>Spa</h3><p>Puntos negros, mascarilla y un Dante que se queja. Dejalo impecable, un puntito a la vez.</p><div class="card-bottom"><span class="record-label" data-record-label="spa">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
+                <div class="game-card-copy"><p class="card-kicker">APLICÁ · DESPEGÁ · LIMPIÁ</p><h3>Spa</h3><p>Una camilla, puntos negros, mascarilla, maquillaje y tintes. Dejá a Dante impecable.</p><div class="card-bottom"><span class="record-label" data-record-label="spa">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
               </a>
             </div>
             <p class="games-footnote"><svg class="icon"><use href="#icon-star"/></svg> Tus récords quedan guardados en este navegador. En el plataformero, cada personaje inicial tiene su propio récord.</p>
@@ -223,7 +223,7 @@
     b.disabled=true;b.textContent='Cargando…';
     try{
       const file=mode==='spa'?'nose-spa':mode==='cats'?'cats-walk':mode==='platform'?'platformer':mode==='buddy'?'buddy':'arena';
-      const mod=await import('./js/'+file+'.js?v=20261220-spa-c');
+      const mod=await import('./js/'+file+'.js?v=20261220-renewal');
       if(!isFallback()||token!==generation)return;
       const factory=mode==='spa'?mod.createNoseSpaGame:mode==='cats'?mod.createCatsGame:mode==='platform'?mod.createPlatformerGame:mode==='buddy'?mod.createBuddyGame:mod.createArenaGame;
       if(typeof factory!=='function')throw new Error('No se encontró el motor del juego.');

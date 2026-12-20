@@ -496,23 +496,23 @@ const gameCopy = {
   grab: {
     title: GAME_NAMES.grab,
     tagline: 'Buscá a Dante y agarralo del jean.',
-    description: 'Encontrá a los Dantes de espaldas y agarrales el jean. Acercate, apuntá con la mano y hacé clic. Ellos van a intentar escaparse.',
+    description: 'Recorré barrios nocturnos, sorprendé a los Dantes distraídos y agarrales el jean. Usá el minimapa, el radar y las Cocas de señuelo.',
     face: 'face-smile',
     progress: 'AGARRADOS',
-    desktop: '<kbd>WASD</kbd> moverte · mouse mirar · clic agarrar · <kbd>Espacio</kbd> saltar dos veces.',
+    desktop: '<kbd>WASD</kbd> moverte · mouse mirar · clic agarrar · <kbd>Q</kbd> dejar Coca · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para mirar y usá los botones para agarrar y saltar.',
-    progression: 'Nivel 1: 10. Nivel 2: 20. Nivel 3: 30… Mapas de 8×8 al empezar, 10×10 desde el nivel 4 y 12×12 desde el 6. Nuevos caminos y alturas en cada ronda.',
+    progression: 'Cinco barrios con cielos y luces distintos. Coca clásica: velocidad; Zero: sigilo; Nix: salto alto; corazón: alcance. El mapa solo marca Dantes visibles; el radar los revela 12 segundos.',
     helper: 'En compu, hacé clic en el escenario para mirar con el mouse. Esc para pausar.'
   },
   shoot: {
     title: GAME_NAMES.shoot,
     tagline: 'Se esconden, hacen ruido y se creen muy vivos.',
-    description: 'Buscá a los Dantes escondidos. Algunos aguantan dos o tres tiros. Juntá munición y escuchá dónde están: ellos nunca te hacen daño.',
+    description: 'Encontrá a los Dantes por los barrios nocturnos. Juntá cajas doradas, bebidas y estrellas, usá el radar y los señuelos de Coca. Ellos nunca te hacen daño.',
     face: 'face-surprise',
     progress: 'ENCONTRADOS',
-    desktop: '<kbd>WASD</kbd> moverte · mouse apuntar · clic disparar · <kbd>Espacio</kbd> saltar dos veces.',
+    desktop: '<kbd>WASD</kbd> moverte · mouse apuntar · clic disparar · <kbd>Q</kbd> dejar Coca · <kbd>Espacio</kbd> saltar dos veces.',
     mobile: 'Joystick para moverte, arrastrá la pantalla para apuntar y usá los botones de disparo y salto.',
-    progression: 'Sumás 10 objetivos por nivel. Empezás en un mapa de 8×8, que crece a 10×10 y después a 12×12. Caminos y plataformas nuevos en cada ronda.',
+    progression: 'Cinco barrios con plazas, fuentes y azoteas. Radar de 12 segundos, estrellas de acción rápida y premios por rachas de cuatro. El mapa crece de 8×8 a 12×12.',
     helper: 'Buscá munición en el mapa. En compu, clic en el escenario para mirar y Esc para pausar.'
   },
   buddy: {
@@ -539,13 +539,13 @@ const gameCopy = {
   },
   spa: {
     title: GAME_NAMES.spa,
-    tagline: 'Una nariz para limpiar y un Dante que se queja.',
-    description: 'Sacale los granitos a Dante, aplicá la mascarilla negra, ventilala y despegala para ver lo que salió. Terminá con la herramienta y los dedos. Algunos puntos son más tercos y Dante te va a sacar la mano cuando le duela.',
+    tagline: 'Tu salón de mimos, maquillaje y cuidados.',
+    description: 'Dante te espera acostado en la camilla. Sacale los granitos y los puntos negros, aplicá la mascarilla, limpiá la cara, elegí maquillaje, teñile los mechones y terminá con un masaje.',
     face: 'spa-face',
     progress: 'PUNTOS',
     desktop: 'Mantené el clic para apretar y arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
     mobile: 'Mantené o pellizcá con dos dedos. Deslizá para pintar la mascarilla y tirá desde un borde. Si Dante protesta, volvé a apretar cuando se calme.',
-    progression: 'Cada ronda trae más puntos negros y distintas resistencias. Las metas suben a 10, 20, 30… Compará el antes y después. «Saltar 10 minutos» seca la mascarilla sin esperar.',
+    progression: 'Cada rutina combina extracciones, mascarilla, limpieza, maquillaje, pelo y masajes. Elegí colores y mezclá reflejos; podés omitir las estaciones extra y comparar el antes y después.',
     helper: 'Seguí los pasos de arriba. Jugás con las manos de Ella y la cara siempre es Dante.'
   },
   platform: {
@@ -923,7 +923,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-name') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261219-j');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-renewal') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261220-renewal');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
