@@ -1,5 +1,6 @@
+import {BEAUTY_STAGES,BEAUTY_PALETTES,createBeauty} from './spa-salon.js?v=1';
 // The small, deterministic state machine behind Dante's pixel spa.
-export const SPA_STAGES = Object.freeze(['face', 'apply', 'fan', 'wait', 'peel', 'tool', 'fingers', 'done']);
+export const SPA_STAGES = Object.freeze(['face', 'apply', 'fan', 'wait', 'peel', 'tool', 'fingers', 'clean', 'makeup', 'hair', 'care', 'done']);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const makeRng = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
 
@@ -28,7 +29,8 @@ function prepareRoutine(state){
  state.mask=makeMask();
  state.maskPlugs=[[.18,.38],[.29,.67],[.38,.25],[.48,.52],[.59,.34],[.66,.71],[.75,.48],[.84,.30],[.50,.82],[.39,.44],[.72,.25],[.57,.15]]
   .slice(0,Math.min(12,9+state.round)).map(([x,y])=>({x,y,length:.6+rng()*1.1,done:false,progress:0}));
- Object.assign(state,{selected:0,fan:0,peel:0,peelSide:0,autoPaint:0,doneTime:0,routinePoints:0,routineGoal:state.face.length+state.tool.length+state.fingers.length+2,extracted:0,flinchUntil:0});
+ state.beauty=createBeauty();state.beautyColor={makeup:BEAUTY_PALETTES.makeup[0],hair:BEAUTY_PALETTES.hair[3],care:BEAUTY_PALETTES.care[0]};
+ Object.assign(state,{selected:0,fan:0,peel:0,peelSide:0,autoPaint:0,doneTime:0,routinePoints:0,routineGoal:state.face.length+state.tool.length+state.fingers.length+2+BEAUTY_STAGES.reduce((n,k)=>n+state.beauty[k].length,0),extracted:0,flinchUntil:0});
  state.events=[{type:'stage',stage:'face'}];
 }
 
@@ -39,7 +41,7 @@ export function createSpaSession() {
 }
 
 export function spaTargets(state) {
-  return state.stage === 'face' ? state.face : state.stage === 'tool' ? state.tool : state.stage === 'fingers' ? state.fingers : [];
+  return state.stage === 'face' ? state.face : state.stage === 'tool' ? state.tool : state.stage === 'fingers' ? state.fingers : state.beauty?.[state.stage] || [];
 }
 
 export const maskCoverage = state => state.mask.filter(cell => cell.painted).length / state.mask.length;
@@ -95,6 +97,8 @@ export function peelMask(state, distance, side=state.peelSide||1) {
   return true;
 }
 
+export function setBeautyColor(state,color){if(!BEAUTY_PALETTES[state.stage]?.includes(color))return false;state.beautyColor[state.stage]=color;return true;}
+export function skipBeautyStation(state){if(!BEAUTY_STAGES.includes(state.stage))return false;setStage(state,BEAUTY_STAGES[BEAUTY_STAGES.indexOf(state.stage)+1]||'done');if(state.stage==='done')state.events.push({type:'complete'});return true;}
 export function nextSpaRoutine(state) {
   if (state.stage !== 'done') return false;
   while (state.pointsInLevel >= state.target) {
@@ -134,6 +138,10 @@ export function stepSpa(state, milliseconds, input = {}) {
   if (state.stage === 'peel' && input.accessible) { peelMask(state, dt / 1250); return; }
   const targets = spaTargets(state), target = targets[state.selected];
   if (!target || target.done || input.target !== state.selected) return;
+  if(BEAUTY_STAGES.includes(state.stage)){
+    if(!target.color)target.color=state.beautyColor[state.stage]||'#f1e4cf';target.progress=clamp(target.progress+dt/target.duration,0,1);if(target.progress<1)return;
+    target.done=true;award(state,1,{part:state.stage,target:{...target}});const next=targets.findIndex(p=>!p.done);if(next>=0)state.selected=next;else skipBeautyStation(state);return;
+  }
   const intensity=clamp(Number(input.intensity)||1,.7,1.6),duration=target.duration*(state.stage==='tool'?.85:1);
   target.progress=clamp(target.progress+dt*intensity/duration,0,1);
   if(target.kind==='stubborn'&&!target.flinched&&target.progress>=.48){
@@ -147,7 +155,7 @@ export function stepSpa(state, milliseconds, input = {}) {
   if (next >= 0) state.selected = next;
   else if (state.stage === 'face') setStage(state, 'apply');
   else if (state.stage === 'tool') setStage(state, 'fingers');
-  else { setStage(state, 'done'); state.events.push({ type: 'complete' }); }
+  else setStage(state,'clean');
 }
 
 export function spaProgress(state) {
