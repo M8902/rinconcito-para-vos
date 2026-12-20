@@ -52,6 +52,11 @@ const CSS = `
 .dante-arena .arena-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dante-arena.has-external-ui{min-height:0}.dante-arena.has-external-ui .arena-mini,.dante-arena.has-external-ui .arena-gate{display:none}
 @media(max-width:480px){.dante-arena{min-height:420px}.dante-arena .arena-stick{left:15px;bottom:23px;width:94px;height:94px}.dante-arena .arena-stick-knob{left:27px;top:27px}.dante-arena button.arena-action{right:15px;width:66px;height:66px}.dante-arena button.arena-jump{right:89px;bottom:61px;width:53px;height:53px}.dante-arena .arena-gate-card{padding:22px 18px}.dante-arena .arena-banner{font-size:15px;padding:12px 15px}.dante-arena .arena-mini{top:10px;right:10px;gap:5px}.dante-arena button.arena-icon{width:31px;height:31px}}
+.dante-arena .arena-map{position:absolute;right:12px;top:12px;width:120px;background:#182132ee;border:1px solid #83748c;padding:6px;border-radius:10px;z-index:5;box-shadow:0 3px 0 #11162588}
+.dante-arena:not(.has-external-ui) .arena-map{top:54px}.dante-arena .arena-map canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:4px}.dante-arena .arena-map strong,.dante-arena .arena-map small{display:block;text-align:center;font:700 9px/1.5 monospace;color:#f2d2bb;margin:2px 0}.dante-arena .arena-map strong{color:#e7a9c3}
+.dante-arena button.arena-bait{display:block;width:100%;padding:5px 2px;margin-top:4px;background:#633e53;border:1px solid #c58fa2;border-radius:5px;color:#fff2dc;font:700 10px/1.3 monospace;cursor:pointer}.dante-arena button.arena-bait:disabled{opacity:.45;cursor:default}
+.dante-arena .arena-ability,.dante-arena.has-external-ui .arena-ability{max-width:min(255px,calc(100% - 152px))}.dante-arena .arena-powerups{color:#eac68d;font:700 9px/1.45 monospace}.dante-arena .arena-banner{max-width:calc(100% - 22px);white-space:normal}
+@media(max-width:480px){.dante-arena .arena-map{width:90px;right:7px;top:7px;padding:4px}.dante-arena .arena-map strong,.dante-arena .arena-map small{font-size:7px}.dante-arena button.arena-bait{font-size:9px}.dante-arena .arena-ability,.dante-arena.has-external-ui .arena-ability{left:7px;top:7px;max-width:calc(100% - 110px);padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){.dante-arena .arena-tool.is-acting{animation:none}.dante-arena .arena-banner,.dante-arena .arena-target-hint{transition:none}}
 `;
 
@@ -81,7 +86,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let playerHands = null;
   let worldAtlas = null;
   let scenery = [];
-  let theme=arenaTheme(1,mode),lampLights=0,landmarks=[];
+  let theme=arenaTheme(1,mode),lampLights=0,landmarks=[],visited=new Set(),radarUntil=0,lures=[],bait=2,streak=0,bestStreak=0,lastSuccess=-Infinity,lastMap=-Infinity,lastHud='';
   let disposed = false;
   let paused = false;
   let started = false;
@@ -126,7 +131,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const stick = { x: 0, y: 0, id: null };
   const look = { id: null, x: 0, y: 0 };
   const mouseLook = { id: null, x: 0, y: 0, distance: 0 };
-  const player = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, jumps: 0, grounded: true, boostUntil: 0, vx: 0, vz: 0 };
+  const player = { x: 0, y: 0, z: 0, vy: 0, yaw: 0, pitch: 0, jumps: 0, grounded: true, boosts:{}, vx: 0, vz: 0 };
   const cameraDirection = new THREE.Vector3();
   const tempPoint = new THREE.Vector3();
   const raycaster = new THREE.Raycaster();
@@ -144,7 +149,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     <div class="arena-look" aria-hidden="true"></div>
     <div class="arena-reticle" aria-hidden="true"></div>
     <div class="arena-target-hint" aria-hidden="true"></div>
-    <div class="arena-ability" role="group" aria-label="Poder del personaje"><strong>${selectedProfile === 'dante' ? 'Dante · Doble salto' : shoot ? 'Ella · Fuerza ×2' : 'Ella · Más alcance'}</strong><span></span></div>
+    <div class="arena-ability" role="group" aria-label="Poder del personaje"><strong>${selectedProfile === 'dante' ? 'Dante · Doble salto' : shoot ? 'Ella · Fuerza ×2' : 'Ella · Más alcance'}</strong><span></span><div class="arena-powerups"></div></div>
+    <aside class="arena-map" aria-label="Minimapa"><strong></strong><canvas width="112" height="112" aria-hidden="true"></canvas><small></small><button class="arena-bait" type="button">Coca · 2</button></aside>
     <canvas class="arena-tool" aria-hidden="true"></canvas>
     <div class="arena-mini"><button class="arena-icon arena-sound" type="button" aria-label="Silenciar sonidos" title="Sonidos">♫</button><button class="arena-icon arena-pause" type="button" aria-label="Pausar" title="Pausar">Ⅱ</button></div>
     <div class="arena-stick" role="group" aria-label="Joystick para caminar"><div class="arena-stick-knob"></div></div>
@@ -164,7 +170,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const reticle = $('.arena-reticle');
   const targetHint = $('.arena-target-hint');
   const ability = $('.arena-ability');
-  const abilityDetail = $('.arena-ability span');
+  const abilityDetail=$('.arena-ability span'),mapCanvas=$('.arena-map canvas'),mapCtx=mapCanvas.getContext('2d'),mapTitle=$('.arena-map strong'),mapStatus=$('.arena-map small'),baitButton=$('.arena-bait'),powerups=$('.arena-powerups');
   const banner = $('.arena-banner');
   const flash = $('.arena-flash');
   const live = $('.arena-live');
@@ -209,7 +215,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function getState() {
-    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode, maxJumps, damage, grabRange };
+    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode,maxJumps,damage,grabRange:grabRange*(powered('reach')?1.36:1),district:theme.name,bait,radar:Math.max(0,radarUntil-time),streak,bestStreak };
   }
 
   function emit() {
@@ -233,9 +239,60 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       : `Salto ${available}/1 · ${shoot ? 'Cada tiro quita 2 de resistencia' : 'Alcance de agarre +25%'}`;
     if (abilityDetail.textContent !== detail) abilityDetail.textContent = detail;
     ability.classList.toggle('is-active', active);
-    ability.dataset.jumpsAvailable = String(available);
+    ability.dataset.jumpsAvailable=String(available);
+    const details=activeEffects(player.boosts,time).map(e=>(Object.values(PICKUP_RULES).find(r=>r.effect===e.key)?.label||e.key)+' '+e.seconds+'s');
+    if(radarUntil>time)details.push('Radar '+Math.ceil(radarUntil-time)+'s');
+    if(streak>1&&time-lastSuccess<=11)details.push('Racha ×'+streak);
+    else if(bestStreak>1)details.push('Mejor ×'+bestStreak);
+    const next=details.join(' · ');if(next!==lastHud){lastHud=next;powerups.textContent=next;}
+    baitButton.disabled=!started||paused||transition>0||!bait||lures.length>=2;
+    baitButton.textContent='Coca '+bait+(touch?'':' · Q');
   }
 
+  function powered(key){return (player.boosts[key]||0)>time;}
+  function npcVisible(npc){
+    // A target must actually lie inside the camera frustum and be unobstructed.
+    for(const y of [.65,1.25,1.9]){
+      const point=new THREE.Vector3(npc.x,y,npc.z),p=point.clone().project(camera);
+      if(p.z>=-1&&p.z<=1&&Math.abs(p.x)<=1&&Math.abs(p.y)<=1&&!blockedBetween(camera.position,point))return true;
+    }return false;
+  }
+  function drawMap(force=false){
+    if(!mapCtx||(!force&&time-lastMap<.16))return;lastMap=time;
+    const g=mapCtx,n=112,margin=7,span=n-margin*2,half=worldSide/2,scale=span/worldSide,cell=span/mapSize;
+    const project=(x,z)=>[margin+(x+half)*scale,margin+(z+half)*scale];
+    const sector=(x,z)=>clamp(Math.floor((z+half)/CELL),0,mapSize-1)*mapSize+clamp(Math.floor((x+half)/CELL),0,mapSize-1);
+    const col=clamp(Math.floor((player.x+half)/CELL),0,mapSize-1),row=clamp(Math.floor((player.z+half)/CELL),0,mapSize-1);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(col+dx>=0&&col+dx<mapSize&&row+dy>=0&&row+dy<mapSize)visited.add((row+dy)*mapSize+col+dx);
+    g.fillStyle='#14202d';g.fillRect(0,0,n,n);g.fillStyle=theme.path;g.fillRect(margin,margin,span,span);
+    for(let y=0;y<mapSize;y++)for(let x=0;x<mapSize;x++){g.fillStyle=visited.has(y*mapSize+x)?theme.grass:'#273340';g.fillRect(margin+x*cell+1,margin+y*cell+1,Math.max(1,cell-2),Math.max(1,cell-2));}
+    for(const o of obstacles)if(o.top>.45&&visited.has(sector(o.x,o.z))){const [x,y]=project(o.x-o.hw,o.z-o.hd);g.fillStyle=theme.stone;g.fillRect(x,y,Math.max(1,o.hw*2*scale),Math.max(1,o.hd*2*scale));}
+    const mark=(x,z,c,size=3)=>{const [px,py]=project(x,z);g.fillStyle=c;g.fillRect(px-size/2,py-size/2,size,size);};
+    for(const l of landmarks)if(visited.has(sector(l.x,l.z)))mark(l.x,l.z,theme.accent,4);
+    for(const p of pickups)if(visited.has(sector(p.x,p.z)))mark(p.x,p.z,p.type==='radar'?'#7ce6e4':PICKUP_RULES[p.type]?.color||'#ecca85',3);
+    for(const l of lures)mark(l.x,l.z,'#ec746e',4);
+    for(const npc of npcs){
+      if(npcVisible(npc))mark(npc.x,npc.z,'#fa99b8',4);
+      else if(time<radarUntil&&Math.hypot(npc.x-player.x,npc.z-player.z)<24)mark(npc.x,npc.z,'#7ce6e4',4);
+    }
+    const [x,y]=project(player.x,player.z);g.save();g.translate(x,y);g.rotate(-player.yaw);g.fillStyle='#fff4da';g.beginPath();g.moveTo(0,-5);g.lineTo(3,3);g.lineTo(-3,3);g.closePath();g.fill();g.restore();
+    if(time<radarUntil){g.strokeStyle='#7ce6e488';g.beginPath();g.arc(x,y,Math.max(2,24*scale*((time%1.4)/1.4)),0,Math.PI*2);g.stroke();}
+    g.strokeStyle='#9b8da6';g.strokeRect(margin-.5,margin-.5,span+1,span+1);g.font='6px monospace';g.textAlign='center';g.fillStyle='#f3d9bf';g.fillText('N',n/2,6);
+    mapTitle.textContent=theme.short;mapStatus.textContent=directionLabel(player.yaw)+' · '+(time<radarUntil?'RADAR':visited.size+'/'+mapSize*mapSize);
+  }
+  function placeCoca(){
+    if(!started||paused||transition>0||!bait||lures.length>=2)return;
+    if(!player.grounded||player.y>.2){toast('Dejá la Coca en el suelo.');return;}
+    const x=player.x-Math.sin(player.yaw)*1.5,z=player.z-Math.cos(player.yaw)*1.5;
+    if(isBlocked(x,z,.45)){toast('Necesitás un lugar libre.');return;}
+    const group=new THREE.Group();group.position.set(x,0,z);world.add(group);
+    mesh('cylinder',0,.31,0,.35,.62,.35,'#bc5369',group);mesh('cylinder',0,.64,0,.33,.06,.33,'#fff0d7',group);mesh('box',0,.32,.18,.25,.21,.02,'#fff0d7',group);
+    const circle=mesh('circle',0,.035,0,2.3,2.3,1,'#ef9da8',group,.18,true);circle.rotation.x=-Math.PI/2;
+    lures.push({x,z,group,until:time+14});bait--;sound('pickup');toast('Coca de señuelo colocada ♡',true);emit();drawMap(true);
+  }
+  function updateLures(){
+    for(let i=lures.length-1;i>=0;i--)if(lures[i].until<=time){world.remove(lures[i].group);lures.splice(i,1);}
+  }
   function showPower(message, seconds = 1.35) {
     powerFeedbackText = message;
     powerFeedbackUntil = time + seconds;
@@ -403,7 +460,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     pickups = [];
     effects = [];
     obstacles = [];
-    coverObjects=[];landmarks=[];lampLights=0;
+    coverObjects=[];landmarks=[];lampLights=0;visited.clear();lures=[];radarUntil=0;bait=2;streak=0;lastSuccess=-Infinity;lastMap=-Infinity;
     scene.remove(world);
     world.clear();
     world = new THREE.Group();
@@ -515,18 +572,19 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     }
 
     const start = findFreePoint({ near: { x: 0, z: half - 2.4 } });
-    Object.assign(player, { x: start.x, y: 0, z: start.z, vy: 0, yaw: 0, pitch: -0.04, jumps: 0, grounded: true, vx: 0, vz: 0, boostUntil: 0 });
+    Object.assign(player, { x: start.x, y: 0, z: start.z, vy: 0, yaw: 0, pitch: -0.04, jumps: 0, grounded: true, vx:0,vz:0,boosts:{} });
     buildNavigation();
     const count = desiredNpcCount();
     for (let i = 0; i < count; i++) spawnNpc(i === 0);
     if (shoot) for (let i = 0; i < 5; i++) spawnPickup('ammo');
     for (let i = 0; i < 2; i++) for (const drink of ['coca_original', 'coca_zero', 'nix_pomelo']) spawnPickup(drink);
-    nextDrinkSpawn = time + 8;
+    spawnPickup('radar',true);spawnPickup(shoot?'star':'heart');
+    nextDrinkSpawn=time+8;
     spawnCooldown = 0.4;
     supplyCooldown = 0;
     nearestGrab = null;
     reticle.classList.remove('is-ready');
-    updateCamera(0);
+    updateCamera(0);drawMap(true);
   }
 
   function isBlocked(x, z, radius = 0.4, footY = 0) {
@@ -660,7 +718,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     // A tougher first target makes Ella's strength observable from round one:
     // she removes its two resistance points with one hit, Dante needs two.
     const maximumHp = level < 4 ? 2 : 3;
-    const hp = shoot ? (first ? 2 : Math.random() < 0.55 ? 1 : 2 + Math.floor(Math.random() * (maximumHp - 1))) : 1;
+    const hp=shoot?(first?2:Math.random()<.55?1:2+Math.floor(Math.random()*(maximumHp-1))):1;
+    const personality=first?'distracted':['distracted','curious','runner','sleepy'][Math.floor(Math.random()*4)];
     const data = asset('personajes', 'distraido') || findAsset(['espaldas_coca'], ['espaldas']);
     const sprite = new THREE.Sprite(spriteMaterial(data));
     sprite.position.set(point.x, 0.035, point.z);
@@ -673,10 +732,10 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     if (hp > 1) for (let i = 0; i < hp; i++) mesh('diamond', (i - (hp - 1) / 2) * 0.22, 2.52, 0, 0.15, 0.2, 0.15, hp === 2 ? '#e8a6ce' : '#a8a2df', badges);
     world.add(badges);
     const npc = {
-      ...point, sprite, shadow, badges, hp, maxHp: hp, state: 'idle', stateUntil: time + random(2, 5),
+      ...point,sprite,shadow,badges,personality,baitTarget:null,baitCheckAt:0,hp, maxHp: hp, state: 'idle', stateUntil: time + random(2, 5),
       facing: shoot ? random(-Math.PI, Math.PI) : Math.atan2(point.x - player.x, point.z - player.z),
       hitUntil: 0, path: [], replanAt: 0, soundAt: time + random(5, 10), walkPhase: random(0, 5), stuck: 0,
-      color: hp === 3 ? '#e4ddff' : hp === 2 ? '#ffe6f1' : '#ffffff', drinking: Math.random() > 0.55,
+      color: hp === 3 ? '#e4ddff' : hp === 2 ? '#ffe6f1' : '#ffffff', drinking:personality==='distracted'||Math.random()>.78,
     };
     sprite.material.color.set(npc.color);
     sprite.userData.npc = npc;
@@ -720,9 +779,18 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       const distance = Math.hypot(dx, dz);
       const facingDot = distance > 0 ? (dx * Math.sin(npc.facing) + dz * Math.cos(npc.facing)) / distance : 1;
       const behind = facingDot < -0.2;
-      const seesPlayer = distance < 8 && facingDot > 0.45 && !blockedBetween({ x: npc.x, y: 1.45, z: npc.z }, source);
+      const seesPlayer=distance<(powered('quiet')?4.8:8)*(npc.personality==='curious'?1.15:npc.personality==='sleepy'?.8:1) && facingDot > 0.45 && !blockedBetween({ x: npc.x, y: 1.45, z: npc.z }, source);
       let moving = false;
 
+      if(['idle','hidden'].includes(npc.state)&&!seesPlayer&&time>=npc.baitCheckAt){
+        npc.baitCheckAt=time+1.5;
+        const lure=lures.filter(l=>l.until>time&&Math.hypot(l.x-npc.x,l.z-npc.z)<14).sort((a,b)=>Math.hypot(a.x-npc.x,a.z-npc.z)-Math.hypot(b.x-npc.x,b.z-npc.z))[0];
+        if(lure){const path=pathTo(npc.x,npc.z,lure);if(path.length||Math.hypot(lure.x-npc.x,lure.z-npc.z)<1.3){npc.baitTarget=lure;npc.state='investigate';npc.path=path;npc.stateUntil=time+10;}}
+      }
+      if(npc.state==='investigate'){
+        if(seesPlayer||!lures.includes(npc.baitTarget)||time>npc.stateUntil){npc.state='idle';npc.path=[];npc.stateUntil=time+.4;}
+        else if(!npc.path.length){npc.state='drinking';npc.drinking=true;npc.stateUntil=time+3;npc.facing=Math.atan2(npc.baitTarget.x-npc.x,npc.baitTarget.z-npc.z);sound('sip',.35,npc);}
+      }else if(npc.state==='drinking'&&time>npc.stateUntil){npc.state='idle';npc.stateUntil=time+1.5;npc.baitCheckAt=time+4;npc.drinking=false;npc.baitTarget=null;}
       if ((npc.state === 'idle' || npc.state === 'hidden') && seesPlayer) {
         npc.state = 'alert';
         npc.stateUntil = time + 0.5;
@@ -753,14 +821,14 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
         npc.stateUntil = time + random(3.5, 6.5);
       }
 
-      if (npc.path.length && npc.hitUntil < time && (npc.state === 'idle' || npc.state === 'flee')) {
+      if (npc.path.length && npc.hitUntil < time && (['idle','flee','investigate'].includes(npc.state))) {
         const destination = npc.path[0];
         const vx = destination.x - npc.x;
         const vz = destination.z - npc.z;
         const length = Math.hypot(vx, vz);
         if (length < 0.19) npc.path.shift();
         else {
-          const speed = npc.state === 'flee' ? Math.min(2.05, 1.12 + level * 0.045) : 0.6;
+          const speed=npc.state==='investigate'?1.75:npc.state==='flee'?Math.min(3,1.65+level*.06)*(npc.personality==='runner'?1.18:npc.personality==='sleepy'?.78:1):.65;
           const movement = Math.min(length, speed * dt);
           const p = resolveHorizontal(npc.x + vx / length * movement, npc.z + vz / length * movement, 0, 0.35);
           const travelled = Math.hypot(p.x - npc.x, p.z - npc.z);
@@ -806,6 +874,11 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       mesh('box', 0, 0, 0, 0.7, 0.42, 0.5, '#e1b582', group);
       mesh('box', 0, 0.03, 0.256, 0.38, 0.13, 0.025, '#fff4d2', group);
       mesh('box', 0, 0.23, 0, 0.74, 0.09, 0.54, '#f2d1a2', group);
+    }else if(['radar','heart','star'].includes(type)){
+      const color=type==='radar'?'#7ce6e4':PICKUP_RULES[type].color;
+      if(type==='radar'){mesh('box',0,0,0,.57,.67,.27,'#344d60',group);mesh('box',0,.06,.145,.42,.39,.025,color,group,1,true);mesh('box',0,.39,0,.09,.32,.09,'#d9dce3',group);}
+      else if(type==='heart'){for(const [x,y,w,h]of [[-.17,.12,.25,.24],[.17,.12,.25,.24],[0,-.03,.52,.20],[0,-.18,.28,.15],[0,-.27,.12,.09]])mesh('box',x,y,0,w,h,.18,color,group,1,true);}
+      else{mesh('diamond',0,.03,0,.44,.72,.36,color,group,1,true);mesh('diamond',0,.03,0,.76,.34,.28,color,group,1,true);}
     } else {
       const data = asset('bebidas', type);
       if (data) {
@@ -836,10 +909,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       pickup.sprite?.material.dispose();
       pickups.splice(i, 1);
       if (pickup.type === 'ammo') { ammo = Math.min(99, ammo + 14); toast('+14 municiones', true); emit(); }
-      else {
-        player.boostUntil = time + 5;
-        toast('Un traguito y seguimos ♡ Más velocidad por 5 segundos.', true);
-      }
+      else if(pickup.type==='radar'){radarUntil=time+12;showPower('Radar de Dantes · 12s',2);toast('Radar activo: puntos celestes cercanos.',true);}
+      else{const rule=applyPickup(player.boosts,pickup.type,time);if(pickup.type==='coca_original'||pickup.type==='coca_zero')bait=Math.min(4,bait+1);if(rule){showPower(rule.name+' · '+rule.label+' '+rule.seconds+'s',2);toast(rule.name+' ♡ '+rule.label,true);}}
       sound(pickup.type === 'ammo' ? 'ammo' : 'pickup');
       burst(pickup.x, 0.7, pickup.z, '#f7d9e8', 6);
     }
@@ -856,7 +927,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     }
     if (time > nextDrinkSpawn) {
       const missing = ['coca_original', 'coca_zero', 'nix_pomelo'].filter(type => !pickups.some(p => p.type === type));
-      if (missing.length) spawnPickup(missing[Math.floor(Math.random() * missing.length)]);
+      if(missing.length)spawnPickup(missing[Math.floor(Math.random()*missing.length)]);
+      if(radarUntil<=time&&!pickups.some(p=>p.type==='radar'))spawnPickup('radar');const special=shoot?'star':'heart';if(!pickups.some(p=>p.type===special))spawnPickup(special);
       nextDrinkSpawn = time + 8;
     }
   }
@@ -885,8 +957,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       effects.push({ object: body, sprite: true, captured, life: captured ? 0.65 : 1.1, maxLife: captured ? 0.65 : 1.1, vx: 0, vy: captured ? 0.3 : 0, vz: 0 });
     }
     burst(npc.x, 1.2, npc.z, captured ? '#ef8fb8' : '#f5d28b');
-    pointsInLevel += 1;
-    total += 1;
+    streak=nextStreak(streak,lastSuccess,time);lastSuccess=time;bestStreak=Math.max(bestStreak,streak);if(streak>1)showPower('¡Racha ×'+streak+'! ♡',1.5);if(streak%4===0&&pointsInLevel+1<getLevelConfig(level).target){spawnPickup('radar',true);toast('Premio de racha: radar cercano ♡',true);}
+    pointsInLevel+=1;total+=1;
     live.textContent = `${pointsInLevel} de ${getLevelConfig(level).target}. Nivel ${level}.`;
     if (pointsInLevel >= getLevelConfig(level).target) {
       transition = 1.15;
@@ -925,7 +997,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     let strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x;
     const length = Math.hypot(forward, strafe);
     if (length > 1) { forward /= length; strafe /= length; }
-    const speed = player.boostUntil > time ? 5.9 : 4.3;
+    const speed=powered('speed')?6.25:powered('quiet')?4:4.65;
     const vx = (-Math.sin(player.yaw) * forward + Math.cos(player.yaw) * strafe) * speed;
     const vz = (-Math.cos(player.yaw) * forward - Math.sin(player.yaw) * strafe) * speed;
     const smooth = 1 - Math.exp(-dt * 15);
@@ -974,7 +1046,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       showPower(maxJumps === 2 ? 'Aterrizá para recargar los dos saltos.' : shoot ? 'Ella tiene salto simple y doble fuerza.' : 'Ella tiene salto simple y más alcance.');
       return;
     }
-    player.vy = player.jumps === 0 ? 6.3 : 6.1;
+    player.vy=player.jumps===0?(powered('jump')?7.45:6.3):6.1;
     player.jumps += 1;
     player.grounded = false;
     sound(player.jumps === 2 ? 'doublejump' : 'jump');
@@ -990,7 +1062,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       const dx = player.x - npc.x;
       const dz = player.z - npc.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > grabRange || Math.abs(player.y) > 1.35) continue;
+      if (distance > grabRange*(powered('reach')?1.36:1) || Math.abs(player.y) > 1.35) continue;
       const aim = new THREE.Vector3(npc.x - camera.position.x, 1.1 - camera.position.y, npc.z - camera.position.z).normalize().dot(cameraDirection);
       if (aim < (touch ? 0.68 : 0.74)) continue;
       if (blockedBetween(camera.position, { x: npc.x, y: 1.1, z: npc.z })) continue;
@@ -1037,7 +1109,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
 
   function act() {
     if (disposed || !started || paused || transition > 0 || actionCooldown > 0) return;
-    actionCooldown = shoot ? 0.26 : 0.4;
+    actionCooldown=(shoot?.26:.4)*(powered('quick')?.56:1);
     updateCamera(0);
     animateTool();
     if (!shoot) {
@@ -1176,8 +1248,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     clearInput();
     level = 1;
     pointsInLevel = 0;
-    total = 0;
-    ammo = shoot ? 24 : 0;
+    total=0;bestStreak=0;
+    ammo=shoot?24:0;
     transition = 0;
     actionCooldown = 0;
     bannerUntil = 0;
@@ -1232,8 +1304,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
         const steps = Math.max(1, Math.ceil(dt / 0.016));
         for (let i = 0; i < steps; i++) updatePlayer(dt / steps);
         updateCamera(dt);
-        updateNpcs(dt);
-        updatePickups(dt);
+        updateLures();updateNpcs(dt);
+        updatePickups(dt);drawMap();
         updateEffects(dt);
         spawnCooldown -= dt;
         if (spawnCooldown <= 0 && npcs.length < desiredNpcCount()) { spawnNpc(); spawnCooldown = 0.75; }
@@ -1258,7 +1330,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     raf = requestAnimationFrame(frame);
   }
 
-  listen(startButton, 'click', startPlaying);
+  listen(startButton,'click',startPlaying);listen(baitButton,'click',placeCoca);
   listen($('.arena-pause'), 'click', pause);
   function setMuted(value) {
     muted = Boolean(value);
@@ -1323,7 +1395,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       if (event.code === 'Space' && !event.repeat) jump();
     }
     if (event.code === 'Escape' && !externalUI) pause();
-    if (event.code === 'KeyF' && !event.repeat) { event.preventDefault(); act(); }
+    if(event.code==='KeyQ'&&!event.repeat){event.preventDefault();placeCoca();}
+    if(event.code==='KeyE'&&!event.repeat){event.preventDefault();act();}
   });
   listen(window, 'keyup', event => keys.delete(event.code));
   listen(window, 'blur', () => { if (started) pause(); });
