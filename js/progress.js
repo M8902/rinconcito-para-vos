@@ -4,7 +4,7 @@ export const GAME_NAMES = Object.freeze({
   buddy: 'Desquitate con el novio',
   cats: 'Acaricia al gatito',
   platform: 'Plataformero 2D',
-  spa: 'Sacale los puntos negros'
+  spa: 'Spa'
 });
 
 const PREFIX = 'rinconcito-record-v1:';
