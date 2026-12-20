@@ -1,6 +1,6 @@
-import {BEAUTY_STAGES,BEAUTY_PALETTES,createBeauty} from './spa-salon.js?v=1';
+import {BEAUTY_STAGES,BEAUTY_PALETTES,createBeauty} from './spa-salon.js?v=20261220-story';
 // The small, deterministic state machine behind Dante's pixel spa.
-export const SPA_STAGES = Object.freeze(['face', 'apply', 'fan', 'wait', 'peel', 'tool', 'fingers', 'clean', 'makeup', 'hair', 'care', 'done']);
+export const SPA_STAGES = Object.freeze(['face', 'apply', 'fan', 'wait', 'peel', 'tool', 'fingers', 'makeup', 'hair', 'clean', 'care', 'done']);
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const makeRng = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
 
@@ -152,7 +152,7 @@ export function stepSpa(state, milliseconds, input = {}) {
   const targets = spaTargets(state), target = targets[state.selected];
   if (!target || target.done || input.target !== state.selected) return;
   if(BEAUTY_STAGES.includes(state.stage)){
-    if(!target.color)target.color=state.beautyColor[state.stage]||'#f1e4cf';target.progress=clamp(target.progress+dt/target.duration,0,1);if(target.progress<1)return;
+    target.color=state.beautyColor[state.stage]||'#f1e4cf';target.progress=clamp(target.progress+dt/target.duration,0,1);if(target.progress<1)return;
     target.done=true;award(state,1,{part:state.stage,target:{...target}});const next=targets.findIndex(p=>!p.done);if(next>=0)state.selected=next;else skipBeautyStation(state);return;
   }
   const intensity=clamp(Number(input.intensity)||1,.7,1.6),duration=target.duration*(state.stage==='tool'?.85:1);
@@ -168,7 +168,7 @@ export function stepSpa(state, milliseconds, input = {}) {
   if (next >= 0) state.selected = next;
   else if (state.stage === 'face') setStage(state, 'apply');
   else if (state.stage === 'tool') setStage(state, 'fingers');
-  else setStage(state,'clean');
+  else setStage(state,'makeup');
 }
 
 export function spaProgress(state) {

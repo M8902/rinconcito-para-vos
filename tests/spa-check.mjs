@@ -16,7 +16,7 @@ for(let round=1;round<=5;round++){
  if(round===2){for(let i=0;i<12;i++)peelMask(s,.095,-1);assert(s.peelSide===-1,'right edge');}
  else if(round===3){for(let i=0;s.stage==='peel'&&i<100;i++)advance({held:true,accessible:true});}
  else{for(let i=0;i<12;i++)peelMask(s,.095,1);assert(s.peelSide===1,'left edge');}
- assert(s.stage==='tool'&&s.peel===1,'peel');extractStage();assert(s.stage==='fingers','fingers');extractStage();assert(s.stage==='clean','clean');for(const station of ['clean','makeup','hair','care']){assert(s.stage===station,'station '+station);if(station==='hair')assert(setBeautyColor(s,'#9b77c8'),'tint');extractStage();}assert(s.stage==='done','finish');
+ assert(s.stage==='tool'&&s.peel===1,'peel');extractStage();assert(s.stage==='fingers','fingers');extractStage();assert(s.stage==='makeup','makeup');for(const station of ['makeup','hair','clean','care']){assert(s.stage===station,'station '+station);if(station==='hair')assert(setBeautyColor(s,'#9b77c8'),'tint');extractStage();}assert(s.stage==='done','finish');
  assert(s.total-before===goal&&s.routinePoints===goal,'exact scoring');assert(flinches>oldF,'flinch per round');assert(s.extracted===s.face.length+s.tool.length+s.fingers.length,'extraction count');assert(s.beauty.hair.every(p=>p.done&&p.color==='#9b77c8'),'all hair tinted');
  for(let i=0;i<160;i++)advance({held:false});assert(s.stage==='done','results persist');assert(nextSpaRoutine(s),'next routine');
 }
@@ -32,3 +32,5 @@ for(const size of [180,320,640,900]){
 }
 assert(isSpaTap({target:0,start:{x:30,y:20},began:0},{x:31,y:22},110),'simple click');assert(!isSpaTap({target:0,start:{x:30,y:20},began:0},{x:60,y:20},110),'drag');assert(!isSpaTap({target:0,start:{x:30,y:20},began:0},{x:30,y:20},500),'long hold');
 console.log('Hit-testing and click tests passed');
+
+assert(s.beauty.makeup.length===14,'expanded makeup');

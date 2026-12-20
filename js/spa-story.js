@@ -1,0 +1,9 @@
+// Chapters of the couple's Spa story. No game time runs until a chapter is dismissed.
+export const SPA_CHAPTERS=Object.freeze({
+ face:{number:'01',label:'Una tarde cualquiera',title:'DÍA DE SPA',body:'Dante estaba tranquilo, descansando en casa. Pensaba que iba a pasar el día sin hacer nada… pero ella tenía otros planes.',quote:'Amor, vení un segundo… ¿te puedo sacar los puntos negros?',button:'Empezar el día de spa'},
+ makeup:{number:'02',label:'Un pequeño cambio de planes',title:'No había terminado…',body:'Dante pensó que por hoy habían terminado. Se acomodó en la almohada, listo para volver a descansar. Pero estaba equivocado: su hermosa novia quería maquillarlo.',quote:'Amor, dejame maquillarte. ¡Te va a quedar re lindo!',button:'Abrir el maquillaje'},
+ hair:{number:'03',label:'La siguiente sorpresa',title:'¿Y si probamos otro color?',body:'Dante pensó que hasta acá llegaba. Pero se volvió a equivocar. Desde el otro lado de la habitación, escuchó una voz que conocía demasiado bien…',quote:'Amor, ¿te puedo teñir el pelo, porfa?',button:'Elegir el tinte'},
+ clean:{number:'04',label:'Un ratito de mimos',title:'El último tratamiento (ahora sí)',body:'Con su look nuevo y el pelo de otro color, Dante creyó que por fin podía descansar. Ella apareció con sus cremitas y le sonrió.',quote:'Ahora sí, amor. Un poquito de skincare y te dejo tranquilo.',button:'Empezar el skincare'},
+ done:{number:'05',label:'Fin de una tarde juntos',title:'Todo por verla feliz',body:'Dante había sobrevivido a los granitos, la mascarilla, el maquillaje y el tinte. Al final, no estuvo tan mal. Había pasado una tarde entera con su persona favorita.',quote:'Bueno, amor… pero mañana me dejás dormir, ¿sí?',button:'Ver cómo quedó ♡'}
+});
+export function chapterKey(round,stage){return SPA_CHAPTERS[stage]?round+':'+stage:null;}
