@@ -1,5 +1,5 @@
 import {BEAUTY_STAGES,BEAUTY_PALETTES,createSalonArt} from './spa-salon.js?v=20261220-head';
-import { loadPlayerHands } from './player-hands.js?v=20261218-c';
+import { loadSpaHands,drawSpaHand,squeezePose,easePressure } from './spa-hands.js?v=20261220-a';
 import { createSpaAudio } from './spa-audio.js?v=20261220-c';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
 import { SPA_STAGES, setBeautyColor, skipBeautyStation, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-hit';
@@ -81,7 +81,7 @@ const loadImage = src => new Promise((resolve, reject) => { const image = new Im
 
 /** Pixel spa: one pausable clock, direct gestures and equivalent accessible actions. */
 export async function createNoseSpaGame(container, { onUpdate = () => {}, onToast = () => {} } = {}) {
-  const [portrait,hands,worldProps]=await Promise.all([loadImage(PORTRAIT_URL),loadPlayerHands('ella'),loadWorldProps()]);
+  const [portrait,hands,worldProps]=await Promise.all([loadImage(PORTRAIT_URL),loadSpaHands(),loadWorldProps()]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Spa de Dante');
   root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
@@ -159,7 +159,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     if (particles.length > 60) particles.splice(0, particles.length - 60);
   }
   function vibrate(pattern){if(!muted&&!reducedMotion)try{navigator.vibrate?.(pattern);}catch{}}
-  function react(kind,message,at,ms){reaction={kind,text:message,at,born:state.elapsed,until:state.elapsed+ms};say(message);}
+  function react(kind,message,at,ms){reaction={kind,text:message,at,stage:state.stage,born:state.elapsed,until:state.elapsed+ms};say(message);}
   function consumeEvents(){
    const events=state.events.splice(0);
    for(const e of events){
@@ -171,7 +171,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
      const mask=e.part==='mask',deep=!mask&&e.target.kind==='stubborn';
      audio.play(mask?'peel':deep?'popDeep':'pop');vibrate(mask?[12,24,22]:deep?[22,20,12]:15);
      if(mask){maskReceipt=state.elapsed+8500;spray(width*.65,height*.58);react('relief','¡Ta, salió toda!',null,1800);}
-     else{const at=targetPosition(e.target,e.part);spray(at.x,at.y);pops.push({...at,length:e.target.length,born:state.elapsed,life:850});if(pops.length>10)pops.shift();
+     else{const at=targetPosition(e.target,e.part);spray(at.x,at.y);pops.push({...at,stage:e.part,length:e.target.length,born:state.elapsed,life:850});if(pops.length>10)pops.shift();
       if(!reaction||reaction.kind!=='ouch'||reaction.until<state.elapsed)react('relief',RELIEF[(state.extracted-1)%RELIEF.length],at,1050);}
      releaseHold();
     }else if(e.type==='stage'){releaseHold();audio.play('stage');if(!reaction||reaction.until<state.elapsed)say(COPY[e.stage].hint);}
@@ -407,27 +407,69 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       if (active) { ctx.strokeStyle = '#fff6e9'; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const wave = reducedMotion ? 0 : Math.sin(clockTime * .008 + i) * 6; ctx.beginPath(); ctx.moveTo(x - 55, y - 24 + i * 15); ctx.quadraticCurveTo(x - 30, y - 35 + i * 15 + wave, x - 5, y - 25 + i * 15); ctx.stroke(); } }
     }
   }
-  function drawHands() {
-    if (paused || ['wait', 'done'].includes(state.stage)) return;
-    const targets = spaTargets(state), target = targets[state.selected], position = hold?.accessible && target ? targetPosition(target) : pointer && pointerVisibleUntil > clockTime ? pointer : null;
-    const active=Boolean(hold),showTool=['apply','fan','tool',...BEAUTY_STAGES].includes(state.stage),retreat=reaction?.kind==='ouch'&&state.elapsed-reaction.born<420&&reaction.at;
-    let x = position?.x ?? width * .76, y = position?.y ?? height * .73;
-    if (hold?.accessible && !target) { x = noseRect.x + noseRect.w * (.2 + (state.stage === 'apply' ? (Math.floor(clockTime / 110) % 7) / 10 : .5)); y = noseRect.y + noseRect.h * (state.stage === 'apply' ? .2 + (Math.floor(clockTime / 550) % 4) / 5 : .65); }
-    const frame=hands.frames[active?'mano_agarrando':'mano_reposo'],desktop=matchMedia('(pointer: fine)').matches,handSize=desktop?clamp(width*.105,34,60):clamp(width*.18,38,65),handHeight=handSize*frame.h/frame.w;
-    if(retreat&&!reducedMotion){
-      const t=clamp((state.elapsed-reaction.born)/420,0,1),center=reaction.at,gap=19+65*t;
-      for(const dir of [-1,1]){ctx.save();ctx.globalAlpha=1-t*.8;ctx.translate(center.x+dir*gap,center.y+9+25*t);ctx.scale(dir===1?-1:1,1);ctx.rotate(-.42);ctx.drawImage(hands.frames.mano_agarrando.image,-handSize*.24,0,handSize,handHeight);ctx.restore();}
+  function drawHands(){
+    if(paused||['wait','done'].includes(state.stage))return;
+    const stage=state.stage,targets=spaTargets(state),target=targets[state.selected];
+    const active=Boolean(hold),desktop=matchMedia('(pointer: fine)').matches;
+    const handSize=desktop?clamp(width*.087,29,51):clamp(width*.15,34,54);
+    const hand=(name,x,y,w=handSize,options={})=>drawSpaHand(ctx,hands,name,x,y,w,options);
+    const isPinch=stage==='face'||stage==='fingers',twoHands=stage==='fingers';
+    const opposite=x=>x<width*.42;
+    const drawSqueeze=(at,progress,withdraw=0)=>{
+      const pose=squeezePose(progress,twoHands),motion=reducedMotion?0:withdraw;
+      const spread=pose.gap+motion*25,down=motion*17;
+      // Anchor the fingertips, rather than the wrist, to the targeted pore.
+      if(twoHands&&pose.frame==='pair'&&motion<.08){
+        hand('pair',at.x,at.y+3,handSize*1.78,{flatten:1-.07*pose.pressure});return;
+      }
+      if(twoHands){
+        const frame=pose.frame==='pair'?'pinch':pose.frame;
+        for(const dir of [-1,1])hand(frame,at.x+dir*spread,at.y+3+down,handSize*.84,{flip:dir===1,rotation:dir*(.08+motion*.14),alpha:1-motion*.7,flatten:1-.09*pose.pressure});
+      }else{
+        const flip=opposite(at.x),dir=flip?1:-1;
+        hand(pose.frame,at.x+dir*(spread*.45),at.y+1+down,handSize,{flip,rotation:dir*motion*.16,alpha:1-motion*.7,flatten:1-.08*pose.pressure});
+      }
+    };
+    const retreat=reaction?.kind==='ouch'&&reaction.stage===stage&&reaction.at&&state.elapsed-reaction.born<430;
+    if(retreat&&isPinch){drawSqueeze(reaction.at,.48,easePressure((state.elapsed-reaction.born)/430));return;}
+    const lastPop=pops.at(-1),popAge=lastPop?state.elapsed-lastPop.born:Infinity;
+    if(!active&&isPinch&&lastPop?.stage===stage&&popAge<270){drawSqueeze(lastPop,1,easePressure(Math.max(0,popAge-45)/225));return;}
+    const validHold=active&&target&&!target.done&&hold.target===state.selected&&state.elapsed>=state.flinchUntil;
+    const position=validHold?targetPosition(target):pointer&&pointerVisibleUntil>clockTime?pointer:null;
+    if(isPinch){
+      if(validHold){drawSqueeze(position,target.progress);return;}
+      if(position){const i=targetAt(position),at=i>=0?targetPosition(targets[i]):position;
+        hand(i>=0?'point':'hover',at.x+(opposite(at.x)?6:-6),at.y+5,handSize*.88,{flip:opposite(at.x),alpha:.92});}
       return;
     }
-    if ((state.stage === 'face' || state.stage === 'fingers') && active && target) {
-      const center=targetPosition(target),gap=Math.max(9,handSize*.53-target.progress*handSize*.31-((hold?.intensity||1)-1)*5);
-      for (const direction of [-1, 1]) { ctx.save(); ctx.translate(center.x + direction * gap, center.y + 9); ctx.scale(direction === 1 ? -1 : 1, 1); ctx.rotate(-.42); ctx.drawImage(frame.image, -handSize * .24, 0, handSize, handHeight); ctx.restore(); }
-    } else {
-      ctx.save(); ctx.translate(x + (showTool ? 24 : 9), y + (showTool ? 30 : 10)); ctx.rotate(showTool ? -.4 : -.18); ctx.drawImage(frame.image, -handSize * .3, 0, handSize, handHeight); ctx.restore();
+    let at=position;
+    if(active&&hold.accessible&&!target){
+      if(stage==='apply'){const cell=state.mask.find(p=>!p.painted);at=cell?{x:noseRect.x+cell.x*noseRect.w,y:noseRect.y+cell.y*noseRect.h}:null;}
+      else at={x:noseRect.x+noseRect.w*.5,y:noseRect.y+noseRect.h*.55};
     }
-    if (showTool) drawTool(x, y, active);
+    if(stage==='peel'){
+      const side=state.peelSide||hold?.peelSide||1;
+      const edge=noseRect.x+noseRect.w*(side===1?state.peel:1-state.peel);
+      const lip=state.peel>.015?Math.min(noseRect.w*.64,noseRect.w*state.peel*.84+7):0;
+      if(active)hand('peel',edge-side*lip*.84,noseRect.y+noseRect.h*.42,handSize*1.06,{flip:side===-1,rotation:side*-.10});
+      else if(at)hand('open',at.x,at.y,handSize*.9,{flip:opposite(at.x)});
+      return;
+    }
+    if(!at)return;
+    const flip=opposite(at.x),dir=flip?-1:1,oscillate=active&&!reducedMotion?Math.sin(clockTime*.018):0;
+    if(stage==='tool'){drawTool(at.x,at.y,validHold);hand('pinch',at.x+17,at.y+35,handSize*.74,{rotation:-.12});return;}
+    if(stage==='fan'){drawTool(at.x,at.y,active);hand('pinch',at.x+4,at.y+41,handSize*.78,{rotation:-.1});return;}
+    if(stage==='apply'){drawTool(at.x,at.y,active);hand('pinch',at.x+13,at.y+28,handSize*.75,{rotation:-.08});return;}
+    if(stage==='clean'){hand('wipe',at.x+oscillate*3,at.y+2,handSize*1.03,{flip,rotation:oscillate*.06});return;}
+    if(stage==='makeup'){hand('brush',at.x+oscillate*3,at.y,handSize*1.18,{flip,rotation:dir*oscillate*.09});return;}
+    if(stage==='hair'){hand('dye',at.x+oscillate*2,at.y+oscillate*3,handSize*1.13,{flip,rotation:dir*oscillate*.06});return;}
+    if(stage==='care'){
+      const phase=clockTime*.013,dx=active&&!reducedMotion?Math.cos(phase)*4:0,dy=active&&!reducedMotion?Math.sin(phase)*3:0;
+      hand(active?'massage':'swipe',at.x+dx,at.y+dy,handSize*1.03,{flip,rotation:oscillate*.07});return;
+    }
+    hand('hover',at.x,at.y,handSize,{flip});
   }
-  function drawBeauty(){
+    function drawBeauty(){
     if(!beauty())return;for(const [i,p]of spaTargets(state).entries()){const at=targetPosition(p),selected=i===state.selected;
       if(p.done){if(state.stage==='clean'||state.stage==='care'){ctx.fillStyle='#f6e5bb';ctx.fillRect(at.x-4,at.y,9,1);ctx.fillRect(at.x,at.y-4,1,9);}continue;}
       ctx.strokeStyle=selected?'#fff0cf':'#e6a0bb';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(at.x,at.y,selected?12:7,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
@@ -449,7 +491,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
    for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.age/p.life);if(p.kind==='heart')heart(p.x,p.y,10,p.color);else{ctx.fillStyle=p.color;ctx.fillRect(p.x-4,p.y-1,8,2);ctx.fillRect(p.x-1,p.y-4,2,8);}}
    ctx.globalAlpha=1;drawHands();drawExtrusions();
     if(pointer&&!hold){const i=targetAt(pointer);if(i>=0){const at=targetPosition(spaTargets(state)[i]);ctx.strokeStyle='#fff1d6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(at.x,at.y,12,0,Math.PI*2);ctx.stroke();}}
-   for(const p of pops){const t=clamp((state.elapsed-p.born)/p.life,0,1);if(t>=1)continue;const rise=reducedMotion?12:12+42*t;
+   for(const p of pops){const t=clamp((state.elapsed-p.born)/p.life,0,1);if(t>=1||p.stage!==state.stage)continue;const rise=reducedMotion?12:12+42*t;
     plugArt(p.x+Math.sin(t*3)*9,p.y-rise,7+p.length*6,3,1-t);ctx.globalAlpha=1-t;ctx.fillStyle='#fff0cb';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('+1',p.x+18,p.y-rise-6);ctx.globalAlpha=1;}
    drawCharacterCard();drawReceipt();
   }

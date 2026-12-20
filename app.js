@@ -923,7 +923,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-polish') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261220-polish');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-bordo') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261220-polish');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);
