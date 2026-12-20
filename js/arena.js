@@ -3,6 +3,7 @@ import { getLevelConfig } from './progress.js?v=20261219-e';
 import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-g';
 import { SoftwareRenderer } from './software-renderer.js?v=20261219-f';
 import { createEffects } from './sound-effects.js?v=20261218-c';
+import { arenaTheme,sectorPlan,paintArenaSky,PICKUP_RULES,activeEffects,applyPickup,nextStreak,directionLabel } from './arena-expansion.js?v=1';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
 // The arena grows at levels 4 and 6. Its actors remain capped while the
@@ -54,37 +55,10 @@ const CSS = `
 @media(prefers-reduced-motion:reduce){.dante-arena .arena-tool.is-acting{animation:none}.dante-arena .arena-banner,.dante-arena .arena-target-hint{transition:none}}
 `;
 
-function makeNightSky() {
-  const canvas = document.createElement('canvas'); canvas.width = 2048; canvas.height = 1024;
-  const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
-  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  gradient.addColorStop(0, '#0d1426'); gradient.addColorStop(.46, '#232b46');
-  gradient.addColorStop(.62, '#493246'); gradient.addColorStop(1, '#152333');
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // Fixed star positions keep the sky still while the neighborhood regenerates.
-  for (let i = 0; i < 240; i++) {
-    const x = (i * 487 + i * i * 13) % 2048, y = 35 + (i * 179 + i * i * 7) % 460;
-    ctx.fillStyle = ['#aeb4cf', '#e5cba4', '#808caa'][i % 3];
-    ctx.fillRect(x, y, i % 9 === 0 ? 4 : 2, i % 9 === 0 ? 4 : 2);
-    if (i % 21 === 0) { ctx.fillRect(x - 3, y + 1, 8, 1); ctx.fillRect(x + 1, y - 3, 1, 8); }
-  }
-  ctx.fillStyle = '#e8d7ad'; ctx.fillRect(1510, 180, 72, 72); ctx.fillRect(1500, 190, 92, 52); ctx.fillRect(1520, 170, 52, 92);
-  ctx.fillStyle = '#cbbfa2'; ctx.fillRect(1521, 190, 12, 16); ctx.fillRect(1552, 216, 18, 12); ctx.fillRect(1540, 239, 11, 8);
-  for (let layer = 0; layer < 3; layer++) {
-    const step = [115, 91, 73][layer], base = 640 + layer * 80;
-    for (let x = 0, i = 0; x < 2048 + step; x += step, i++) {
-      const h = 70 + (i * 47 + layer * 31) % 125;
-      ctx.fillStyle = ['#2b3048', '#242b3e', '#1a2933'][layer];
-      ctx.fillRect(x, base - h, step - 4, h + 350); ctx.fillRect(x - 2, base - h - 5, step, 6);
-      ctx.fillRect(x + step * .2, base - h - 20, 8, 20);
-      if (layer === 0) for (let wx = x + 14; wx < x + step - 10; wx += 24) for (let wy = base - h + 18; wy < base; wy += 29) {
-        if ((i + wx + wy) % 7 < 3) { ctx.fillStyle = '#b18a68'; ctx.fillRect(wx, wy, 7, 10); }
-      }
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  texture.mapping = THREE.EquirectangularReflectionMapping; texture.magFilter = THREE.NearestFilter; texture.minFilter = THREE.LinearFilter;
-  return texture;
+function makeNightSky(theme){
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+ const ctx=canvas.getContext('2d');paintArenaSky(ctx,theme,1024,512);
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.mapping=THREE.EquirectangularReflectionMapping;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.LinearFilter;return texture;
 }
 
 /**
@@ -107,6 +81,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let playerHands = null;
   let worldAtlas = null;
   let scenery = [];
+  let theme=arenaTheme(1,mode),lampLights=0,landmarks=[];
   let disposed = false;
   let paused = false;
   let started = false;
@@ -198,7 +173,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   const lookElement = $('.arena-look');
 
   const scene = new THREE.Scene();
-  const skyTexture = makeNightSky();
+  let skyTexture=makeNightSky(theme);
   scene.background = skyTexture;
   scene.fog = new THREE.Fog('#20273b', 27, 67);
   const camera = new THREE.PerspectiveCamera(67, 1, 0.08, 95);
@@ -222,8 +197,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   renderer.domElement.tabIndex = 0;
   renderer.domElement.setAttribute('aria-label', `${shoot ? 'Juego de los Dantes: WASD, mouse y clic.' : 'Atrápame: acercate a Dante por atrás y hacé clic para agarrar.'} ${maxJumps === 2 ? 'Doble salto con espacio.' : 'Salto con espacio.'}`);
   root.prepend(renderer.domElement);
-  scene.add(new THREE.HemisphereLight('#b9caff', '#263d34', 1.65));
-  const sunLight = new THREE.DirectionalLight('#f4bd82', 1.75);
+  scene.add(new THREE.HemisphereLight('#c6d7ff','#344438',1.85));
+  const sunLight = new THREE.DirectionalLight('#f4d4af',1.25);
   sunLight.position.set(-12, 22, 9);
   scene.add(sunLight);
   scene.add(world);
@@ -405,9 +380,10 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function lampGlow(x, z) {
-    const glow = mesh('circle', x, .047, z, 4.4, 4.4, 1, '#e6b16f', world, .11, true);
+    const glow = mesh('circle', x, .047, z, 5.4, 5.4, 1, theme.lamp, world, .11, true);
     glow.rotation.x = -Math.PI / 2;
-    const inner = mesh('circle', x, .048, z, 2.4, 2.4, 1, '#f1c17c', world, .08, true);
+    const inner = mesh('circle', x, .048, z, 2.4, 2.4, 1, theme.lamp, world, .13, true);
+    if(renderMode==='webgl'&&lampLights<3){const light=new THREE.PointLight(theme.lamp,10,8,2);light.position.set(x,2.9,z);world.add(light);lampLights++;}
     inner.rotation.x = -Math.PI / 2;
   }
 
@@ -427,7 +403,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     pickups = [];
     effects = [];
     obstacles = [];
-    coverObjects = [];
+    coverObjects=[];landmarks=[];lampLights=0;
     scene.remove(world);
     world.clear();
     world = new THREE.Group();
@@ -437,43 +413,39 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   function makeGarden() {
     renderDirty = true;
     clearLevel();
-    mapSize = getLevelConfig(level).mapSize;
-    worldSide = CELL * mapSize;
+    mapSize=getLevelConfig(level).mapSize;
+    const plan=sectorPlan(mapSize,level,mode);
+    if(theme!==plan.theme){theme=plan.theme;const old=skyTexture;skyTexture=makeNightSky(theme);scene.background=skyTexture;old.dispose();}
+    scene.fog.color.set(theme.fog);sunLight.color.set(theme.lamp);
+    worldSide=CELL*mapSize;
     const half = worldSide / 2;
     scene.fog.near = worldSide * .42;
     scene.fog.far = worldSide * 1.28;
     camera.far = Math.max(95, worldSide * 1.6);
     camera.updateProjectionMatrix();
-    mesh('box', 0, -.3, 0, worldSide + 5, .6, worldSide + 5, '#28473e');
+    mesh('box', 0, -.3, 0, worldSide + 5, .6, worldSide + 5, theme.grass);
     // The wide slate lanes remain connected around every randomized sector.
     for (let line = 0; line <= mapSize; line++) {
       const p = -half + line * CELL;
-      mesh('box', p, .014, 0, 1.8, .025, worldSide, '#515260');
-      mesh('box', 0, .016, p, worldSide, .027, 1.8, '#515260');
-      mesh('box', p - .87, .029, 0, .08, .018, worldSide, '#86777c');
-      mesh('box', 0, .031, p - .87, worldSide, .018, .08, '#86777c');
+      mesh('box', p, .014, 0, 1.8, .025, worldSide, theme.path);
+      mesh('box', 0, .016, p, worldSide, .027, 1.8, theme.path);
+      mesh('box', p - .87, .029, 0, .08, .018, worldSide, theme.curb);
+      mesh('box', 0, .031, p - .87, worldSide, .018, .08, theme.curb);
     }
     for (const [x, z, w, d] of [[0,-half-.6,worldSide+1.2,1.2],[0,half+.6,worldSide+1.2,1.2],[-half-.6,0,1.2,worldSide+1.2],[half+.6,0,1.2,worldSide+1.2]]) {
       mesh('box', x, .4, z, w, .8, d, '#233b36');
       mesh('box', x, .82, z, w + .08, .12, d + .08, '#52655a');
     }
 
-    const sectorOrder = Array.from({ length: mapSize * mapSize }, (_, index) => index);
-    for (let index = sectorOrder.length - 1; index > 0; index--) {
-      const other = Math.floor(Math.random() * (index + 1));
-      [sectorOrder[index], sectorOrder[other]] = [sectorOrder[other], sectorOrder[index]];
-    }
-    const landmark = (mapSize - 2) * mapSize + Math.floor((mapSize - 1) / 2);
-    const lookoutCount = Math.min(18, Math.max(5, Math.round(mapSize * mapSize * .13)));
-    const lookouts = new Set([landmark, ...sectorOrder.filter(index => index !== landmark).slice(0, lookoutCount - 1)]);
+    const {landmark,sectors}=plan;
     // A welcoming landmark gives the first clearing a recognizable silhouette.
-    addProp('arch', 0, half - 7, 4.6);
+    addProp('arch',0,half-7,4.6);landmarks.push({x:0,z:half-7});
     addProp('lamp', -2.3, half - 3.9, 3.5); lampGlow(-2.3, half - 3.9);
     addProp('flowers', 2.3, half - 3.7, .95);
     for (let row = 0; row < mapSize; row++) for (let col = 0; col < mapSize; col++) {
       const x = -half + CELL * (col + .5), z = -half + CELL * (row + .5);
       const sector = row * mapSize + col;
-      const kind = lookouts.has(sector) ? 5 : Math.floor(Math.random() * 5);
+      const kind=sectors[sector];
       if (kind === 0 || kind === 3) {
         const h = kind === 0 ? 1.3 : 1.7, offset = random(-.35, .35);
         const box = addObstacle(x + offset, z, 1.8, 1.7, h, kind === 0 ? '#785b50' : '#75515c');
@@ -505,9 +477,24 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
         mesh('box', x, 1.3, z - .7, 2.8, .13, .8, '#78916b'); addMasonry(wall, '#54745c');
         addProp('cypress', x, z - .7, 2.7, .35);
         if (sector % 3 === 0) addProp('flowers', x + 1.5, z + 1.5, .85);
+      } else if(kind===5){
+        const roof=addLookout(x,z,Math.floor(Math.random()*4),sector===landmark?6:4+Math.floor(Math.random()*3));
+        if(sector%2===0)addProp('cafe',roof.x,roof.z,2.4,roof.top+.035);
+        if(sector===landmark)landmarks.push({x,z});
+      } else if(kind===6){
+        addObstacle(x,z,3.5,3.5,.32,theme.stone,'platform');mesh('box',x,.34,z,3.1,.04,3.1,theme.water);
+        for(const [dx,dz,w,d]of [[0,-1.64,3.45,.20],[0,1.64,3.45,.20],[-1.64,0,.20,3.45],[1.64,0,.20,3.45]])mesh('box',x+dx,.42,z+dz,w,.17,d,theme.curb);
+        addObstacle(x,z,.68,.68,.95,theme.stone,'platform');mesh('box',x,1.03,z,1,.13,1,theme.curb);mesh('diamond',x,1.27,z,.27,.42,.27,theme.water,world,1,true);
+        if(landmarks.length<6)landmarks.push({x,z});
+      } else if(kind===7){
+        const stall=addObstacle(x,z,2.8,1.8,1.5,theme.stone,'box');if(addProp('cafe',x,z,2.65))stall.object.visible=false;
+        else{mesh('box',x,1.8,z,3,.45,2.05,theme.accent);mesh('box',x,.85,z+.91,1.6,.55,.04,theme.lamp,world,1,true);}
+        const step=addObstacle(x,z+1.45,1.45,.70,.46,theme.curb,'platform');mesh('box',step.x,.49,step.z,1.48,.05,.74,theme.accent);
+        if(landmarks.length<6)landmarks.push({x,z});
       } else {
-        const roof = addLookout(x, z, Math.floor(Math.random() * 4), sector === landmark ? 6 : 4 + Math.floor(Math.random() * 3));
-        if (sector % 2 === 0) addProp('cafe', roof.x, roof.z, 2.5, roof.top + .035);
+        mesh('box',x,.027,z,4.25,.045,4.25,theme.path);mesh('box',x,.056,z,3.6,.025,3.6,theme.grass);
+        const seat=addObstacle(x-1.15,z+.75,1.5,.65,.55,theme.stone,'platform');if(addProp('bench',seat.x,seat.z,.9))seat.object.visible=false;
+        addProp('flowers',x+1.3,z-1.15,1.1);
       }
       // Lamps stand in open corners rather than in the walking lanes.
       if (row % 3 === 1 && col % 3 === 1) {
@@ -1237,7 +1224,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
           ammo = shoot ? 24 : 0;
           clearInput();
           makeGarden();
-          showBanner(`Nivel ${level} · ${getLevelConfig(level).target} ${shoot ? 'Dantes' : 'agarradas'}`, 2);
+          showBanner('Nivel '+level+' · '+theme.name,2.4);
           emit();
         }
       } else {
