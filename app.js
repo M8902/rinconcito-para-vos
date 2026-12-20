@@ -539,13 +539,13 @@ const gameCopy = {
   },
   spa: {
     title: GAME_NAMES.spa,
-    tagline: 'Dos granitos, una mascarilla y una nariz para dejar impecable.',
-    description: 'Primero sacale dos granitos de la cara a Dante. Después aplicá la mascarilla negra en la nariz, ventilala, saltá los 10 minutos y despegala. Terminá con la herramienta y con los dedos.',
+    tagline: 'Una nariz para limpiar y un Dante que se queja.',
+    description: 'Sacale los granitos a Dante, aplicá la mascarilla negra, ventilala y despegala para ver lo que salió. Terminá con la herramienta y los dedos. Algunos puntos son más tercos y Dante te va a sacar la mano cuando le duela.',
     face: 'spa-face',
     progress: 'PUNTOS',
     desktop: 'Mantené el clic para apretar y arrastrá para pintar y despegar. También podés usar los botones de cada paso con <kbd>Tab</kbd>, <kbd>Enter</kbd> o <kbd>Espacio</kbd>.',
-    mobile: 'Tocá y mantené sobre los granitos. Deslizá el dedo para aplicar la mascarilla y después arrancarla. Cada paso muestra su herramienta.',
-    progression: 'Cada limpieza completa suma 10 puntos. Las metas suben a 10, 20, 30… y aparecen nuevos puntitos para seguir jugando. El botón «Saltar 10 minutos» seca la mascarilla sin esperar.',
+    mobile: 'Mantené o pellizcá con dos dedos. Deslizá para pintar la mascarilla y tirá desde un borde. Si Dante protesta, volvé a apretar cuando se calme.',
+    progression: 'Cada ronda trae más puntos negros y distintas resistencias. Las metas suben a 10, 20, 30… Compará el antes y después. «Saltar 10 minutos» seca la mascarilla sin esperar.',
     helper: 'Seguí los pasos de arriba. Jugás con las manos de Ella y la cara siempre es Dante.'
   },
   platform: {
@@ -923,7 +923,7 @@ async function prepareGame() {
       onUpdate: (state) => { if (token === session && currentMode === mode) updateGameState(state); },
       onToast: (message) => { if (token === session && currentMode === mode) showToast(message); }
     };
-    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261219-j') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261219-j');
+    const module = mode === 'spa' ? await import('./js/nose-spa.js?v=20261220-c') : mode === 'platform' ? await import('./js/platformer.js?v=20261219-j') : mode === 'buddy' ? await import('./js/buddy.js?v=20261219-j') : mode === 'cats' ? await import('./js/cats-walk.js?v=20261219-j') : await import('./js/arena.js?v=20261219-j');
     if (token !== session || currentMode !== mode) return;
     const factory = mode === 'spa' ? module.createNoseSpaGame : mode === 'platform' ? module.createPlatformerGame : mode === 'buddy' ? module.createBuddyGame : mode === 'cats' ? module.createCatsGame : module.createArenaGame;
     const handle = await factory(gameMount, options);

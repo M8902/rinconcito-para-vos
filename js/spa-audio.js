@@ -2,7 +2,7 @@
 // No samples, voices or realistic extraction sounds. One lazy effects context.
 const MASTER_LEVEL = 0.18;
 const MAX_GROUPS = 6;
-const COOLDOWN = Object.freeze({ pop: .12, brush: .16, fan: .32, skip: 1, peel: .18, stage: .55, complete: 1, tap: .1 });
+const COOLDOWN=Object.freeze({pop:.12,popDeep:.18,complain:.55,brush:.16, fan: .32, skip: 1, peel: .18, stage: .55, complete: 1, tap: .1 });
 export const SPA_SOUNDS = Object.freeze(Object.keys(COOLDOWN));
 
 export function createSpaAudio({ muted: initialMuted = false } = {}) {
@@ -142,9 +142,11 @@ export function createSpaAudio({ muted: initialMuted = false } = {}) {
     try {
       switch (name) {
         case 'pop':
-          tone(420, 760, .045, 0, .14);
-          tone(630, 300, .10, .025, .12, 'triangle');
-          break;
+          tone(310,800,.035,0,.17);tone(740,230,.115,.024,.18,'triangle');breath(.065,1700,650,.12,.018);break;
+        case 'popDeep':
+          tone(270,460,.07,0,.15,'triangle');tone(810,190,.135,.055,.2,'triangle');breath(.11,1700,390,.2,.045);break;
+        case 'complain':
+          tone(570,370,.12,0,.11,'triangle');tone(400,260,.12,.095,.075,'triangle');break;
         case 'brush':
           breath(.14, 1000, 780, .25);
           tone(570, 650, .09, .02, .018);
@@ -159,8 +161,7 @@ export function createSpaAudio({ muted: initialMuted = false } = {}) {
           tone(1046.5, 1046.5, .22, .52, .09);
           break;
         case 'peel':
-          breath(.23, 1300, 520, .30);
-          tone(290, 410, .11, .015, .055);
+          breath(.29,1700,440,.35);tone(210,340,.14,.015,.065);
           break;
         case 'stage':
           tone(523.25, 523.25, .15, 0, .085, 'triangle');

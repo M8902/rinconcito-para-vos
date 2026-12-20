@@ -3,43 +3,33 @@ export const SPA_STAGES = Object.freeze(['face', 'apply', 'fan', 'wait', 'peel',
 export const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const makeRng = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) | 0; return (seed >>> 0) / 4294967296; };
 
-function makeMask() {
-  const cells = [];
-  for (let row = 0; row < 7; row++) for (let column = 0; column < 11; column++) {
-    const x = (column + .5) / 11, y = (row + .5) / 7;
-    if (((x - .5) / .52) ** 2 + ((y - .51) / .56) ** 2 <= 1) cells.push({ x, y, painted: false });
-  }
-  return cells;
+export const MASK_GRID=Object.freeze({columns:23,rows:15});
+function makeMask(){
+ const cells=[];
+ for(let row=0;row<MASK_GRID.rows;row++)for(let col=0;col<MASK_GRID.columns;col++){
+  const x=(col+.5)/MASK_GRID.columns,y=(row+.5)/MASK_GRID.rows;
+  if(((x-.5)/.51)**2+((y-.51)/.54)**2<=1)cells.push({x,y,painted:false});
+ }
+ return cells;
 }
-
-function prepareRoutine(state) {
-  const random = makeRng(73841 + state.round * 977);
-  const jitter = () => (random() - .5) * .055;
-  const cheekJitter = () => (random() - .5) * .02;
-  state.stage = 'face';
-  // Face points are portrait-relative; nose points are nose-relative.
-  state.face = [
-    { id: 'cheek-left', name: 'Granito de la mejilla', x: .352 + cheekJitter(), y: .590 + cheekJitter(), progress: 0, done: false },
-    { id: 'cheek-right', name: 'Granito de la otra mejilla', x: .637 + cheekJitter(), y: .606 + cheekJitter(), progress: 0, done: false }
-  ];
-  state.tool = [
-    { id: 'tool-left', name: 'Punto de la izquierda', x: .24 + jitter(), y: .56 + jitter(), progress: 0, done: false },
-    { id: 'tool-center', name: 'Punto del centro', x: .51 + jitter(), y: .30 + jitter(), progress: 0, done: false },
-    { id: 'tool-right', name: 'Punto de la derecha', x: .77 + jitter(), y: .62 + jitter(), progress: 0, done: false }
-  ];
-  state.fingers = [
-    { id: 'fingers-left', name: 'Punto de la izquierda', x: .23 + jitter(), y: .34 + jitter(), progress: 0, done: false },
-    { id: 'fingers-center', name: 'Punto del centro', x: .49 + jitter(), y: .68 + jitter(), progress: 0, done: false },
-    { id: 'fingers-right', name: 'Punto de la derecha', x: .77 + jitter(), y: .31 + jitter(), progress: 0, done: false }
-  ];
-  state.mask = makeMask();
-  state.selected = 0;
-  state.fan = 0;
-  state.peel = 0;
-  state.autoPaint = 0;
-  state.doneTime = 0;
-  state.routinePoints = 0;
-  state.events = [{ type: 'stage', stage: 'face' }];
+function prepareRoutine(state){
+ const rng=makeRng(73841+state.round*977),extra=Math.floor((state.round-1)/2);
+ const make=(stage,positions,count)=>positions.slice(0,count).map(([x,y],i)=>{
+  const stubborn=(stage==='face'&&i===0)||(stage==='tool'&&i===2)||(stage==='fingers'&&i===1)||(i>3&&rng()<.24);
+  const kind=stubborn?'stubborn':rng()<.45?'deep':'easy',j=stage==='face'?.008:.028;
+  return {id:stage+'-'+i,name:(stage==='face'?'Granito ':'Punto negro ')+(i+1),x:x+(rng()-.5)*j,y:y+(rng()-.5)*j,kind,
+   length:(kind==='stubborn'?1.55:kind==='deep'?1.1:.7)+rng()*.45,duration:(kind==='stubborn'?1100:kind==='deep'?810:490)+Math.round(rng()*120),
+   progress:0,done:false,flinched:false};
+ });
+ state.stage='face';
+ state.face=make('face',[[.352,.590],[.637,.606],[.359,.681],[.640,.681]],Math.min(4,2+extra));
+ state.tool=make('tool',[[.17,.43],[.35,.25],[.52,.55],[.69,.30],[.82,.61],[.30,.76],[.62,.80],[.48,.13]],Math.min(8,5+extra));
+ state.fingers=make('fingers',[[.19,.63],[.35,.35],[.48,.76],[.60,.26],[.77,.49],[.71,.80],[.49,.47],[.29,.17]],Math.min(8,6+extra));
+ state.mask=makeMask();
+ state.maskPlugs=[[.18,.38],[.29,.67],[.38,.25],[.48,.52],[.59,.34],[.66,.71],[.75,.48],[.84,.30],[.50,.82],[.39,.44],[.72,.25],[.57,.15]]
+  .slice(0,Math.min(12,9+state.round)).map(([x,y])=>({x,y,length:.6+rng()*1.1,done:false,progress:0}));
+ Object.assign(state,{selected:0,fan:0,peel:0,peelSide:0,autoPaint:0,doneTime:0,routinePoints:0,routineGoal:state.face.length+state.tool.length+state.fingers.length+2,extracted:0,flinchUntil:0});
+ state.events=[{type:'stage',stage:'face'}];
 }
 
 export function createSpaSession() {
@@ -94,8 +84,9 @@ export function skipDrying(state) {
   return true;
 }
 
-export function peelMask(state, distance) {
+export function peelMask(state, distance, side=state.peelSide||1) {
   if (state.stage !== 'peel' || !Number.isFinite(distance) || distance <= 0) return false;
+  if(!state.peelSide)state.peelSide=side===-1?-1:1;
   state.peel = clamp(state.peel + distance, 0, 1);
   if (state.peel >= 1) {
     award(state, 2, { part: 'mask' });
@@ -123,10 +114,9 @@ export function stepSpa(state, milliseconds, input = {}) {
   state.elapsed += dt;
   if (state.stage === 'done') {
     state.doneTime += dt;
-    if (state.doneTime >= 2200) nextSpaRoutine(state);
     return;
   }
-  if (!input.held || dt <= 0) return;
+  if (!input.held || dt <= 0 || state.elapsed<state.flinchUntil) return;
   if (state.stage === 'apply' && input.accessible) {
     state.autoPaint += dt;
     while (state.autoPaint >= 75 && state.stage === 'apply') {
@@ -144,10 +134,14 @@ export function stepSpa(state, milliseconds, input = {}) {
   if (state.stage === 'peel' && input.accessible) { peelMask(state, dt / 1250); return; }
   const targets = spaTargets(state), target = targets[state.selected];
   if (!target || target.done || input.target !== state.selected) return;
-  const duration = state.stage === 'tool' ? 650 : state.stage === 'fingers' ? 800 : 850;
-  target.progress = clamp(target.progress + dt / duration, 0, 1);
-  if (target.progress < 1) return;
-  target.done = true;
+  const intensity=clamp(Number(input.intensity)||1,.7,1.6),duration=target.duration*(state.stage==='tool'?.85:1);
+  target.progress=clamp(target.progress+dt*intensity/duration,0,1);
+  if(target.kind==='stubborn'&&!target.flinched&&target.progress>=.48){
+   target.progress=.48;target.flinched=true;state.flinchUntil=state.elapsed+690;
+   state.events.push({type:'flinch',part:state.stage,target:{...target}});return;
+  }
+  if(target.progress<1)return;
+  target.done=true;state.extracted++;
   award(state, 1, { part: state.stage, target: { ...target } });
   const next = targets.findIndex(item => !item.done);
   if (next >= 0) state.selected = next;

@@ -1,21 +1,25 @@
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
-import { createSpaAudio } from './spa-audio.js?v=20261219-a';
+import { createSpaAudio } from './spa-audio.js?v=20261220-c';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
-import { SPA_STAGES, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261219-a';
+import { SPA_STAGES, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-c';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;
 // Portrait-relative overlay geometry, aligned to the custom sprite.
 const NOSE = { x: .414, y: .555, w: .176, h: .093 };
-const MASK_DOTS = [[.18,.38],[.29,.67],[.38,.25],[.48,.52],[.59,.34],[.66,.71],[.75,.48],[.84,.3]].map(([x,y]) => ({x,y,done:false,progress:0}));
+const BODY_URL=new URL('../assets/dante-personajes-8bit.png',import.meta.url).href;
+// Original full-body pixel sprites, exact personal atlas coordinates.
+const BODY_FRAMES=Object.freeze({idle:[608,7,266,497],wary:[131,7,246,497],ouch:[1078,7,330,496],recoil:[81,529,356,479]});
+const COMPLAINTS=['¡Ay, me dolió!','¡Pará, amor!','¡Suaveee!','¡Sacá la mano!','¡Bo, despacito!'];
+const RELIEF=['Ta, uno menos.','Bueno, ese salió.','Qué satisfacción…','Bueno, seguí, pero suave.'];
 const COPY = Object.freeze({
-  face: { name: 'Dos granitos', short: 'Granitos', hint: 'Mantené sobre cada granito para sacarlo.', action: 'Presionar', tool: 'Tus dedos', icon: 'fingers' },
+  face: { name: 'Granitos de Dante', short: 'Granitos', hint: 'Mantené o pellizcá con dos dedos. Si Dante protesta, soltá y volvé.', action: 'Presionar', tool: 'Tus dedos', icon: 'fingers' },
   apply: { name: 'Aplicá la mascarilla', short: 'Aplicar', hint: 'Pintá la nariz con el pincel hasta cubrirla.', action: 'Aplicar', tool: 'Mascarilla', icon: 'brush' },
   fan: { name: 'Un poquito de aire', short: 'Ventilar', hint: 'Mové el abanico o mantené para ventilar.', action: 'Ventilar', tool: 'Abanico', icon: 'fan' },
   wait: { name: 'A esperar que se seque', short: 'Esperar', hint: 'Podés adelantar los 10 minutos con el botón.', action: 'Saltar 10 minutos', tool: 'Reloj', icon: 'clock' },
-  peel: { name: 'Despegá la mascarilla', short: 'Despegar', hint: 'Agarrá un borde y arrastrá hacia afuera.', action: 'Despegar', tool: 'Mascarilla seca', icon: 'mask' },
-  tool: { name: 'Ahora, la herramienta', short: 'Herramienta', hint: 'Centrala sobre un punto y mantené.', action: 'Extraer', tool: 'Herramienta', icon: 'loop' },
-  fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Mantené sobre un punto para juntar los dedos.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
-  done: { name: 'Rutina completa', short: 'Listo', hint: 'Diez puntos más. Ya preparamos otra ronda.', action: 'Otra ronda', tool: '¡Listo!', icon: 'spark' }
+  peel: { name: 'Despegá la mascarilla', short: 'Despegar', hint: 'Agarrá un borde y tirá hacia afuera. Mirá lo que queda pegado.', action: 'Despegar', tool: 'Mascarilla seca', icon: 'mask' },
+  tool: { name: 'Ahora, la herramienta', short: 'Herramienta', hint: 'Centrala sobre un punto y mantené. Algunos son más tercos.', action: 'Extraer', tool: 'Herramienta', icon: 'loop' },
+  fingers: { name: 'Los últimos, con los dedos', short: 'Dedos', hint: 'Mantené o juntá dos dedos hasta que salga.', action: 'Apretar', tool: 'Tus dedos', icon: 'fingers' },
+  done: { name: 'Rutina completa', short: 'Listo', hint: 'Mirá cómo quedó Dante. Otra ronda cuando quieras.', action: 'Otra ronda', tool: '¡Listo!', icon: 'spark' }
 });
 
 const ICONS = {
@@ -55,6 +59,14 @@ const CSS = `
 .spa-game .spa-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .spa-game.is-compact .spa-heading{padding:9px 9px 8px;gap:6px}.spa-game.is-compact .spa-heading h2{font-size:16px}.spa-game.is-compact .spa-round{font-size:8px;padding:4px 6px}.spa-game.is-compact .spa-hint{font-size:9px;line-height:1.45;min-height:26px}.spa-game.is-compact .spa-body{grid-template-columns:minmax(0,1fr) 71px}.spa-game.is-compact .spa-tray{padding:9px 5px;gap:8px}.spa-game.is-compact .spa-tool{border-radius:12px;padding:9px 3px;gap:5px}.spa-game.is-compact .spa-tool svg{width:29px;height:31px}.spa-game.is-compact .spa-tool strong{font-size:8px;line-height:1.35;overflow-wrap:anywhere}.spa-game.is-compact .spa-progress-label{font-size:8px}.spa-game.is-compact .spa-action{font-size:9px;padding:8px 3px;border-radius:10px;min-height:48px}.spa-game.is-compact .spa-targets{gap:4px;top:8px;left:8px}.spa-game.is-compact .spa-target{width:44px;min-height:44px;font-size:10px}.spa-game.is-compact .spa-access-hint{font-size:7px}.spa-game.is-compact .spa-caption{font-size:8px;left:7px;bottom:8px;max-width:calc(100% - 14px);padding:5px 7px}.spa-game.is-compact .spa-dialog{padding:8px}.spa-game.is-compact .spa-dialog-card{padding:16px 11px;border-radius:18px}.spa-game.is-compact .spa-dialog-card h3{font-size:20px}.spa-game.is-compact .spa-dialog-card p{font-size:10px}.spa-game.is-compact .spa-dialog-card .spa-skip{padding:10px 11px;font-size:10px}.spa-game.is-compact .spa-clock{font-size:27px}
 .spa-game.is-short .spa-heading{padding-top:7px;padding-bottom:6px}.spa-game.is-short .spa-hint{min-height:0}.spa-game.is-short .spa-tool{padding:5px 3px;gap:3px}.spa-game.is-short .spa-tool svg{width:24px;height:26px}.spa-game.is-short .spa-tray{gap:6px;padding-top:7px}.spa-game.is-short .spa-access-hint{display:none}.spa-game.is-short .spa-dialog-card{padding:12px 15px}.spa-game.is-short .spa-dialog-card svg{display:none}.spa-game.is-short .spa-dialog-card h3{margin:4px 0;font-size:20px}.spa-game.is-short .spa-dialog-card p{margin:6px 0 9px}
+.spa-game .spa-targets{max-width:calc(100% - 20px);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x;padding-bottom:4px}
+.spa-game .spa-target{flex:0 0 36px;min-height:36px;width:36px}
+.spa-game .spa-speech{position:absolute;bottom:12px;left:8px;z-index:2;max-width:calc(100% - 94px);padding:8px 10px;color:#fff0d9;background:#473143;border:2px solid #d6a1b4;box-shadow:3px 3px 0 #161c2b;border-radius:5px;font:700 12px/1.4 monospace;pointer-events:none}
+.spa-game.is-compact .spa-target{width:32px;min-height:32px;flex-basis:32px}
+.spa-game.is-compact .spa-speech{font-size:10px;padding:7px 8px}
+.spa-game .spa-finale{width:100%;height:auto;max-height:110px;aspect-ratio:240/100;margin:2px auto 8px;cursor:default}
+.spa-game .spa-dialog-card{max-height:100%;overflow:auto;overscroll-behavior:contain}
+.spa-game.is-short .spa-finale{max-height:64px}
 .spa-game[data-paused=true] canvas{cursor:default}
 @media(prefers-reduced-motion:reduce){.spa-game .spa-step{transition:none}}
 `;
@@ -63,27 +75,27 @@ const loadImage = src => new Promise((resolve, reject) => { const image = new Im
 
 /** Pixel spa: one pausable clock, direct gestures and equivalent accessible actions. */
 export async function createNoseSpaGame(container, { onUpdate = () => {}, onToast = () => {} } = {}) {
-  const [portrait, hands, worldProps] = await Promise.all([loadImage(PORTRAIT_URL), loadPlayerHands('ella'), loadWorldProps()]);
+  const [portrait,hands,worldProps,bodySheet]=await Promise.all([loadImage(PORTRAIT_URL),loadPlayerHands('ella'),loadWorldProps(),loadImage(BODY_URL)]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Sacale los puntos negros a Dante');
-  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.slice(0, 7).map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><span class="spa-caption"></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
+  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.slice(0, 7).map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside><span class="spa-live" role="status" aria-live="polite"></span>`;
   container.append(root);
   const $ = selector => root.querySelector(selector), canvas = $('canvas'), scene = $('.spa-scene'), ctx = canvas.getContext('2d');
-  const title = $('.spa-heading h2'), hint = $('.spa-hint'), roundLabel = $('.spa-round'), toolArt = $('.spa-tool span'), toolName = $('.spa-tool strong'), progressLabel = $('.spa-progress-label'), progressBar = $('.spa-progress'), progressFill = $('.spa-progress>span'), targetList = $('.spa-targets'), action = $('.spa-action'), dialog = $('.spa-dialog'), dialogTitle = $('.spa-dialog h3'), dialogText = $('.spa-dialog p'), dialogIcon = $('.spa-dialog-icon'), clock = $('.spa-clock'), skipButton = $('.spa-skip'), live = $('.spa-live'), caption = $('.spa-caption');
+  const title = $('.spa-heading h2'), hint = $('.spa-hint'), roundLabel = $('.spa-round'), toolArt = $('.spa-tool span'), toolName = $('.spa-tool strong'), progressLabel = $('.spa-progress-label'), progressBar = $('.spa-progress'), progressFill = $('.spa-progress>span'), targetList = $('.spa-targets'), action = $('.spa-action'), dialog = $('.spa-dialog'), dialogTitle = $('.spa-dialog h3'), dialogText = $('.spa-dialog p'), dialogIcon = $('.spa-dialog-icon'), clock = $('.spa-clock'), skipButton = $('.spa-skip'), live = $('.spa-live'), caption = $('.spa-caption'),speech=$('.spa-speech'),finale=$('.spa-finale');
   const listeners = new AbortController(), audio = createSpaAudio({ muted: true });
   const on = (element, event, handler, options = {}) => element.addEventListener(event, handler, { ...options, signal: listeners.signal });
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let state = createSpaSession(), paused = true, started = false, destroyed = false, muted = false;
   let width = 500, height = 370, screenScale = 1, portraitRect = { x: 0, y: 0, size: 300 }, noseRect = { x: 0, y: 0, w: 100, h: 70 };
-  let raf = 0, lastTime = 0, clockTime = 0, renderStage = '', renderRound = 0, lastPercent = -1, pointer = null, hold = null, keyboardHeld = false, targetButtons = [], particles = [], pointerVisibleUntil = 0, maskReceipt = 0;
-  const getState = () => ({ mode: 'spa', profile: 'ella', started, paused, level: state.level, total: state.total, pointsInLevel: state.pointsInLevel, target: state.target, ammo: null, mapSize: 1, round: state.round, stage: state.stage, stageName: COPY[state.stage].name, stageProgress: spaProgress(state), maskCoverage: maskCoverage(state), routinePoints: state.routinePoints, selectedTarget: state.selected, remainingTargets: spaTargets(state).filter(point => !point.done).length });
+  let raf = 0, lastTime = 0, clockTime = 0, renderStage = '', renderRound = 0, lastPercent = -1, pointer = null, hold = null, keyboardHeld = false, targetButtons = [], particles = [], pointerVisibleUntil=0,maskReceipt=0,reaction=null,complaintIndex=0,pops=[];
+  const getState = () => ({ mode: 'spa', profile: 'ella', started, paused, level: state.level, total: state.total, pointsInLevel: state.pointsInLevel, target: state.target, ammo: null, mapSize: 1, round: state.round, stage: state.stage, stageName: COPY[state.stage].name, stageProgress: spaProgress(state), maskCoverage: maskCoverage(state), routinePoints:state.routinePoints,routineGoal:state.routineGoal,extracted:state.extracted,selectedTarget: state.selected, remainingTargets: spaTargets(state).filter(point => !point.done).length });
   const publish = () => { if (!destroyed) onUpdate(getState()); };
   const unlock = () => { if (!muted && !paused && !destroyed) Promise.resolve(audio.unlock()).catch(() => {}); };
   const say = message => { live.textContent = message; };
 
   function releaseHold() {
     const previous = hold; hold = null; keyboardHeld = false;
-    if (previous?.pointerId != null && canvas.hasPointerCapture?.(previous.pointerId)) canvas.releasePointerCapture(previous.pointerId);
+    for(const id of [previous?.pointerId,previous?.secondId])if(id!=null&&canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);
     action.classList.remove('is-working');
   }
   function targetPosition(point, stage = state.stage) {
@@ -91,9 +103,9 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       : { x: noseRect.x + point.x * noseRect.w, y: noseRect.y + point.y * noseRect.h };
   }
   function updateGeometry() {
-    const noseStage = !['face', 'done'].includes(state.stage), size = noseStage ? Math.min(width * 4.15, height * 5.8) : Math.min(width * 1.27, height * 1.15);
-    portraitRect = noseStage ? { x: width * .5 - size * (NOSE.x + NOSE.w * .5), y: height * .50 - size * (NOSE.y + NOSE.h * .5), size }
-      : { x: (width - size) / 2, y: height * .52 - size * .57, size };
+    const noseStage=!['face','done'].includes(state.stage),size=noseStage?Math.min(width*4.05,height*4.4):Math.min(width*.95,height*.73);
+    portraitRect = noseStage ? { x: width * .5 - size * (NOSE.x + NOSE.w * .5), y: height*.43-size*(NOSE.y+NOSE.h*.5),size }
+      : {x:(width-size)/2,y:height*.015,size};
     noseRect = { x: portraitRect.x + NOSE.x * size, y: portraitRect.y + NOSE.y * size, w: NOSE.w * size, h: NOSE.h * size };
   }
   function resize() {
@@ -120,16 +132,17 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       dialog.hidden = !['wait', 'done'].includes(state.stage);
       dialogTitle.textContent = state.stage === 'done' ? 'Rutina completa' : 'Que se seque…';
       dialogIcon.innerHTML = icon(state.stage === 'done' ? 'spark' : 'clock');
-      dialogText.textContent = state.stage === 'done' ? '+10 puntos. En un ratito empezamos otra.' : 'Adelantá el reloj y la mascarilla va a quedar seca.';
+      dialogText.textContent=state.stage==='done'?`¡+${state.routinePoints} puntos! ${state.extracted+state.maskPlugs.length} impurezas menos. Dante sobrevivió ♡`:'Adelantá el reloj y la mascarilla va a quedar seca.';
+      finale.hidden=state.stage!=='done';if(!finale.hidden)drawFinale();
       clock.hidden = state.stage !== 'wait'; skipButton.textContent = state.stage === 'done' ? 'Otra ronda' : 'Saltar 10 minutos';
       caption.textContent = state.stage === 'face' ? 'Ella cuida a Dante ♡' : state.stage === 'apply' ? 'Cubriendo la nariz…' : state.stage === 'fan' ? 'Airecito para la mascarilla' : state.stage === 'peel' ? 'Arrastrá hacia afuera ↗' : state.stage === 'tool' ? 'Herramienta sobre el puntito' : state.stage === 'fingers' ? 'Un punto a la vez' : '';
       updateGeometry();
     }
     const targets = spaTargets(state), percent = Math.round(spaProgress(state) * 100);
     if (lastPercent !== percent || changed || force) { progressFill.style.width = `${percent}%`; progressBar.setAttribute('aria-valuenow', String(percent)); progressBar.setAttribute('aria-valuetext', `${COPY[state.stage].short}: ${percent} %`); lastPercent = percent; }
-    progressLabel.textContent = targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? '+10 puntos' : `${percent} %`;
+    progressLabel.textContent = targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? `+${state.routinePoints} puntos` : `${percent} %`;
     for (let i = 0; i < targetButtons.length; i++) { targetButtons[i].disabled = paused || targets[i].done; targetButtons[i].textContent = targets[i].done ? '✓' : String(i + 1); targetButtons[i].setAttribute('aria-pressed', String(i === state.selected && !targets[i].done)); }
-    action.disabled = paused || state.stage === 'wait'; skipButton.disabled = paused;
+    action.disabled=paused||state.stage==='wait'||state.elapsed<state.flinchUntil; skipButton.disabled = paused;
     action.classList.toggle('is-working', Boolean(hold));
   }
   function spray(x, y, type = 'point') {
@@ -137,21 +150,27 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     for (let i = 0; i < count; i++) particles.push({ x, y, vx: (Math.random() - .5) * 75, vy: -25 - Math.random() * 70, life: 600 + Math.random() * 400, age: 0, bornAt: state.elapsed, kind: i % 3 === 0 ? 'heart' : 'spark', color: ['#d18ba8', '#ead19c', '#bdc9a9'][i % 3] });
     if (particles.length > 60) particles.splice(0, particles.length - 60);
   }
-  function consumeEvents() {
-    const events = state.events.splice(0);
-    for (const event of events) {
-      if (event.type === 'points') {
-        audio.play(event.part === 'mask' ? 'peel' : 'pop');
-        if (event.part === 'mask') { maskReceipt = state.elapsed + 2200; spray(width * .65, height * .58); }
-        else { const position = targetPosition(event.target, event.part); spray(position.x, position.y); }
-        releaseHold(); say(`+${event.points} ${event.points === 1 ? 'punto' : 'puntos'}. ${state.routinePoints} de 10 en esta rutina.`);
-      } else if (event.type === 'stage') {
-        releaseHold(); audio.play('stage'); say(`${COPY[event.stage].name}. ${COPY[event.stage].hint}`);
-      } else if (event.type === 'skip') { audio.play('skip'); say('Pasaron los 10 minutos. La mascarilla ya está seca.'); }
-      else if (event.type === 'complete') { audio.play('complete'); spray(width * .5, height * .35, 'complete'); }
-      else if (event.type === 'routine') { maskReceipt = 0; particles = []; onToast(`Ronda ${state.round} · Nivel ${state.level}`); }
-    }
-    if (events.length) { updateLabels(true); publish(); }
+  function vibrate(pattern){if(!muted&&!reducedMotion)try{navigator.vibrate?.(pattern);}catch{}}
+  function react(kind,message,at,ms){reaction={kind,text:message,at,born:state.elapsed,until:state.elapsed+ms};say(message);}
+  function consumeEvents(){
+   const events=state.events.splice(0);
+   for(const e of events){
+    if(e.type==='flinch'){
+     react('ouch',COMPLAINTS[complaintIndex++%COMPLAINTS.length],targetPosition(e.target,e.part),1750);
+     audio.play('complain');vibrate([18,28,15]);releaseHold();pointer=null;pointerVisibleUntil=0;
+    }else if(e.type==='points'){
+     const mask=e.part==='mask',deep=!mask&&e.target.kind==='stubborn';
+     audio.play(mask?'peel':deep?'popDeep':'pop');vibrate(mask?[12,24,22]:deep?[22,20,12]:15);
+     if(mask){maskReceipt=state.elapsed+8500;spray(width*.65,height*.58);react('relief','¡Ta, salió toda!',null,1800);}
+     else{const at=targetPosition(e.target,e.part);spray(at.x,at.y);pops.push({...at,length:e.target.length,born:state.elapsed,life:850});if(pops.length>10)pops.shift();
+      if(!reaction||reaction.kind!=='ouch'||reaction.until<state.elapsed)react('relief',RELIEF[(state.extracted-1)%RELIEF.length],at,1050);}
+     releaseHold();
+    }else if(e.type==='stage'){releaseHold();audio.play('stage');if(!reaction||reaction.until<state.elapsed)say(COPY[e.stage].hint);}
+    else if(e.type==='skip'){audio.play('skip');say('Pasaron los 10 minutos. La mascarilla ya está seca.');}
+    else if(e.type==='complete'){audio.play('complete');spray(width*.5,height*.35,'complete');react('relief','¡Viste que me dejaste lindo!',null,2500);}
+    else if(e.type==='routine'){maskReceipt=0;particles=[];pops=[];reaction=null;onToast('Ronda '+state.round+' · Nivel '+state.level);}
+   }
+   if(events.length){updateLabels(true);publish();}
   }
   function pointAt(event) {
     const bounds = canvas.getBoundingClientRect();
@@ -174,37 +193,60 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     if (painted) audio.play('brush'); consumeEvents(); updateLabels();
   }
   function beginPointer(event) {
-    if (paused || destroyed || event.button !== 0 || hold || ['wait', 'done'].includes(state.stage)) return;
+    if(paused||destroyed||event.button!==0||state.elapsed<state.flinchUntil||['wait','done'].includes(state.stage))return;
+    if(hold){
+      if(event.pointerType==='touch'&&['face','fingers'].includes(state.stage)&&hold.pointerId!=null&&hold.pointerId!==event.pointerId&&hold.secondId==null){
+        const next=pointAt(event),center=targetPosition(spaTargets(state)[state.selected]);
+        if(Math.hypot(next.x-center.x,next.y-center.y)>70)return;
+        event.preventDefault();hold.secondId=event.pointerId;hold.secondary=next;hold.primary=pointer||hold.start;
+        hold.pinchStart=Math.max(8,Math.hypot(hold.primary.x-next.x,hold.primary.y-next.y));hold.intensity=1;canvas.setPointerCapture?.(event.pointerId);
+      }return;
+    }
     event.preventDefault(); unlock(); canvas.focus({ preventScroll: true }); pointer = pointAt(event); pointerVisibleUntil = clockTime + 1800;
     const target = targetAt(pointer);
     if (spaTargets(state).length && target < 0) { say('Mantené sobre uno de los puntitos marcados.'); draw(); return; }
     if (['apply', 'peel'].includes(state.stage) && !inNose(pointer)) { say('La mascarilla va sobre la nariz.'); return; }
     if (target >= 0) selectSpaTarget(state, target);
-    hold = { pointerId: event.pointerId, stage: state.stage, target, accessible: false, start: { ...pointer }, last: { ...pointer }, furthest: 0 };
+    const peelSide=state.peelSide||(pointer.x<noseRect.x+noseRect.w/2?1:-1);
+    if(state.stage==='peel'){
+      const edge=noseRect.x+noseRect.w*(peelSide===1?state.peel:1-state.peel);
+      if(Math.abs(pointer.x-edge)>Math.max(24,noseRect.w*.28)){say('Agarrá el borde claro de la mascarilla.');return;}
+    }
+    hold={pointerId:event.pointerId,stage:state.stage,target,accessible:false,start:{...pointer},last:{...pointer},furthest:0,peelSide,intensity:1};
     canvas.setPointerCapture?.(event.pointerId);
     if (state.stage === 'apply') paintStroke(pointer, pointer);
     updateLabels(); draw();
   }
-  function movePointer(event) {
-    if (paused || destroyed) return;
-    const next = pointAt(event), previous = pointer || next; pointer = next; pointerVisibleUntil = clockTime + 1400;
-    if (hold?.pointerId !== event.pointerId) { draw(); return; }
+  function movePointer(event){
+    if(paused||destroyed)return;
+    const next=pointAt(event),previous=pointer||next;
+    if(hold?.secondId!=null&&[hold.pointerId,hold.secondId].includes(event.pointerId)){
+      event.preventDefault();if(event.pointerId===hold.secondId)hold.secondary=next;else hold.primary=next;
+      const a=hold.primary,b=hold.secondary;pointer={x:(a.x+b.x)/2,y:(a.y+b.y)/2};pointerVisibleUntil=clockTime+1400;
+      hold.intensity=clamp(1+(hold.pinchStart-Math.hypot(a.x-b.x,a.y-b.y))/35,.7,1.6);
+      const at=targetPosition(spaTargets(state)[state.selected]);hold.target=Math.hypot(pointer.x-at.x,pointer.y-at.y)<48?state.selected:-1;
+      draw();return;
+    }
+    if(hold&&event.pointerId!==hold.pointerId)return;
+    pointer=next;pointerVisibleUntil=clockTime+1400;
+    if(hold?.pointerId!==event.pointerId){draw();return;}
     event.preventDefault();
-    if (state.stage === 'apply') paintStroke(previous, next);
-    else if (state.stage === 'peel') {
-      const pull = Math.hypot(next.x - hold.start.x, next.y - hold.start.y) / Math.max(28, Math.min(noseRect.w * .68, height * .32));
-      const delta = Math.max(0, pull - hold.furthest); hold.furthest = Math.max(hold.furthest, pull);
-      if (delta) { peelMask(state, delta); audio.play('peel'); consumeEvents(); updateLabels(); }
-    } else if (spaTargets(state).length) hold.target = targetAt(next);
-    if (hold) hold.last = next;
-    draw();
+    if(state.stage==='apply')paintStroke(previous,next);
+    else if(state.stage==='peel'){
+      const outward=(hold.start.x-next.x)*hold.peelSide,vertical=Math.abs(next.y-hold.start.y)*.35;
+      const pull=Math.max(0,outward+vertical)/Math.max(26,Math.min(noseRect.w*.72,height*.39));
+      const delta=Math.max(0,pull-hold.furthest);hold.furthest=Math.max(hold.furthest,pull);
+      if(delta){peelMask(state,delta,hold.peelSide);audio.play('peel');consumeEvents();updateLabels();}
+    }else if(spaTargets(state).length)hold.target=targetAt(next);
+    if(hold)hold.last=next;draw();
   }
-  function endPointer(event) { if (hold?.pointerId === event.pointerId) { event.preventDefault(); releaseHold(); updateLabels(); draw(); } }
-  on(canvas, 'pointerdown', beginPointer); on(canvas, 'pointermove', movePointer); on(canvas, 'pointerup', endPointer); on(canvas, 'pointercancel', endPointer); on(canvas, 'lostpointercapture', () => { if (hold?.pointerId != null) { hold = null; updateLabels(); } });
+  function endPointer(e){if(hold&&[hold.pointerId,hold.secondId].includes(e.pointerId)){e.preventDefault();releaseHold();updateLabels();draw();}}
+  on(canvas,'pointerdown',beginPointer);on(canvas,'pointermove',movePointer);on(canvas,'pointerup',endPointer);on(canvas,'pointercancel',endPointer);
+  on(canvas,'lostpointercapture',e=>{if(hold&&[hold.pointerId,hold.secondId].includes(e.pointerId)){releaseHold();updateLabels();}});
   on(canvas, 'contextmenu', event => event.preventDefault());
   on(canvas, 'pointerleave', () => { if (!hold) { pointer = null; draw(); } });
   function accessibleAction() {
-    if (paused || destroyed) return;
+    if(paused||destroyed||state.elapsed<state.flinchUntil)return;
     unlock();
     if (state.stage === 'wait') { skipDrying(state); consumeEvents(); draw(); return; }
     if (state.stage === 'done') { nextSpaRoutine(state); consumeEvents(); draw(); return; }
@@ -258,39 +300,97 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     for(let i=0;i<3;i++){const bx=shelfX+3+i*shelfW/3;pixel(bx,shelfY-21-i%2*6,Math.max(7,shelfW/4),21+i%2*6,['#7d4662','#4f716d','#8b7355'][i]);pixel(bx+2,shelfY-25-i%2*6,Math.max(3,shelfW/4-4),5,'#c8b499');pixel(bx+2,shelfY-12,Math.max(3,shelfW/4-4),5,'#ded0b5');}
     for(const [x,y]of[[.12,.18],[.86,.14],[.89,.81]]){pixel(width*x,height*y,2,9,'#d9b985');pixel(width*x-3,height*y+3,8,2,'#d9b985');}
   }
-  function drawPortrait() { ctx.drawImage(portrait, portraitRect.x, portraitRect.y, portraitRect.size, portraitRect.size); }
-  function drawPores() {
-    let points = spaTargets(state), onFace = state.stage === 'face';
-    if (['apply', 'fan', 'wait', 'peel'].includes(state.stage)) points = MASK_DOTS.filter(point => state.stage !== 'peel' || point.x >= state.peel);
-    for (let i = 0; i < points.length; i++) {
-      const point = points[i], position = targetPosition(point, onFace ? 'face' : 'tool');
-      if (point.done) { if (state.stage === 'tool' || state.stage === 'fingers') { ctx.fillStyle = '#eebeb1'; ctx.fillRect(position.x - 3, position.y - 2, 6, 3); } continue; }
-      const size = onFace ? clamp(portraitRect.size * .021, 4, 9) : clamp(noseRect.w * .025, 3, 5);
-      ctx.fillStyle = onFace ? '#d58c92' : '#9e776e'; ctx.fillRect(Math.round(position.x - size), Math.round(position.y - size * .7), Math.round(size * 2), Math.round(size * 1.4));
-      ctx.fillStyle = onFace ? '#f9e2bf' : '#594955'; ctx.fillRect(Math.round(position.x - size * .4), Math.round(position.y - size * .4), Math.ceil(size * .8), Math.ceil(size * .8));
-      if (spaTargets(state).length && i === state.selected) {
-        ctx.strokeStyle = '#fff9e8'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(position.x, position.y, size + 10, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
-        if (point.progress) { ctx.strokeStyle = '#bd7f9b'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(position.x, position.y, size + 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * point.progress); ctx.stroke(); }
-      }
-    }
+  function drawBody(g,pose,x,y,w,h){
+   const [sx,sy,sw,sh]=BODY_FRAMES[pose]||BODY_FRAMES.idle,scale=Math.min(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+   g.imageSmoothingEnabled=false;g.drawImage(bodySheet,sx,sy,sw,sh,Math.round(x+(w-dw)/2),Math.round(y+h-dh),Math.round(dw),Math.round(dh));
   }
-  function drawMask() {
-    if (!['apply', 'fan', 'wait', 'peel'].includes(state.stage)) return;
-    const { x, y, w, h } = noseRect, peel = state.stage === 'peel' ? state.peel : 0, dry = state.stage === 'peel';
-    if (state.stage === 'apply') { ctx.save(); ctx.strokeStyle = '#faf0df'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w * .5, h * .52, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-    for (const cell of state.mask) {
-      if (!cell.painted || cell.x < peel) continue;
-      ctx.fillStyle = dry ? '#53495a' : '#3f3a4c';
-      ctx.fillRect(Math.floor(x + (cell.x - .5 / 11) * w), Math.floor(y + (cell.y - .5 / 7) * h), Math.ceil(w / 11 + .3), Math.ceil(h / 7 + .3));
-      if (!dry && cell.y < .25 && cell.x > .3 && cell.x < .7) { ctx.fillStyle = '#7c6c87'; ctx.fillRect(x + cell.x * w - 2, y + cell.y * h, w / 20, 3); }
-      if (dry && ((Math.round(cell.x * 11) + Math.round(cell.y * 7)) % 4 === 0)) { ctx.fillStyle = '#6d6077'; ctx.fillRect(x + cell.x * w, y + cell.y * h, 2, 2); }
+  function drawPortrait(){
+   const p=portraitRect,ouch=reaction?.kind==='ouch'&&state.elapsed<reaction.until;
+   if(['face','done'].includes(state.stage)){
+    const [sx,sy,sw,sh]=ouch?BODY_FRAMES.ouch:BODY_FRAMES.idle,top=212-sy,sourceH=sh-top,dw=p.size*.67*(sw/266),dh=dw*sourceH/sw;
+    ctx.drawImage(bodySheet,sx,sy+top,sw,sourceH,p.x+(p.size-dw)/2,p.y+p.size*.80,dw,dh);
+   }
+   ctx.drawImage(portrait,p.x,p.y,p.size,p.size);
+   if(ouch&&state.stage==='face'){
+    // Animate the existing portrait's eyes and mouth without moving its pore coordinates.
+    const pixel=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(p.x+x*p.size),Math.round(p.y+y*p.size),Math.max(1,Math.round(w*p.size)),Math.max(1,Math.round(h*p.size)));};
+    for(const x of [.326,.553]){pixel(x,.485,.119,.054,'#e5a17e');pixel(x+.012,.512,.091,.012,'#39232b');pixel(x+.024,.501,.068,.012,'#39232b');}
+    pixel(.432,.704,.13,.035,'#4a2930');pixel(.45,.733,.094,.025,'#b45c63');
+   }
+  }
+  function drawCharacterCard(){
+   const active=reaction&&reaction.until>state.elapsed;
+   speech.hidden=!active||['done','wait'].includes(state.stage);caption.hidden=!speech.hidden;
+   if(!speech.hidden&&speech.textContent!==reaction.text)speech.textContent=reaction.text;
+   if(['done','wait'].includes(state.stage)||(state.stage==='face'&&!active))return;
+   const h=Math.max(48,Math.min(132,height*.32)),w=Math.max(50,Math.min(width*.28,h*.83)),x=width-w-8,y=height-h-7;
+   const pose=active&&reaction.kind==='ouch'?((state.elapsed-reaction.born)<260?'recoil':'ouch'):active?'idle':'wary';
+   roundedRect(x,y,w,h,5,'#202637ed');ctx.strokeStyle='#8d6c82';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+   drawBody(ctx,pose,x+3,y+2,w-6,h-13);ctx.fillStyle='#e6b8c8';ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.fillText(active&&reaction.kind==='ouch'?'¡AY!':'DANTE',x+w/2,y+h-4);
+  }
+  function drawFinale(){
+   const g=finale.getContext('2d');if(!g)return;g.imageSmoothingEnabled=false;g.clearRect(0,0,240,100);
+   g.fillStyle='#333143';g.fillRect(1,1,74,98);drawBody(g,'idle',4,3,68,92);
+   const pw=portrait.naturalWidth,ph=portrait.naturalHeight;
+   for(const [i,x]of [82,161].entries()){
+    g.fillStyle='#242b37';g.fillRect(x,4,72,72);
+    g.drawImage(portrait,pw*(NOSE.x-.025),ph*(NOSE.y-.045),pw*(NOSE.w+.05),ph*(NOSE.h+.09),x+2,6,68,68);
+    if(!i){g.fillStyle='#59404a';for(const p of state.maskPlugs)g.fillRect(x+10+p.x*53,22+p.y*37,3,3);}
+    else{g.fillStyle='#fff0cf';for(const [ax,ay]of [[.15,.2],[.8,.25],[.7,.75]]){const px=x+ax*68,py=8+ay*68;g.fillRect(px-3,py,7,1);g.fillRect(px,py-3,1,7);}}
+    g.fillStyle='#f0c9d5';g.font='bold 9px monospace';g.textAlign='center';g.fillText(i?'DESPUÉS':'ANTES',x+36,90);
+   }
+  }
+  const removed=p=>state.peelSide===-1?p.x>1-state.peel:p.x<state.peel;
+  function poreSize(p,face){return face?clamp(portraitRect.size*.022,3,8):clamp(noseRect.w*.025,3,7)*(p.kind==='stubborn'?1.2:1);}
+  function drawPores(){
+   let points=spaTargets(state),face=state.stage==='face',extraction=points.length>0;
+   if(['apply','fan','wait','peel'].includes(state.stage))points=state.maskPlugs.filter(p=>state.stage!=='peel'||!removed(p));
+   for(let i=0;i<points.length;i++){
+    const p=points[i],at=targetPosition(p,face?'face':'tool'),s=poreSize(p,face),progress=p.progress||0;
+    if(p.done){ctx.fillStyle='#efb9a4';ctx.fillRect(Math.round(at.x-s*.55),Math.round(at.y-s*.32),Math.ceil(s*1.1),Math.ceil(s*.64));continue;}
+    ctx.fillStyle=face?'#c9767e':'#b57e70';ctx.fillRect(Math.round(at.x-s),Math.round(at.y-s*.72),Math.ceil(s*2),Math.ceil(s*1.44));
+    ctx.fillStyle=face?'#e5a09a':'#d39a83';ctx.fillRect(Math.round(at.x-s*.7),Math.round(at.y-s*.55),Math.ceil(s*1.4),Math.ceil(s*.45));
+    ctx.fillStyle=face?'#f7d9ad':'#4a3038';ctx.fillRect(Math.round(at.x-s*.43),Math.round(at.y-s*.4),Math.max(2,Math.ceil(s*.86)),Math.max(2,Math.ceil(s*(.8-progress*.27))));
+    if(extraction&&i===state.selected){
+     ctx.strokeStyle=p.kind==='stubborn'?'#e5b36e':'#fff1dc';ctx.lineWidth=1.6;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(at.x,at.y,s+8,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+     if(progress){ctx.strokeStyle='#db9bb1';ctx.lineWidth=3;ctx.beginPath();ctx.arc(at.x,at.y,s+11,-Math.PI/2,-Math.PI/2+Math.PI*2*progress);ctx.stroke();}
     }
-    if (peel > .02) {
-      const px = x + w * peel, py = y + h * .8 + peel * 22;
-      ctx.save(); ctx.translate(px, py); ctx.rotate(-.18 - peel * .4); roundedRect(-w * peel, -h * .7, Math.max(8, w * peel), h * .78, 5, '#736278');
-      ctx.fillStyle = '#efdab9'; for (let i = 0; i < 8; i++) { const pointX = -w * peel + (i + .5) / 8 * w * peel; ctx.fillRect(pointX, -h * (.31 + (i % 3) * .1), 3, 6); } ctx.restore();
-    }
-    if (dry && !hold && peel < .1) { ctx.fillStyle = '#f7ddbb'; ctx.beginPath(); ctx.moveTo(x + 4, y + h * .48); ctx.lineTo(x + 19, y + h * .75); ctx.lineTo(x + 2, y + h * .91); ctx.closePath(); ctx.fill(); }
+   }
+  }
+  function plugArt(x,y,length,unit,alpha=1){
+   ctx.save();ctx.globalAlpha=alpha;const step=Math.max(2,Math.round(unit)),count=Math.max(1,Math.round(length/step));
+   for(let i=0;i<count;i++){
+    const f=i/Math.max(1,count-1),px=Math.round(x+Math.sin(f*2.15)*length*.20-step*.55),py=Math.round(y-i*step*.81);
+    ctx.fillStyle=i===count-1?'#51383f':'#c9a079';ctx.fillRect(px,py,step+1,step+1);
+    if(i!==count-1){ctx.fillStyle='#fae0ac';ctx.fillRect(px,py,Math.max(1,step-1),step);}
+   }ctx.restore();
+  }
+  function drawExtrusions(){
+   for(const p of spaTargets(state)){if(p.done||p.progress<.16)continue;const face=state.stage==='face',at=targetPosition(p,face?'face':'tool'),s=poreSize(p,face);
+    plugArt(at.x,at.y,Math.max(2,(p.progress-.16)/.84*(s*2.5+p.length*s*2.9)),Math.max(2,Math.round(s*.62)));}
+  }
+  function drawMask(){
+   if(!['apply','fan','wait','peel'].includes(state.stage))return;
+   const {x,y,w,h}=noseRect,peel=state.stage==='peel'?state.peel:0,side=state.peelSide||1,dry=['wait','peel'].includes(state.stage)||state.fan>.8;
+   if(state.stage==='apply'){ctx.save();ctx.strokeStyle='#e6c4ab';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w*.5,h*.52,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+   const cw=w/MASK_GRID.columns,ch=h/MASK_GRID.rows;
+   for(const cell of state.mask){
+    if(!cell.painted||(peel>0&&removed(cell)))continue;
+    const ix=Math.floor(cell.x*MASK_GRID.columns),iy=Math.floor(cell.y*MASK_GRID.rows),colors=dry?['#25242b','#303038','#3c3942']:['#1b2028','#272c34','#41404d'];
+    const shade=(ix*13+iy*7)%11===0?2:iy<4?1:0,cx=Math.floor(x+cell.x*w-cw/2),cy=Math.floor(y+cell.y*h-ch/2);
+    ctx.fillStyle=colors[shade];ctx.fillRect(cx,cy,Math.ceil(cw+.5),Math.ceil(ch+.5));
+    if(!dry&&iy===3&&ix%3!==0){ctx.fillStyle='#62616c';ctx.fillRect(cx,cy,Math.ceil(cw),1.5);}
+   }
+   if(state.stage!=='peel')return;
+   const edge=x+w*(side===1?peel:1-peel),lip=Math.min(w*.64,w*peel*.84+7);
+   if(peel>.015){
+    ctx.save();ctx.translate(edge,y+h*.5);ctx.scale(side,1);
+    ctx.fillStyle='#151a23';ctx.beginPath();ctx.moveTo(0,-h*.35);ctx.lineTo(-lip,-h*.47);ctx.lineTo(-lip*.88,h*.42);ctx.lineTo(0,h*.34);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#46434b';ctx.beginPath();ctx.moveTo(0,-h*.32);ctx.lineTo(-lip+2,-h*.42);ctx.lineTo(-lip*.88+2,h*.36);ctx.lineTo(0,h*.29);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#8a7884';ctx.fillRect(-2,-h*.31,3,h*.62);
+    for(const p of state.maskPlugs.filter(removed)){const d=(side===1?p.x:1-p.x)/Math.max(.02,peel);plugArt(-lip*(1-d*.87),(p.y-.5)*h*.65,Math.max(3,p.length*5),2);}ctx.restore();
+   }
+   if(!hold)for(const ex of peel>0?[edge]:[x+5,x+w-5]){ctx.fillStyle='#e4ccb2';ctx.fillRect(Math.round(ex-3),Math.round(y+h*.4),6,Math.max(6,h*.2));}
   }
   function drawTool(x, y, active) {
     if (state.stage === 'apply') {
@@ -305,28 +405,38 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   function drawHands() {
     if (paused || ['wait', 'done'].includes(state.stage)) return;
     const targets = spaTargets(state), target = targets[state.selected], position = hold?.accessible && target ? targetPosition(target) : pointer && pointerVisibleUntil > clockTime ? pointer : null;
-    const active = Boolean(hold), showTool = ['apply', 'fan', 'tool'].includes(state.stage);
+    const active=Boolean(hold),showTool=['apply','fan','tool'].includes(state.stage),retreat=reaction?.kind==='ouch'&&state.elapsed-reaction.born<420&&reaction.at;
     let x = position?.x ?? width * .76, y = position?.y ?? height * .73;
     if (hold?.accessible && !target) { x = noseRect.x + noseRect.w * (.2 + (state.stage === 'apply' ? (Math.floor(clockTime / 110) % 7) / 10 : .5)); y = noseRect.y + noseRect.h * (state.stage === 'apply' ? .2 + (Math.floor(clockTime / 550) % 4) / 5 : .65); }
     const frame = hands.frames[active ? 'mano_agarrando' : 'mano_reposo'], handSize = clamp(width * .29, 54, 112), handHeight = handSize * frame.h / frame.w;
+    if(retreat&&!reducedMotion){
+      const t=clamp((state.elapsed-reaction.born)/420,0,1),center=reaction.at,gap=19+65*t;
+      for(const dir of [-1,1]){ctx.save();ctx.globalAlpha=1-t*.8;ctx.translate(center.x+dir*gap,center.y+9+25*t);ctx.scale(dir===1?-1:1,1);ctx.rotate(-.42);ctx.drawImage(hands.frames.mano_agarrando.image,-handSize*.24,0,handSize,handHeight);ctx.restore();}
+      return;
+    }
     if ((state.stage === 'face' || state.stage === 'fingers') && active && target) {
-      const center = targetPosition(target), gap = 34 - target.progress * 17;
+      const center=targetPosition(target),gap=Math.max(12,34-target.progress*21-((hold?.intensity||1)-1)*7);
       for (const direction of [-1, 1]) { ctx.save(); ctx.translate(center.x + direction * gap, center.y + 9); ctx.scale(direction === 1 ? -1 : 1, 1); ctx.rotate(-.42); ctx.drawImage(frame.image, -handSize * .24, 0, handSize, handHeight); ctx.restore(); }
     } else {
       ctx.save(); ctx.translate(x + (showTool ? 24 : 9), y + (showTool ? 30 : 10)); ctx.rotate(showTool ? -.4 : -.18); ctx.drawImage(frame.image, -handSize * .3, 0, handSize, handHeight); ctx.restore();
     }
     if (showTool) drawTool(x, y, active);
   }
-  function drawReceipt() {
-    if (maskReceipt <= state.elapsed || state.stage !== 'tool') return;
-    const w = Math.min(98, width * .42), x = width - w - 10, y = 12;
-    roundedRect(x, y, w, 53, 10, '#fff8efed'); ctx.save(); ctx.translate(x + w / 2, y + 25); ctx.rotate(-.1); roundedRect(-w * .34, -12, w * .68, 24, 5, '#6a5a71'); ctx.fillStyle = '#e5d2b6'; for (let i = 0; i < 7; i++) ctx.fillRect(-w * .25 + i * w * .08, -5 + (i % 2) * 5, 2, 5); ctx.restore();
-    ctx.fillStyle = '#98738a'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('¡Salieron!', x + w / 2, y + 46);
+  function drawReceipt(){
+   if(maskReceipt<=state.elapsed||!['tool','fingers'].includes(state.stage)||!speech.hidden)return;
+   const w=Math.min(116,width*.42),h=48,x=8,y=height-h-8;
+   roundedRect(x,y,w,h,5,'#f4e3d4ee');ctx.fillStyle='#41383f';ctx.fillRect(x+5,y+4,w-10,25);
+   for(const p of state.maskPlugs)plugArt(x+7+p.x*(w-14),y+9+p.y*17,p.length*5,2);
+   ctx.fillStyle='#704b61';ctx.font='bold 8px monospace';ctx.textAlign='center';ctx.fillText(state.maskPlugs.length+' de la máscara',x+w/2,y+40);
   }
-  function draw() {
-    if (destroyed) return;
-    ctx.clearRect(0, 0, width, height); drawRoom(); drawPortrait(); drawPores(); drawMask(); drawReceipt();
-    for (const particle of particles) { ctx.globalAlpha = Math.max(0, 1 - particle.age / particle.life); if (particle.kind === 'heart') heart(particle.x, particle.y, 10, particle.color); else { ctx.fillStyle = particle.color; ctx.fillRect(particle.x - 4, particle.y - 1, 8, 2); ctx.fillRect(particle.x - 1, particle.y - 4, 2, 8); } } ctx.globalAlpha = 1; drawHands();
+  function draw(){
+   if(destroyed)return;
+   ctx.clearRect(0,0,width,height);drawRoom();drawPortrait();drawPores();drawMask();
+   for(const p of particles){ctx.globalAlpha=Math.max(0,1-p.age/p.life);if(p.kind==='heart')heart(p.x,p.y,10,p.color);else{ctx.fillStyle=p.color;ctx.fillRect(p.x-4,p.y-1,8,2);ctx.fillRect(p.x-1,p.y-4,2,8);}}
+   ctx.globalAlpha=1;drawHands();drawExtrusions();
+   for(const p of pops){const t=clamp((state.elapsed-p.born)/p.life,0,1);if(t>=1)continue;const rise=reducedMotion?12:12+42*t;
+    plugArt(p.x+Math.sin(t*3)*9,p.y-rise,7+p.length*6,3,1-t);ctx.globalAlpha=1-t;ctx.fillStyle='#fff0cb';ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillText('+1',p.x+18,p.y-rise-6);ctx.globalAlpha=1;}
+   drawCharacterCard();drawReceipt();
   }
   function tick(now) {
     if (paused || destroyed) return;
@@ -340,7 +450,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       if (hold && state.stage === 'fan') sounds.add('fan');
       if (hold?.accessible && state.stage === 'apply') sounds.add('brush');
       if (hold?.accessible && state.stage === 'peel') sounds.add('peel');
-      stepSpa(state, dt, { held: Boolean(hold), accessible: Boolean(hold?.accessible), target: hold?.target ?? -1 });
+      stepSpa(state,dt,{held:Boolean(hold),accessible:Boolean(hold?.accessible),target:hold?.target??-1,intensity:hold?.intensity??1});
       consumeEvents();
       remaining -= dt;
     }
@@ -351,12 +461,12 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       const dt = Math.min(visualStep, Math.max(0, particle.age - previousAge));
       if (!reducedMotion) { particle.x += particle.vx * dt / 1000; particle.y += particle.vy * dt / 1000; particle.vy += dt * .04; }
     }
-    particles = particles.filter(particle => particle.age < particle.life);
+    particles=particles.filter(p=>p.age<p.life);pops=pops.filter(p=>state.elapsed-p.born<p.life);
     updateLabels(); draw(); raf = requestAnimationFrame(tick);
   }
   function pause() { if (destroyed) return; paused = true; root.dataset.paused = 'true'; cancelAnimationFrame(raf); releaseHold(); pointer = null; audio.setMuted(true); updateLabels(); draw(); publish(); }
   function resume() { if (destroyed || !paused) return; paused = false; started = true; root.dataset.paused = 'false'; audio.setMuted(muted); unlock(); lastTime = performance.now(); updateLabels(); canvas.focus({ preventScroll: true }); raf = requestAnimationFrame(tick); publish(); }
-  function restart() { if (destroyed) return; audio.setMuted(true); releaseHold(); state = createSpaSession(); state.events = []; clockTime = 0; pointer = null; particles = []; maskReceipt = 0; renderStage = ''; audio.setMuted(muted || paused); updateLabels(true); draw(); publish(); }
+  function restart() { if (destroyed) return; audio.setMuted(true); releaseHold(); state = createSpaSession(); state.events = []; clockTime = 0; pointer = null; particles=[];pops=[];reaction=null;complaintIndex=0;maskReceipt=0;renderStage=''; audio.setMuted(muted || paused); updateLabels(true); draw(); publish(); }
   function setMuted(value) { muted = Boolean(value); audio.setMuted(muted || paused); }
   function destroy() { if (destroyed) return; destroyed = true; cancelAnimationFrame(raf); releaseHold(); listeners.abort(); observer.disconnect(); audio.dispose(); root.remove(); particles = []; pointer = null; }
   const observer = new ResizeObserver(resize); observer.observe(root); observer.observe(scene);
