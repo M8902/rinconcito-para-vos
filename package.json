@@ -14,6 +14,9 @@
     "test:platform-route": "node tests/platform-route-check.mjs",
     "test:cats-neighborhood": "node tests/cats-neighborhood-check.mjs",
     "test:buddy-challenges": "node tests/buddy-challenges-check.mjs",
-    "test:arena-walk": "node tests/arena-walk-check.mjs"
+    "test:arena-walk": "node tests/arena-walk-check.mjs",
+    "test:spa-retouch": "node tests/spa-retouch-check.mjs",
+    "test:spa-salon": "node tests/spa-salon-check.mjs",
+    "test:games": "npm run test:spa && npm run test:arena && npm run test:spa-hands && npm run test:platform-animation && npm run test:platform-route && npm run test:cats-neighborhood && npm run test:buddy-challenges && npm run test:arena-walk && npm run test:spa-retouch && npm run test:spa-salon"
   }
 }

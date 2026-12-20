@@ -22,7 +22,7 @@ function prepareRoutine(state){
    length:(kind==='stubborn'?1.55:kind==='deep'?1.1:.7)+rng()*.45,duration:(kind==='stubborn'?1100:kind==='deep'?810:490)+Math.round(rng()*120),
    progress:0,done:false,flinched:false};
  });
- state.stage='face';
+ state.stage='face';state.retouch=false;
  state.face=make('face',[[.352,.590],[.637,.606],[.359,.681],[.640,.681]],Math.min(4,2+extra));
  state.tool=make('tool',[[.17,.43],[.35,.25],[.52,.55],[.69,.30],[.82,.61],[.30,.76],[.62,.80],[.48,.13]],Math.min(8,5+extra));
  state.fingers=make('fingers',[[.19,.63],[.35,.35],[.48,.76],[.60,.26],[.77,.49],[.71,.80],[.49,.47],[.29,.17]],Math.min(8,6+extra));
@@ -60,10 +60,10 @@ function award(state, points, detail = {}) {
 }
 
 // Hit-testing uses the same logical coordinates as the renderer.
-export function closestSpaTarget(targets,position,project,radius){
+export function closestSpaTarget(targets,position,project,radius,includeDone=false){
  let selected=-1,closest=Infinity;
  for(const [i,target] of targets.entries()){
-  if(target.done)continue;
+  if(target.done&&!includeDone)continue;
   const at=project(target),distance=Math.hypot(at.x-position.x,at.y-position.y);
   if(distance<=radius&&distance<closest){closest=distance;selected=i;}
  }
@@ -74,7 +74,7 @@ export function isSpaTap(press,position,now){
 }
 export function selectSpaTarget(state, index) {
   const targets = spaTargets(state);
-  if (!Number.isInteger(index) || index < 0 || index >= targets.length || targets[index].done) return false;
+  if (!Number.isInteger(index) || index < 0 || index >= targets.length || (targets[index].done&&!state.retouch)) return false;
   state.selected = index;
   return true;
 }
@@ -112,6 +112,23 @@ export function peelMask(state, distance, side=state.peelSide||1) {
 
 export function setBeautyColor(state,color){if(!BEAUTY_PALETTES[state.stage]?.includes(color))return false;state.beautyColor[state.stage]=color;return true;}
 export function skipBeautyStation(state){if(!BEAUTY_STAGES.includes(state.stage))return false;setStage(state,BEAUTY_STAGES[BEAUTY_STAGES.indexOf(state.stage)+1]||'done');if(state.stage==='done')state.events.push({type:'complete'});return true;}
+// Free styling is unlocked after the routine. It cannot award points or change
+// the round/level, even when a product was skipped during the scored routine.
+export function beginSpaRetouch(state,stage){
+  if(state.stage!=='done'||!['makeup','hair'].includes(stage))return false;
+  state.retouch=true;setStage(state,stage);return true;
+}
+export function recolorSpaTarget(state,index=state.selected,all=false){
+  if(!state.retouch||!['makeup','hair'].includes(state.stage))return false;
+  const points=spaTargets(state),color=state.beautyColor[state.stage];
+  if(!BEAUTY_PALETTES[state.stage]?.includes(color))return false;
+  if(!all&&!selectSpaTarget(state,index))return false;
+  for(const target of all?points:[points[index]]){target.color=color;target.progress=1;}
+  return true;
+}
+export function endSpaRetouch(state){
+  if(!state.retouch)return false;state.retouch=false;setStage(state,'done');return true;
+}
 export function nextSpaRoutine(state) {
   if (state.stage !== 'done') return false;
   while (state.pointsInLevel >= state.target) {
@@ -133,7 +150,7 @@ export function stepSpa(state, milliseconds, input = {}) {
     state.doneTime += dt;
     return;
   }
-  if (!input.held || dt <= 0 || state.elapsed<state.flinchUntil) return;
+  if (state.retouch || !input.held || dt <= 0 || state.elapsed<state.flinchUntil) return;
   if (state.stage === 'apply' && input.accessible) {
     state.autoPaint += dt;
     while (state.autoPaint >= 75 && state.stage === 'apply') {

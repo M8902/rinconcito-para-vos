@@ -3,7 +3,7 @@ import {BEAUTY_STAGES,BEAUTY_PALETTES,BEAUTY_COLOR_NAMES,createSalonArt} from '.
 import { loadSpaHands,drawSpaHand,squeezePose,easePressure } from './spa-hands.js?v=20261220-a';
 import { createSpaAudio } from './spa-audio.js?v=20261220-c';
 import { loadWorldProps, drawWorldProp } from './world-props.js?v=20261219-g';
-import { SPA_STAGES, setBeautyColor, skipBeautyStation, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-story';
+import { SPA_STAGES, setBeautyColor, skipBeautyStation, beginSpaRetouch,recolorSpaTarget,endSpaRetouch, closestSpaTarget, isSpaTap, MASK_GRID, clamp, createSpaSession, spaTargets, selectSpaTarget, paintMask, skipDrying, peelMask, nextSpaRoutine, stepSpa, spaProgress, maskCoverage } from './nose-spa-model.js?v=20261220-retouch';
 
 const PORTRAIT_URL = new URL('../assets/dante-spa-8bit.png', import.meta.url).href;
 // Portrait-relative overlay geometry, aligned to the custom sprite.
@@ -57,7 +57,11 @@ const CSS = `
 .spa-game .spa-action.is-working{background:#a45a76;box-shadow:0 1px 0 #42283b;transform:translateY(2px)}.spa-game .spa-action:disabled{opacity:.5;cursor:default}.spa-game button:focus-visible{outline:3px solid #a278b3;outline-offset:2px}
 .spa-game .spa-access-hint{font-size:8px;line-height:1.4;color:#bda9b9;text-align:center;margin:2px 0 0}
 .spa-game .spa-dialog{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:14px;background:#0f172bd1;backdrop-filter:blur(2px)}
-.spa-game .spa-dialog-card{max-width:280px;padding:23px 19px;text-align:center;border:1px solid #655265;border-radius:23px;background:#252a3bf5;box-shadow:0 8px 0 #070b1626}.spa-game .spa-dialog-card svg{width:42px;height:44px}.spa-game .spa-dialog-card h3{font:600 23px/1.1 Georgia,serif;margin:10px 0;color:#f1d9c1}.spa-game .spa-dialog-card p{font-size:11px;line-height:1.6;color:#cab8c5;margin:8px 0 15px}.spa-game .spa-dialog-card .spa-skip{border:1px solid #bd829a;border-radius:12px;min-height:46px;background:#9c536f;color:#fffaf4;padding:11px 16px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer}.spa-game .spa-clock{font:600 30px/1 Georgia,serif;letter-spacing:2px;color:#e8c8a1}
+.spa-game .spa-dialog-card{max-width:280px;padding:23px 19px;text-align:center;border:1px solid #655265;border-radius:23px;background:#252a3bf5;box-shadow:0 8px 0 #070b1626}.spa-game .spa-dialog-card svg{width:42px;height:44px}.spa-game .spa-dialog-card h3{font:600 23px/1.1 Georgia,serif;margin:10px 0;color:#f1d9c1}.spa-game .spa-dialog-card p{font-size:11px;line-height:1.6;color:#cab8c5;margin:8px 0 15px}.spa-game .spa-dialog-card .spa-skip{border:1px solid #bd829a;border-radius:12px;min-height:46px;background:#9c536f;color:#fffaf4;padding:11px 16px;font-family:inherit;font-size:11px;font-weight:600;line-height:1.3;cursor:pointer}.spa-game .spa-dialog-card{max-height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.spa-game .spa-retouch-options{margin-top:12px;padding-top:9px;border-top:1px solid #655265;display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.spa-game .spa-retouch-options small{flex-basis:100%;font-size:10px;color:#d4b4c8}
+.spa-game .spa-retouch{min-height:35px;padding:5px 10px;border:1px solid #8c728c;border-radius:9px;background:#344452;color:#f1ddca;font:600 10px inherit;cursor:pointer}
+.spa-game .spa-clock{font:600 30px/1 Georgia,serif;letter-spacing:2px;color:#e8c8a1}
 .spa-game .spa-caption{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:5px 9px;border-radius:14px;background:#21293ce8;font-size:9px;color:#d3b1c3;pointer-events:none;line-height:1.3}
 .spa-game .spa-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .spa-game.is-compact .spa-heading{padding:9px 9px 8px;gap:6px}.spa-game.is-compact .spa-heading h2{font-size:16px}.spa-game.is-compact .spa-round{font-size:8px;padding:4px 6px}.spa-game.is-compact .spa-hint{font-size:9px;line-height:1.45;min-height:26px}.spa-game.is-compact .spa-body{grid-template-columns:minmax(0,1fr) 71px}.spa-game.is-compact .spa-tray{padding:9px 5px;gap:8px}.spa-game.is-compact .spa-tool{border-radius:12px;padding:9px 3px;gap:5px}.spa-game.is-compact .spa-tool svg{width:29px;height:31px}.spa-game.is-compact .spa-tool strong{font-size:8px;line-height:1.35;overflow-wrap:anywhere}.spa-game.is-compact .spa-progress-label{font-size:8px}.spa-game.is-compact .spa-action{font-size:9px;padding:8px 3px;border-radius:10px;min-height:48px}.spa-game.is-compact .spa-targets{gap:4px;top:8px;left:8px}.spa-game.is-compact .spa-target{width:44px;min-height:44px;font-size:10px}.spa-game.is-compact .spa-access-hint{font-size:7px}.spa-game.is-compact .spa-caption{font-size:8px;left:7px;bottom:8px;max-width:calc(100% - 14px);padding:5px 7px}.spa-game.is-compact .spa-dialog{padding:8px}.spa-game.is-compact .spa-dialog-card{padding:16px 11px;border-radius:18px}.spa-game.is-compact .spa-dialog-card h3{font-size:20px}.spa-game.is-compact .spa-dialog-card p{font-size:10px}.spa-game.is-compact .spa-dialog-card .spa-skip{padding:10px 11px;font-size:10px}.spa-game.is-compact .spa-clock{font-size:27px}
@@ -99,7 +103,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   const [portrait,hands,worldProps]=await Promise.all([loadImage(PORTRAIT_URL),loadSpaHands(),loadWorldProps()]);
   const root = document.createElement('section'); root.className = 'spa-game'; root.dataset.paused = 'true'; root.dataset.profile = 'ella'; root.dataset.handSource = hands.source;
   root.setAttribute('aria-label', 'Spa de Dante');
-  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><div class="spa-product" hidden></div><div class="spa-color-name" hidden></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-dye-all" type="button" hidden>Todo el pelo</button><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside></div><div class="spa-story" role="dialog" aria-modal="true" aria-labelledby="spa-story-title" hidden><div class="spa-story-card"><div class="spa-story-kicker"></div><div class="spa-story-heart" aria-hidden="true"></div><h3 id="spa-story-title"></h3><p></p><blockquote></blockquote><button class="spa-story-next" type="button"></button></div></div><span class="spa-live" role="status" aria-live="polite"></span>`;
+  root.innerHTML = `<style>${CSS}</style><header class="spa-heading"><h2></h2><span class="spa-round"></span><div class="spa-steps" aria-label="Etapas de la rutina">${SPA_STAGES.filter(stage=>stage!=='done').map((stage, i) => `<span class="spa-step" data-step="${stage}" title="${i + 1}. ${COPY[stage].short}"></span>`).join('')}</div><p class="spa-hint"></p></header><div class="spa-body"><div class="spa-scene"><canvas tabindex="0" role="application" aria-label="Cara de Dante. Mantené o arrastrá sobre los puntos marcados. Con teclado: flechas para elegir un punto y mantener Espacio o Enter para actuar. También podés usar los botones laterales."></canvas><span class="spa-caption"></span><span class="spa-speech" hidden></span><div class="spa-dialog" hidden><div class="spa-dialog-card"><div class="spa-dialog-icon"></div><h3></h3><div class="spa-clock">10:00</div><canvas class="spa-finale" width="240" height="100" aria-label="Dante y su nariz antes y después" hidden></canvas><p></p><button class="spa-skip" type="button">Saltar 10 minutos</button><div class="spa-retouch-options" hidden><small>¿Otro look? Tocador libre ♡</small><button type="button" class="spa-retouch" data-style="makeup">Maquillaje</button><button type="button" class="spa-retouch" data-style="hair">Pelo</button></div></div></div></div><aside class="spa-tray" aria-label="Herramienta de esta etapa"><div class="spa-tool"><span></span><strong></strong></div><div class="spa-progress-label"></div><div class="spa-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de la etapa"><span></span></div><div class="spa-targets" role="group" aria-label="Elegir un punto"></div><div class="spa-product" hidden></div><div class="spa-color-name" hidden></div><div class="spa-colors" role="group" aria-label="Colores" hidden></div><button class="spa-dye-all" type="button" hidden>Todo el pelo</button><button class="spa-omit" type="button" hidden>Omitir</button><button type="button" class="spa-action"></button><p class="spa-access-hint">Tocá el botón o usá la cara.</p></aside></div><div class="spa-story" role="dialog" aria-modal="true" aria-labelledby="spa-story-title" hidden><div class="spa-story-card"><div class="spa-story-kicker"></div><div class="spa-story-heart" aria-hidden="true"></div><h3 id="spa-story-title"></h3><p></p><blockquote></blockquote><button class="spa-story-next" type="button"></button></div></div><span class="spa-live" role="status" aria-live="polite"></span>`;
   container.append(root);
   const $ = selector => root.querySelector(selector), canvas = $('canvas'), scene = $('.spa-scene'), ctx = canvas.getContext('2d');
   const title = $('.spa-heading h2'), hint = $('.spa-hint'), roundLabel = $('.spa-round'), toolArt = $('.spa-tool span'), toolName = $('.spa-tool strong'), progressLabel = $('.spa-progress-label'), progressBar = $('.spa-progress'), progressFill = $('.spa-progress>span'), targetList = $('.spa-targets'), action = $('.spa-action'), dialog = $('.spa-dialog'), dialogTitle = $('.spa-dialog h3'), dialogText = $('.spa-dialog p'), dialogIcon = $('.spa-dialog-icon'), clock = $('.spa-clock'), skipButton = $('.spa-skip'), live = $('.spa-live'), caption = $('.spa-caption'),speech=$('.spa-speech'),finale=$('.spa-finale'),colors=$('.spa-colors'),omit=$('.spa-omit'),art=createSalonArt(portrait),story=$('.spa-story'),storyNext=$('.spa-story-next'),product=$('.spa-product'),colorName=$('.spa-color-name'),dyeAllButton=$('.spa-dye-all');
@@ -109,12 +113,13 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   let state = createSpaSession(), paused = true, started = false, destroyed = false, muted = false;
   let width = 500, height = 370, screenScale = 1, portraitRect = { x: 0, y: 0, size: 300 }, noseRect = { x: 0, y: 0, w: 100, h: 70 };
   let raf = 0, lastTime = 0, clockTime = 0, renderStage = '', renderRound = 0, lastPercent = -1, pointer = null, hold = null, keyboardHeld = false, targetButtons = [], particles = [], pointerVisibleUntil=0,maskReceipt=0,reaction=null,complaintIndex=0,pops=[],storyOpen=false,shownChapters=new Set(),dyeAll=false;
-  const getState = () => ({ mode: 'spa', profile: 'ella', started, paused, level: state.level, total: state.total, pointsInLevel: state.pointsInLevel, target: state.target, ammo: null, mapSize: 1, round: state.round, stage: state.stage, stageName: COPY[state.stage].name, stageProgress: spaProgress(state), maskCoverage: maskCoverage(state), routinePoints:state.routinePoints,routineGoal:state.routineGoal,extracted:state.extracted,selectedTarget: state.selected, remainingTargets: spaTargets(state).filter(point => !point.done).length });
+  const getState = () => ({ mode: 'spa', profile: 'ella', started, paused, level: state.level, total: state.total, pointsInLevel: state.pointsInLevel, target: state.target, ammo: null, mapSize: 1, round: state.round, retouch:state.retouch, stage: state.stage, stageName: COPY[state.stage].name, stageProgress: spaProgress(state), maskCoverage: maskCoverage(state), routinePoints:state.routinePoints,routineGoal:state.routineGoal,extracted:state.extracted,selectedTarget: state.selected, remainingTargets: spaTargets(state).filter(point => !point.done).length });
   const publish = () => { if (!destroyed) onUpdate(getState()); };
   const unlock = () => { if (!muted && !paused && !destroyed) Promise.resolve(audio.unlock()).catch(() => {}); };
   const say = message => { live.textContent = message; };
   const beauty=()=>BEAUTY_STAGES.includes(state.stage),fullPortrait=stage=>['face','done',...BEAUTY_STAGES].includes(stage);
   function showChapter(){
+    if(state.retouch)return false;
     const key=chapterKey(state.round,state.stage);if(!started||paused||!key||shownChapters.has(key)||storyOpen)return false;
     const chapter=SPA_CHAPTERS[state.stage];shownChapters.add(key);storyOpen=true;dyeAll=false;releaseHold();pointer=null;
     $('.spa-story-kicker').textContent='Capítulo '+chapter.number+' · '+chapter.label;
@@ -158,14 +163,14 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     const changed = renderStage !== state.stage || renderRound !== state.round;
     if (changed) {
       renderStage = state.stage; renderRound = state.round; root.dataset.stage = state.stage;
-      const copy = COPY[state.stage]; title.textContent = copy.name; hint.textContent = copy.hint; roundLabel.textContent = `Ronda ${state.round}`;
-      toolArt.innerHTML = icon(copy.icon); toolName.textContent = copy.tool; action.textContent = copy.action; action.setAttribute('aria-label', `${copy.action}: ${copy.hint}`);
+      const copy = COPY[state.stage]; title.textContent = state.retouch?'Tocador libre · '+copy.name:copy.name; hint.textContent = state.retouch?'Elegí un color y tocá una zona. Podés cambiarlo las veces que quieras.':copy.hint; roundLabel.textContent = `Ronda ${state.round}`;
+      toolArt.innerHTML = icon(copy.icon); toolName.textContent = copy.tool; action.textContent = state.retouch?'Aplicar color':copy.action; action.setAttribute('aria-label', `${copy.action}: ${copy.hint}`);
       root.querySelectorAll('.spa-step').forEach((element, index) => { const at = SPA_STAGES.indexOf(state.stage); element.classList.toggle('is-done', index < at); element.classList.toggle('is-current', index === at); if (index === at) element.setAttribute('aria-current', 'step'); else element.removeAttribute('aria-current'); });
       targetList.replaceChildren();
       targetButtons = spaTargets(state).map((point, i) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'spa-target'; button.dataset.target = String(i); button.textContent = String(i + 1); button.setAttribute('aria-label', `Elegir ${point.name.toLowerCase()}`); targetList.append(button); return button; });
       targetList.hidden = targetButtons.length === 0;
-      colors.hidden=!BEAUTY_PALETTES[state.stage];colorName.hidden=colors.hidden;product.hidden=!beauty();dyeAllButton.hidden=state.stage!=='hair';if(state.stage!=='hair')dyeAll=false;omit.hidden=!beauty();colors.replaceChildren();for(const color of BEAUTY_PALETTES[state.stage]||[]){const b=document.createElement('button');b.type='button';b.className='spa-color';b.dataset.color=color;b.style.setProperty('--swatch',color);const name=BEAUTY_COLOR_NAMES[color]||color;b.title=name;b.setAttribute('aria-label',name);colors.append(b);}
-      dialog.hidden = !['wait', 'done'].includes(state.stage);
+      colors.hidden=!BEAUTY_PALETTES[state.stage];colorName.hidden=colors.hidden;product.hidden=!beauty();dyeAllButton.hidden=state.stage!=='hair';if(state.stage!=='hair')dyeAll=false;omit.hidden=!beauty();omit.textContent=state.retouch?'Volver al resultado':'Omitir';colors.replaceChildren();for(const color of BEAUTY_PALETTES[state.stage]||[]){const b=document.createElement('button');b.type='button';b.className='spa-color';b.dataset.color=color;b.style.setProperty('--swatch',color);const name=BEAUTY_COLOR_NAMES[color]||color;b.title=name;b.setAttribute('aria-label',name);colors.append(b);}
+      dialog.hidden = !['wait', 'done'].includes(state.stage);$('.spa-retouch-options').hidden=state.stage!=='done';
       dialogTitle.textContent = state.stage === 'done' ? 'Rutina completa' : 'Que se seque…';
       dialogIcon.innerHTML = icon(state.stage === 'done' ? 'spark' : 'clock');
       dialogText.textContent=state.stage==='done'?`¡+${state.routinePoints} puntos! ${state.extracted+state.maskPlugs.length} impurezas menos. Dante sobrevivió ♡`:'Adelantá el reloj y la mascarilla va a quedar seca.';
@@ -176,8 +181,8 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     }
     const targets = spaTargets(state), percent = Math.round(spaProgress(state) * 100);
     if (lastPercent !== percent || changed || force) { progressFill.style.width = `${percent}%`; progressBar.setAttribute('aria-valuenow', String(percent)); progressBar.setAttribute('aria-valuetext', `${COPY[state.stage].short}: ${percent} %`); lastPercent = percent; }
-    progressLabel.textContent = targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? `+${state.routinePoints} puntos` : `${percent} %`;
-    for (let i = 0; i < targetButtons.length; i++) { targetButtons[i].disabled = paused || targets[i].done; targetButtons[i].textContent = targets[i].done ? '✓' : String(i + 1); targetButtons[i].setAttribute('aria-pressed', String(i === state.selected && !targets[i].done)); }
+    progressLabel.textContent = state.retouch?'Sin límite ♡':targets.length ? `${targets.filter(point => point.done).length} de ${targets.length}` : state.stage === 'wait' ? '10 minutos' : state.stage === 'done' ? `+${state.routinePoints} puntos` : `${percent} %`;
+    for (let i = 0; i < targetButtons.length; i++) { targetButtons[i].disabled = paused || (targets[i].done&&!state.retouch); targetButtons[i].textContent = targets[i].done&&!state.retouch ? '✓' : String(i + 1); targetButtons[i].setAttribute('aria-pressed', String(i === state.selected && (!targets[i].done||state.retouch))); }
     action.disabled=paused||storyOpen||state.stage==='wait'||state.elapsed<state.flinchUntil;skipButton.disabled=paused||storyOpen;storyNext.disabled=paused;
     action.classList.toggle('is-working', Boolean(hold));for(const b of colors.children){b.disabled=paused;b.setAttribute('aria-pressed',String(state.beautyColor[state.stage]===b.dataset.color));}omit.disabled=paused||storyOpen;dyeAllButton.disabled=paused||storyOpen||state.stage!=='hair';dyeAllButton.textContent=dyeAll?'Parar teñido':'Todo el pelo';
     if(beauty()){product.textContent=targets[state.selected]?.name||'';colorName.textContent=BEAUTY_COLOR_NAMES[state.beautyColor[state.stage]]||'';}
@@ -218,7 +223,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     return fullPortrait(state.stage)?clamp(portraitRect.size*.105,30,54):clamp(noseRect.w*.17,26,44);
   }
   function targetAt(position) {
-    return closestSpaTarget(spaTargets(state),position,target=>targetPosition(target),targetRadius());
+    return closestSpaTarget(spaTargets(state),position,target=>targetPosition(target),targetRadius(),state.retouch);
   }
   const inNose = position => position.x >= noseRect.x - 16 && position.x <= noseRect.x + noseRect.w + 16 && position.y >= noseRect.y - 18 && position.y <= noseRect.y + noseRect.h + 18;
   function paintStroke(from, to) {
@@ -244,6 +249,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
     event.preventDefault(); unlock(); canvas.focus({ preventScroll: true }); pointer = pointAt(event); pointerVisibleUntil = clockTime + 1800;
     const target = targetAt(pointer);
     if (spaTargets(state).length && target < 0) { say('Mantené sobre uno de los puntitos marcados.'); draw(); return; }
+    if(state.retouch){if(target>=0&&recolorSpaTarget(state,target)){audio.play('brush');spray(pointer.x,pointer.y);say('¡Color cambiado!');updateLabels();draw();publish();}return;}
     if (['apply', 'peel'].includes(state.stage) && !inNose(pointer)) { say('La mascarilla va sobre la nariz.'); return; }
     if (target >= 0) selectSpaTarget(state, target);
     const peelSide=state.peelSide||(pointer.x<noseRect.x+noseRect.w/2?1:-1);
@@ -298,6 +304,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   function accessibleAction() {
     if(paused||destroyed||storyOpen||state.elapsed<state.flinchUntil)return;
     unlock();
+    if(state.retouch){if(recolorSpaTarget(state)){const p=spaTargets(state)[state.selected],at=targetPosition(p);audio.play('brush');spray(at.x,at.y);updateLabels();draw();publish();}return;}
     if (state.stage === 'wait') { skipDrying(state); consumeEvents(); draw(); return; }
     if (state.stage === 'done') { nextSpaRoutine(state); consumeEvents(); draw(); return; }
     if (hold?.accessible) { releaseHold(); updateLabels(); return; }
@@ -306,9 +313,10 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   }
   on(action, 'click', accessibleAction);
   on(colors,'click',e=>{const b=e.target.closest('[data-color]');if(paused||storyOpen||!b)return;dyeAll=false;releaseHold();if(setBeautyColor(state,b.dataset.color)){audio.play('tap');updateLabels();draw();}});
-  on(dyeAllButton,'click',()=>{if(paused||storyOpen||state.stage!=='hair')return;const next=!dyeAll;releaseHold();dyeAll=next;if(dyeAll){unlock();hold={accessible:true,stage:'hair',target:state.selected};}updateLabels();draw();});
-  on(omit,'click',()=>{if(paused||storyOpen||!beauty())return;dyeAll=false;releaseHold();skipBeautyStation(state);consumeEvents();draw();});
+  on(dyeAllButton,'click',()=>{if(paused||storyOpen||state.stage!=='hair')return;if(state.retouch){recolorSpaTarget(state,state.selected,true);audio.play('brush');updateLabels();draw();publish();return;}const next=!dyeAll;releaseHold();dyeAll=next;if(dyeAll){unlock();hold={accessible:true,stage:'hair',target:state.selected};}updateLabels();draw();});
+  on(omit,'click',()=>{if(paused||storyOpen||!beauty())return;dyeAll=false;releaseHold();if(state.retouch)endSpaRetouch(state);else skipBeautyStation(state);consumeEvents();draw();});
   on(targetList, 'click', event => { const button = event.target.closest?.('[data-target]'); if (!button || paused || destroyed || storyOpen) return; const index = Number(button.dataset.target); if (selectSpaTarget(state, index)) { releaseHold(); audio.play('tap'); updateLabels(); draw(); canvas.focus({ preventScroll: true }); } });
+  root.querySelectorAll('.spa-retouch').forEach(button=>on(button,'click',()=>{if(paused||storyOpen||destroyed)return;unlock();releaseHold();if(beginSpaRetouch(state,button.dataset.style)){consumeEvents();draw();canvas.focus({preventScroll:true});}}));
   on(skipButton, 'click', () => { if (paused || destroyed || storyOpen) return; unlock(); if (state.stage === 'wait') skipDrying(state); else if (state.stage === 'done') nextSpaRoutine(state); consumeEvents(); draw(); canvas.focus({ preventScroll: true }); });
   on(canvas, 'keydown', event => {
     if (paused || destroyed || storyOpen) return;
@@ -319,7 +327,7 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
       updateLabels(); draw();
     } else if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault(); if (event.repeat || keyboardHeld) return;
-      if (state.stage === 'wait' || state.stage === 'done') accessibleAction();
+      if (state.retouch||state.stage === 'wait' || state.stage === 'done') accessibleAction();
       else { releaseHold(); keyboardHeld = true; unlock(); hold = { accessible: true, stage: state.stage, target: state.selected, keyboard: true }; updateLabels(); }
     }
   });
@@ -501,9 +509,9 @@ export async function createNoseSpaGame(container, { onUpdate = () => {}, onToas
   }
     function drawBeauty(){
     if(!beauty())return;for(const [i,p]of spaTargets(state).entries()){const at=targetPosition(p),selected=i===state.selected;
-      if(p.done){if(state.stage==='clean'||state.stage==='care'){ctx.fillStyle='#f6e5bb';ctx.fillRect(at.x-4,at.y,9,1);ctx.fillRect(at.x,at.y-4,1,9);}continue;}
+      if(p.done&&!state.retouch){if(state.stage==='clean'||state.stage==='care'){ctx.fillStyle='#f6e5bb';ctx.fillRect(at.x-4,at.y,9,1);ctx.fillRect(at.x,at.y-4,1,9);}continue;}
       ctx.strokeStyle=selected?'#fff0cf':'#e6a0bb';ctx.lineWidth=1.5;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(at.x,at.y,selected?12:7,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      if(p.progress){ctx.strokeStyle='#c3e0ad';ctx.lineWidth=3;ctx.beginPath();ctx.arc(at.x,at.y,15,-Math.PI/2,-Math.PI/2+Math.PI*2*p.progress);ctx.stroke();}
+      if(p.progress&&!state.retouch){ctx.strokeStyle='#c3e0ad';ctx.lineWidth=3;ctx.beginPath();ctx.arc(at.x,at.y,15,-Math.PI/2,-Math.PI/2+Math.PI*2*p.progress);ctx.stroke();}
       if(state.stage==='clean'){ctx.fillStyle='#d3b6a28f';ctx.fillRect(at.x-4,at.y-3,8,6);}
       if(state.stage==='care'&&p.progress){ctx.fillStyle=state.beautyColor.care;ctx.globalAlpha=.65;ctx.fillRect(at.x-6,at.y-4,12,8);ctx.globalAlpha=1;}
     }
