@@ -1,3 +1,4 @@
+import {createBuddyChallenge,advanceBuddyChallenge} from './buddy-challenges.js?v=1';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 import { getRecord } from './progress.js?v=20261218-c';
@@ -26,6 +27,10 @@ const CSS = `
 .buddy-game .buddy-chip{padding:4px 8px;border:1px solid #51506a;border-radius:15px;background:#23283aeb;color:#edd6c4;font-size:9px;font-weight:800;line-height:1.25}
 .buddy-game .buddy-combo{background:#563449;color:#f4bfce;transition:transform .15s}
 .buddy-game .buddy-combo.is-active{transform:scale(1.08);border-color:#b97c90}
+.buddy-game .buddy-mission{position:absolute;left:10px;right:10px;top:69px;text-align:center;pointer-events:none;margin:0;font:700 10px/1.4 monospace;color:#e6c3a3}
+.buddy-game .buddy-mission span{display:inline-block;background:#202638db;border:1px solid #65516a;border-radius:8px;padding:5px 8px}.buddy-game .buddy-mission.is-done span{color:#c9dfab}
+.buddy-game .buddy-room-next{min-height:44px;background:#394249;color:#efdbb4;font-size:9px}
+@media(max-width:600px){.buddy-game .buddy-mission{top:66px;font-size:8px}.buddy-game .buddy-mission span{padding:4px 6px}}
 .buddy-game .buddy-tools{display:flex;flex-direction:column;gap:7px;align-self:stretch;min-height:0;max-height:520px;overflow-y:auto;overscroll-behavior:contain;padding:3px 2px 7px;scrollbar-width:thin;scrollbar-color:#64536c transparent}
 .buddy-game .buddy-tools-label{font-size:9px;letter-spacing:.12em;text-align:center;text-transform:uppercase;font-weight:800;color:#c6b0c4}
 .buddy-game .buddy-tool{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:6px 3px;border:1px solid #48445e;border-radius:14px;background:#24283b;color:var(--buddy-ink);font:inherit;font-size:10px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s;box-shadow:0 3px 0 #0e1422}
@@ -55,6 +60,7 @@ const ICONS = {
   resorte: '<path d="M5 28h22M9 24l14-4-14-4 14-4-14-4" fill="none" stroke="#9a7ab7" stroke-width="3" stroke-linejoin="round"/><path d="M5 4h22v5H5Z" fill="#eab4c8" stroke="#634358" stroke-width="2"/>',
   iman: '<path d="M5 6h8v14c0 5 6 5 6 0V6h8v14c0 16-22 16-22 0Z" fill="#db84aa" stroke="#634358" stroke-width="2"/><path d="M5 6h8v8H5Zm14 0h8v8h-8Z" fill="#a8c2dd" stroke="#634358" stroke-width="2"/>',
   confeti: '<path d="m4 28 7-19 13 13Z" fill="#edb472" stroke="#634358" stroke-width="2"/><path d="m7 21 8 5m-5-11 10 9" stroke="#d58db6" stroke-width="3"/><path d="m20 3 2 6m6-1-3 5M15 2l-2 4m15 13-5-1" stroke="#a080c3" stroke-width="3"/>',
+  burbujas:'<circle cx="12" cy="20" r="8" fill="#79a6bc66" stroke="#c1e2e2" stroke-width="2"/><circle cx="22" cy="9" r="6" fill="#a9b9e366" stroke="#d6ecdf" stroke-width="2"/><path d="M7 18l3-3M19 7l2-2" stroke="#fff2df" stroke-width="2"/>',
   mimos: '<path d="M16 29 4 17C-3 8 7 0 16 9 25 0 35 8 28 17Z" fill="#ee94ae" stroke="#a55576" stroke-width="2"/><path d="m8 8 3-1" stroke="#fff0f5" stroke-width="3"/>'
 };
 
@@ -65,13 +71,16 @@ const TOOLS = Object.freeze([
   { id: 'martillo', name: 'Martillo', unlock: 10, tip: 'Un golpe hacia abajo; probalo mientras está en el aire.' },
   { id: 'resorte', name: 'Resorte', unlock: 20, tip: 'Ponelo en el piso y tirá a Dante encima.' },
   { id: 'iman', name: 'Imán', unlock: 35, tip: 'Mantené apretado y mové el imán para atraerlo.' },
-  { id: 'confeti', name: 'Confeti', unlock: 55, tip: 'Soltá una bomba de confeti cerca de Dante.' }
+  { id: 'confeti', name: 'Confeti', unlock: 55, tip: 'Soltá una bomba de confeti cerca de Dante.' },
+  {id:'burbujas',name:'Burbujas',unlock:15,tip:'Creá burbujas debajo de Dante. Estallan al rozar el muñeco.'}
 ]);
 const SCENES = Object.freeze([
   { id: 'cuarto', name: 'Cuarto', gravity: .34, bounce: .42, wall: '#242337', floor: '#493635', ink: '#956b55' },
   { id: 'jardin', name: 'Jardín', gravity: .36, bounce: .36, wall: '#141f2e', floor: '#243d34', ink: '#57795b' },
   { id: 'arcade', name: 'Arcade · piso elástico', gravity: .34, bounce: .72, wall: '#1d1c32', floor: '#302940', ink: '#93637f' },
-  { id: 'luna', name: 'Luna · poca gravedad', gravity: .115, bounce: .53, wall: '#141a2b', floor: '#333b50', ink: '#66738c' }
+  { id: 'luna', name: 'Luna · poca gravedad', gravity: .115, bounce: .53, wall: '#141a2b', floor: '#333b50', ink: '#66738c' },
+  {id:'cojines',name:'Sala de almohadones',gravity:.31,bounce:.64,wall:'#362b42',floor:'#71516a',ink:'#c38fa7'},
+  {id:'azotea',name:'Azotea de neón',gravity:.24,bounce:.48,wall:'#19182e',floor:'#38354c',ink:'#a785c8'}
 ]);
 
 /** A bounded, fixed-step toy sandbox; mimos and cancelled gestures never score. */
@@ -89,7 +98,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   root.dataset.handSource = playerHands.source;
   root.setAttribute('aria-label', 'Desquitate con el novio');
   const buttons = TOOLS.map((entry, i) => '<button type="button" class="buddy-tool" data-tool="' + entry.id + '" aria-pressed="' + (i === 0) + '" title="' + entry.name + ' · tecla ' + (i + 1) + '"><svg viewBox="0 0 32 34" aria-hidden="true">' + ICONS[entry.id] + '</svg><span>' + entry.name + '</span><span class="buddy-tool-lock" hidden></span></button>').join('');
-  root.innerHTML = '<style>' + CSS + '</style><div class="buddy-stage"><canvas tabindex="0" role="application" aria-label="Muñeco de Dante. Flechas para apuntar; Enter para usar; espacio para agarrar o soltar con la mano; teclas 1 a 7 para herramientas; M para mimos; R para ordenar."></canvas><div class="buddy-chips"><span class="buddy-chip buddy-scene"></span><span class="buddy-chip buddy-combo">Combo ×1</span></div><p class="buddy-tip"></p><span class="buddy-live" role="status" aria-live="polite"></span></div><div class="buddy-tools" role="group" aria-label="Inventario de herramientas"><span class="buddy-tools-label">Inventario</span>' + buttons + '<button type="button" class="buddy-tool buddy-mimos" data-tool="mimos" title="Mimos y reacomodar · tecla M"><svg viewBox="0 0 32 34" aria-hidden="true">' + ICONS.mimos + '</svg><span>Mimos</span></button><button type="button" class="buddy-tool buddy-tidy" title="Quitar juguetes y reacomodar · tecla R">Ordenar</button><button type="button" class="buddy-tool buddy-sound" data-sound aria-pressed="true" aria-label="Silenciar efectos de sonido">Sonido: sí</button></div>';
+  root.innerHTML = '<style>' + CSS + '</style><div class="buddy-stage"><canvas tabindex="0" role="application" aria-label="Muñeco de Dante. Flechas para apuntar; Enter para usar; espacio para agarrar o soltar con la mano; teclas 1 a 8 para herramientas; M para mimos; R para ordenar."></canvas><div class="buddy-chips"><span class="buddy-chip buddy-scene"></span><span class="buddy-chip buddy-combo">Combo ×1</span></div><p class="buddy-tip"></p><p class="buddy-mission"><span></span></p><span class="buddy-live" role="status" aria-live="polite"></span></div><div class="buddy-tools" role="group" aria-label="Inventario de herramientas"><span class="buddy-tools-label">Inventario</span><button class="buddy-tool buddy-room-next" type="button" title="Cambiar sala sin perder puntos">Cambiar sala ↗</button>' + buttons + '<button type="button" class="buddy-tool buddy-mimos" data-tool="mimos" title="Mimos y reacomodar · tecla M"><svg viewBox="0 0 32 34" aria-hidden="true">' + ICONS.mimos + '</svg><span>Mimos</span></button><button type="button" class="buddy-tool buddy-tidy" title="Quitar juguetes y reacomodar · tecla R">Ordenar</button><button type="button" class="buddy-tool buddy-sound" data-sound aria-pressed="true" aria-label="Silenciar efectos de sonido">Sonido: sí</button></div>';
   container.append(root);
   const handIcon = document.createElement('img');
   handIcon.src = playerHands.frames.mano_reposo.image.toDataURL();
@@ -101,13 +110,13 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   const tip = root.querySelector('.buddy-tip');
   const sceneChip = root.querySelector('.buddy-scene');
   const comboChip = root.querySelector('.buddy-combo');
-  const live = root.querySelector('.buddy-live');
+  const live=root.querySelector('.buddy-live'),missionChip=root.querySelector('.buddy-mission'),missionText=root.querySelector('.buddy-mission span'),roomButton=root.querySelector('.buddy-room-next');
   const ctx = canvas.getContext('2d');
   const listeners = new AbortController();
   const gameSounds = createEffects();
   let width = 600, height = 430, unit = 1, points = [], links = [], bends = [], pose = [];
   let level = 1, pointsInLevel = 0, total = 0, tool = 'dedo', sceneIndex = 0;
-  let unlockScore = getRecord('buddy', playerProfile).score;
+  let unlockScore=getRecord('buddy',playerProfile).score,challenge=createBuddyChallenge(0,unlockScore),challengeCount=0,manualRoom=false;
   let paused = true, started = false, raf = 0, lastTime = 0, accumulator = 0, simTime = 0;
   let gesture = null, hover = null, keyboardAim = null, faceFrame = 1, faceUntil = 0;
   let useBonk = false, recoverAt = 0, handActionUntil = 0, muted = false;
@@ -116,7 +125,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   const HEAD = 0, NECK = 1, SL = 2, SR = 3, EL = 4, ER = 5, HL = 6, HR = 7;
   const PL = 8, PR = 9, KL = 10, KR = 11, FL = 12, FR = 13;
   const limbs = [[SL,EL],[EL,HL],[SR,ER],[ER,HR],[PL,KL],[KL,FL],[PR,KR],[KR,FR]];
-  const getState = () => ({ mode: 'buddy', started, paused, level, pointsInLevel, target: level * 10, total, ammo: null, mapSize: null, profile: playerProfile, combo, multiplier, scene: SCENES[sceneIndex].id });
+  const getState = () => ({ mode: 'buddy', started, paused, level, pointsInLevel, target: level * 10, total, ammo: null, mapSize: null, profile: playerProfile, combo, multiplier,scene:SCENES[sceneIndex].id,challenge:{label:challenge.label,progress:challenge.progress,goal:challenge.goal,done:challenge.done},challengesCompleted:challengeCount });
   const publish = () => onUpdate(getState());
   const on = (el, type, fn, options = {}) => el.addEventListener(type, fn, { ...options, signal: listeners.signal });
   const floorY = () => height - 23;
@@ -185,7 +194,8 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   }
   function updateCombo() {
     comboChip.textContent = 'Combo ×' + multiplier + (combo > 1 ? ' · ' + combo : '');
-    comboChip.classList.toggle('is-active', multiplier > 1);
+    comboChip.classList.toggle('is-active',multiplier>1);
+    missionText.textContent=challenge.done?'¡Desafío completo! +3 ♡':challenge.label+' · '+challenge.progress+'/'+challenge.goal;missionChip.classList.toggle('is-done',challenge.done);
   }
   function refreshInventory() {
     for (const entry of TOOLS) {
@@ -200,18 +210,20 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     tip.textContent = TOOLS.find(entry => entry.id === tool).tip;
   }
   function updateScene() {
-    sceneIndex = Math.floor((level - 1) / 2) % SCENES.length;
+    if(!manualRoom)sceneIndex=Math.floor((level-1)/2)%SCENES.length;
     sceneChip.textContent = scene().name;
     root.dataset.scene = scene().id;
   }
-  function countAction(x, y, base = 1) {
+  function countAction(x,y,base=1,source=tool){
     if (paused || destroyed || simTime - lastAwardAt < 105) return false;
     lastAwardAt = simTime;
     combo = simTime <= comboUntil ? combo + 1 : 1;
     const previousMultiplier = multiplier;
     multiplier = Math.min(4, 1 + Math.floor((combo - 1) / 4));
     comboUntil = simTime + 1900;
-    const earned = base * multiplier, previousUnlock = unlockScore, previousLevel = level;
+    const result=advanceBuddyChallenge(challenge,source,combo,unlockScore);challenge=result.state;
+    if(result.reward){challengeCount++;emit(x,y,'heart',10);sound('combo',x,.65);onToast('¡Desafío completo! +3 puntos ♡');}
+    const earned=base*multiplier+result.reward,previousUnlock=unlockScore,previousLevel=level;
     total += earned; pointsInLevel += earned;
     while (pointsInLevel >= level * 10) { pointsInLevel -= level * 10; level++; }
     unlockScore = Math.max(unlockScore, total);
@@ -241,7 +253,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   function poke(x,y) {
     const index = pick(x,y); if (index < 0) return false;
     applyImpulse(index, (x <= bodyCenter().x ? 1 : -1) * 5 * unit * hitForceMultiplier, -3 * unit, .35);
-    react(x,y); sound('tap',x,.7); countAction(x,y); return true;
+    react(x,y); sound('tap',x,.7); countAction(x,y,1,'dedo'); return true;
   }
   function punch(x,y,charge = .35) {
     const index = pick(x,y); if (index < 0) return;
@@ -250,7 +262,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     applyImpulse(index, direction * strength, -strength * .22, .7);
     flash('punch', x, y, { direction, duration: 260, power: charge });
     react(x,y,charge > .5); sound('glove',x,.65 + charge * .65,.92 + charge * .12);
-    countAction(x,y,charge > .7 ? 2 : 1);
+    countAction(x,y,charge>.7?2:1,'guante');
   }
   function hammer(x,y) {
     let index = pick(x,y);
@@ -259,7 +271,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     const p = points[index], hitX = p.x, hitY = p.y;
     applyImpulse(index, (hitX < width / 2 ? 1 : -1) * 2.2 * unit, 19 * unit * hitForceMultiplier, .8);
     flash('hammer',hitX,hitY,{ duration: 300 }); react(hitX,hitY,true);
-    sound('hammer',hitX,1.1,.9); countAction(hitX,hitY,2);
+    sound('hammer',hitX,1.1,.9); countAction(hitX,hitY,2,'martillo');
   }
   function addToy(toy) {
     if (toys.length >= 8) toys.shift();
@@ -282,6 +294,13 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     addToy({ kind: 'confetti', x, y: clamp(y-24*unit,45,height-50), px: x-(Math.random()-.5)*3*unit, py: clamp(y-24*unit,45,height-50)+4*unit, radius: 12*unit, fuse: simTime+850, until: simTime+1000, color: '#e6a7c2', angle: 0 });
     handActionUntil = simTime + 200; sound('tap',x,.45,1.35);
   }
+  function spawnBubbles(x,y){
+    for(let i=0;i<3;i++){
+      const bx=clamp(x+(i-1)*15*unit,18,width-18),by=clamp(y+15*unit+i*6*unit,30,floorY()-16);
+      addToy({kind:'bubble',x:bx,y:by,px:bx,py:by,radius:(8+i*2)*unit,until:simTime+7000,phase:i*2.1,angle:0,color:'#a4c5df'});
+    }
+    sound('tap',x,.35,1.5);handActionUntil=simTime+200;
+  }
   function detonate(toy) {
     let hit = false;
     for (const p of points) {
@@ -293,7 +312,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     }
     emit(toy.x,toy.y,'confetti',34); flash('confetti',toy.x,toy.y,{ duration: 440, radius: 155*unit });
     sound('confetti',toy.x,1.1);
-    if (hit) { react(toy.x,toy.y,true); countAction(toy.x,toy.y,3); }
+    if (hit) { react(toy.x,toy.y,true); countAction(toy.x,toy.y,3,'confeti'); }
   }
   function mimos(tidy = false) {
     if (paused || destroyed) return;
@@ -367,15 +386,16 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
         const p=points[current.index],fresh=timeStamp-current.lastAt<120;
         const vx=(fresh?current.vx:0)*hitForceMultiplier,vy=(fresh?current.vy:0)*hitForceMultiplier;
         applyImpulse(current.index,vx,vy,.85);
-        react(p.x,p.y,true); sound('grab',p.x,.8); countAction(p.x,p.y);
+        react(p.x,p.y,true); sound('grab',p.x,.8); countAction(p.x,p.y,1,'dedo');
       } else poke(current.x,current.y);
     } else if(current.kind==='charge') punch(current.x,current.y,clamp((simTime-current.startedAt)/700,0,1));
     else if(current.kind==='magnet') {
-      if(simTime-current.startedAt>300 && current.travel>20*unit) { const center=bodyCenter();react(center.x,center.y);countAction(center.x,center.y,2); }
+      if(simTime-current.startedAt>300 && current.travel>20*unit) { const center=bodyCenter();react(center.x,center.y);countAction(center.x,center.y,2,'iman'); }
     } else if(current.tool==='martillo') hammer(current.x,current.y);
     else if(current.tool==='pelota') spawnBall(current.x,current.y);
     else if(current.tool==='resorte') placeSpring(current.x);
-    else if(current.tool==='confeti') spawnConfetti(current.x,current.y);
+    else if(current.tool==='confeti')spawnConfetti(current.x,current.y);
+    else if(current.tool==='burbujas')spawnBubbles(current.x,current.y);
   }
   on(canvas,'pointerdown',event => {
     if(paused || destroyed || gesture || (event.pointerType==='mouse' && event.button!==0)) return;
@@ -413,7 +433,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     }
     if(event.repeat) return;
     const key=event.key.toLowerCase();
-    if(/^[1-7]$/.test(key)) {event.preventDefault();selectTool(TOOLS[Number(key)-1].id);return;}
+    if(/^[1-8]$/.test(key)) {event.preventDefault();selectTool(TOOLS[Number(key)-1].id);return;}
     if(key==='m' || key==='r') {event.preventDefault();mimos(key==='r');return;}
     if(event.key!=='Enter' && event.code!=='Space') return;
     event.preventDefault();unlockAudio();
@@ -425,13 +445,15 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     else if(tool==='martillo') hammer(aim.x,aim.y);
     else if(tool==='pelota') spawnBall(aim.x,aim.y);
     else if(tool==='resorte') placeSpring(aim.x);
-    else if(tool==='confeti') spawnConfetti(aim.x,aim.y);
+    else if(tool==='confeti')spawnConfetti(aim.x,aim.y);
+    else if(tool==='burbujas')spawnBubbles(aim.x,aim.y);
   });
   for(const button of root.querySelectorAll('[data-tool]')) on(button,'click',() => {
     if(button.dataset.tool==='mimos') mimos();
     else selectTool(button.dataset.tool,true);
   });
-  on(root.querySelector('.buddy-tidy'),'click',() => mimos(true));
+  on(root.querySelector('.buddy-tidy'),'click',()=>mimos(true));
+  on(roomButton,'click',()=>{if(paused||destroyed)return;manualRoom=true;sceneIndex=(sceneIndex+1)%SCENES.length;mimos(true);updateScene();publish();draw();canvas.focus({preventScroll:true});});
   on(soundButton,'click',() => {setMuted(!muted);if(!muted) sound('tap',width/2,.4,1.25);});
 
   function constrainBounds(p) {
@@ -479,7 +501,13 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
   function stepToys() {
     const alive=[];
     for(const toy of toys) {
-      if(simTime>=toy.until) continue;
+      if(simTime>=toy.until)continue;
+      if(toy.kind==='bubble'){
+        toy.y-=.95*unit;toy.x=clamp(toy.x+Math.sin(simTime*.004+toy.phase)*.42*unit,toy.radius,width-toy.radius);
+        if(toy.y<20)continue;
+        if(bodyContact(toy)){emit(toy.x,toy.y,'heart',5);sound('tap',toy.x,.45,1.5);countAction(toy.x,toy.y,1,'burbujas');continue;}
+        alive.push(toy);continue;
+      }
       if(toy.kind==='confetti' && simTime>=toy.fuse) {detonate(toy);continue;}
       let vx=clamp((toy.x-toy.px)*.996,-24*unit,24*unit),vy=clamp((toy.y-toy.py)*.996,-24*unit,24*unit);
       toy.px=toy.x;toy.py=toy.y;toy.x+=vx;toy.y+=vy+scene().gravity*.72*unit;toy.angle+=vx*.025;
@@ -500,7 +528,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
             toy.px=toy.x-vx;toy.py=toy.y-vy;
             if(-relative>1.7*unit && simTime>=toy.nextHitAt) {
               toy.nextHitAt=simTime+300;sound('ball',toy.x,.65,1.05);react(toy.x,toy.y);
-              if(toy.hits<4 && countAction(toy.x,toy.y)) toy.hits++;
+              if(toy.hits<4 && countAction(toy.x,toy.y,1,'pelota')) toy.hits++;
             }
           } else {toy.px=toy.x-vx*.9;toy.py=toy.y-vy*.9;}
         }
@@ -520,7 +548,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
           const center=bodyCenter(),spread=clamp((center.x-spring.x)*.018,-2*unit,2*unit);
           for(const p of points) {p.px-=spread;p.py+=13.5*unit*hitForceMultiplier;}
           react(spring.x,floorY()-25*unit,true);sound('spring',spring.x,1,.95);
-          if(spring.bounces<3) countAction(spring.x,floorY()-45*unit,2);
+          if(spring.bounces<3) countAction(spring.x,floorY()-45*unit,2,'resorte');
           spring.bounces++;
         }
       }
@@ -572,7 +600,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     const pixel = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
     const glow = (x, y, radius, color) => { ctx.save(); for (let i = 4; i > 0; i--) { ctx.globalAlpha = .025 + (5-i)*.012; pixel(x-radius*i/4,y-radius*i/4,radius*i/2,radius*i/2,color); } ctx.restore(); };
     pixel(0,0,width,height,palette.wall);
-    if (palette.id === 'cuarto' || palette.id === 'arcade') {
+    if(['cuarto','arcade','cojines'].includes(palette.id)) {
       for (let row = 0; row < floor/28; row++) for (let col = -1; col < width/55; col++) {
         const x=col*55+(row%2)*27,y=row*28;
         pixel(x+2,y+2,51,24,(row+col)%3===0?'#2d293e':'#28273a');
@@ -622,6 +650,13 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
         pixel(x+8,floor-16,aw-16,5,'#151c2b');
       }
       pixel(width*.33,floor-50,width*.34,3,'#906078');
+    }else if(palette.id==='cojines'){
+      for(let x=0;x<width;x+=Math.max(40,width/9)){pixel(x,floor-22,Math.min(45,width/8),25,'#ae7896');pixel(x+3,floor-25,Math.min(39,width/8),5,'#e2b0c3');pixel(x+4,floor-8,Math.min(35,width/8),3,'#805c83');}
+      for(let i=0;i<5;i++){const x=width*(i+1)/6,y=115+(i%2)*24;glow(x,y,45,'#f2c3b3');heart(x,y,2.5,'#d6a0b9');}
+    }else if(palette.id==='azotea'){
+      pixel(0,floor-36,width,36,'#252b42');pixel(0,floor-38,width,4,'#ab86c0');for(let x=0;x<width;x+=26){pixel(x,floor-35,3,34,'#615675');}
+      for(let i=0;i<7;i++){const x=width*(i+.5)/7;glow(x,floor-48,45,i%2?'#82d1c9':'#d18ab8');pixel(x-2,floor-52,4,4,i%2?'#a6ebde':'#f3b2d2');}
+      drawWorldProp(ctx,worldProps,'bench',width*.83,floor+2,Math.min(75,width*.21));
     } else {
       for(let i=0;i<10;i++){const x=10+i*(width-20)/10,y=floor+9+(i%3)*17;pixel(x,y,20+(i%3)*8,5,'#222a3e');pixel(x+3,y+5,16+(i%3)*8,3,'#526078');}
       pixel(width*.06,floor-42,34,42,'#45516b');pixel(width*.06+4,floor-48,21,8,'#596984');pixel(width*.85,floor-25,27,25,'#414a64');
@@ -650,6 +685,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
 
   function drawToys() {
     for(const toy of toys) {
+      if(toy.kind==='bubble'){ctx.save();ctx.globalAlpha=.28;ctx.fillStyle=toy.color;ctx.beginPath();ctx.arc(toy.x,toy.y,toy.radius,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.9;ctx.lineWidth=1.4*unit;ctx.strokeStyle='#d9e6ef';ctx.stroke();ctx.fillStyle='#fff0e5';ctx.fillRect(toy.x-toy.radius*.52,toy.y-toy.radius*.58,3*unit,2*unit);ctx.restore();continue;}
       ctx.globalAlpha=.12;ctx.fillStyle='#5a465f';
       ctx.fillRect(toy.x-toy.radius*.8,floorY()-2,toy.radius*1.6,4);ctx.globalAlpha=1;
       ctx.save();ctx.translate(toy.x,toy.y);ctx.rotate(toy.angle);
@@ -767,7 +803,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     if(!paused) {
       const pointer=gesture||hover;
       const hand=playerHands.frames[gesture||simTime<handActionUntil?'mano_agarrando':'mano_reposo'];
-      const size=clamp(width*.16,58,96),handHeight=size*hand.h/hand.w;
+      const size=clamp(width*.11,38,66),handHeight=size*hand.h/hand.w;
       const x=pointer?pointer.x-size*.2:width-size-13;
       const y=pointer?pointer.y-handHeight*.18:height-handHeight+10;
       if(pointer && tool==='guante') {
@@ -812,7 +848,7 @@ export async function createBuddyGame(container, { onUpdate = () => {}, onToast 
     combo=0;multiplier=1;comboUntil=0;lastAwardAt=-Infinity;lastBounceAt=-Infinity;
     particles=[];toys=[];springs=[];flashes=[];hover=null;keyboardAim=null;
     faceFrame=1;faceUntil=0;useBonk=false;handActionUntil=0;tool='dedo';
-    unlockScore=Math.max(unlockScore,getRecord('buddy',playerProfile).score);
+    unlockScore=Math.max(unlockScore,getRecord('buddy',playerProfile).score);challenge=createBuddyChallenge(0,unlockScore);challengeCount=0;manualRoom=false;
     lastTime=performance.now();accumulator=0;
     createPose();updateScene();updateCombo();refreshInventory();publish();draw();
   }

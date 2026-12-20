@@ -198,7 +198,7 @@ export async function createCatsGame(container, { profile='dante', onUpdate=()=>
     const delta=Math.max(0,Math.floor(Number(amount)||0));if(!delta)return;
     total+=delta;pointsInLevel+=delta;const before=level;
     while(pointsInLevel>=getLevelConfig(level).target){pointsInLevel-=getLevelConfig(level).target;level++;}
-    if(level!==before){pendingRegeneration=true;onToast(`¡Nivel ${level}! Al volver al paseo te espera otra cuadra.`);}
+    if(level!==before){pendingRegeneration=true;onToast(`¡Nivel ${level}! Seguí explorando o cambiá de barrio cuando quieras.`);}
     publish();
   }
   async function enterEncounter(cat){
@@ -250,7 +250,7 @@ export async function createCatsGame(container, { profile='dante', onUpdate=()=>
     careMount.hidden=true;mapPane.hidden=false;loading.hidden=true;mapPane.removeAttribute('aria-busy');phase='walk';root.dataset.scene=phase;delete root.dataset.encounterCat;
     cancelDestination();activeCat=null;cats.forEach(cat=>cat.locked=false);live.textContent=reason==='limit'?'El gatito se quedó descansando. Tus puntos siguen guardados. Buscá otro gatito.':'Volviste al paseo. Tus puntos siguen guardados. Buscá otro gatito.';
     if(reason==='limit')onToast('Mimos completos. ¡A buscar otro gatito!');
-    rewardMission();if(pendingRegeneration||needsNewBlock(cats)){if(!pendingRegeneration)onToast('Todos descansan. Paseamos a otro barrio ♡');makeMap();}updateCount();updateNearest();effects.setMuted(muted||paused);
+    rewardMission();if((pendingRegeneration&&mission.rewarded)||needsNewBlock(cats)){if(!pendingRegeneration)onToast('Todos descansan. Paseamos a otro barrio ♡');makeMap();}updateCount();updateNearest();effects.setMuted(muted||paused);
     if(!paused){unlock();startLoop();canvas.focus({preventScroll:true});}draw();publish();
   }
 

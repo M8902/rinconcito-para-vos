@@ -12,6 +12,7 @@
     "test:spa-hands": "node tests/spa-hands-check.mjs",
     "test:platform-animation": "node tests/platform-animation-check.mjs",
     "test:platform-route": "node tests/platform-route-check.mjs",
-    "test:cats-neighborhood": "node tests/cats-neighborhood-check.mjs"
+    "test:cats-neighborhood": "node tests/cats-neighborhood-check.mjs",
+    "test:buddy-challenges": "node tests/buddy-challenges-check.mjs"
   }
 }
