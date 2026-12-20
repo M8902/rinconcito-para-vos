@@ -10,7 +10,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8f0'/%3E%3Cpath d='M6 8h7v4h6V8h7v10h-5v5h-5v4h-5v-4H6z' fill='%23bb4f65'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css?v=20261219-e">
   <link rel="stylesheet" href="./night.css?v=20261219-hd-1">
-  <script defer src="./app.js?v=20261219-k"></script>
+  <script defer src="./app.js?v=20261220-profiles-a"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
@@ -66,7 +66,7 @@
         <p class="topbar-note"><span class="pixel-dot" aria-hidden="true"></span> De Dante, con cariño</p>
         <div class="topbar-actions">
           <button type="button" class="music-switch" id="music-button" data-music-toggle aria-label="Escuchar música" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-music"/></svg><span>Música</span><span class="music-status" aria-hidden="true"></span></button>
-          <button type="button" class="profile-switch" id="profile-button" aria-label="Cambiar personaje"><span class="active-profile-avatar avatar-dante" id="active-profile-avatar" aria-hidden="true"></span><span id="profile-button-name">Elegir personaje</span><span class="profile-chevron" aria-hidden="true">⌄</span></button>
+          <button type="button" class="profile-switch" id="profile-button" aria-label="Cambiar personaje" hidden><span class="active-profile-avatar avatar-dante" id="active-profile-avatar" aria-hidden="true"></span><span id="profile-button-name">Elegir personaje</span><span class="profile-chevron" aria-hidden="true">⌄</span></button>
           <a class="topbar-letter" href="#carta">Una cartita <svg class="icon"><use href="#icon-heart"/></svg></a>
         </div>
       </header>
@@ -125,7 +125,7 @@
                 <div class="game-card-copy"><p class="card-kicker">APLICÁ · DESPEGÁ · LIMPIÁ</p><h3>Sacale los puntos negros</h3><p>Dos granitos, mascarilla negra, herramienta y dedos. Una limpieza completa para la cara de Dante.</p><div class="card-bottom"><span class="record-label" data-record-label="spa">Tu primer récord te espera</span><span class="round-arrow"><svg class="icon"><use href="#icon-arrow"/></svg></span></div></div>
               </a>
             </div>
-            <p class="games-footnote"><svg class="icon"><use href="#icon-star"/></svg> Cada personaje tiene su propio récord en este navegador. Cuando quieras, me lo mandás por WhatsApp.</p>
+            <p class="games-footnote"><svg class="icon"><use href="#icon-star"/></svg> Tus récords quedan guardados en este navegador. En el plataformero, cada personaje inicial tiene su propio récord.</p>
           </section>
 
           <section class="letter-section section-block" id="carta" aria-labelledby="letter-title">
@@ -172,17 +172,21 @@
     </div>
   </div>
 
-  <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-title"><button class="profile-close icon-button" id="profile-close" type="button" aria-label="Cerrar selección de personaje" hidden><svg class="icon"><use href="#icon-close"/></svg></button><div class="profile-intro"><span class="profile-heart" aria-hidden="true">♡</span><p class="eyebrow">ELEGÍ TU PERSONAJE</p><h2 id="profile-title">Elegí tu personaje.</h2><p>Elegí con quién jugar esta partida.</p></div><div class="profile-choices"><button class="profile-choice choice-dante" type="button" data-profile="dante"><span class="profile-avatar avatar-dante" aria-hidden="true"></span><span class="profile-name">Dante</span><span class="profile-personality" hidden>EL QUE HACE LAS PAVADAS</span><span class="profile-ability" data-profile-ability="dante-primary">Doble salto ↑↑</span><span class="profile-ability" data-profile-ability="dante-secondary">Fuerza normal</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como Dante <svg class="icon"><use href="#icon-arrow"/></svg></span></button><button class="profile-choice choice-ella" type="button" data-profile="ella"><span class="profile-avatar avatar-ella" aria-hidden="true"></span><span class="profile-name">Ella</span><span class="profile-personality" hidden>LA QUE MANDA ACÁ</span><span class="profile-ability" data-profile-ability="ella-primary">Doble fuerza ✦</span><span class="profile-ability" data-profile-ability="ella-secondary">Más alcance · salto simple</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como ella <svg class="icon"><use href="#icon-arrow"/></svg></span></button></div><p class="profile-note" id="profile-note">Podés cambiar de personaje arriba, cuando quieras.</p></dialog>
+  <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-title"><button class="profile-close icon-button" id="profile-close" type="button" aria-label="Cerrar selección de personaje" hidden><svg class="icon"><use href="#icon-close"/></svg></button><div class="profile-intro"><span class="profile-heart" aria-hidden="true">♡</span><p class="eyebrow">ELEGÍ TU PERSONAJE</p><h2 id="profile-title">Elegí tu personaje.</h2><p>Elegí con quién jugar esta partida.</p></div><div class="profile-choices"><button class="profile-choice choice-dante" type="button" data-profile="dante"><span class="profile-avatar avatar-dante" aria-hidden="true"></span><span class="profile-name">Dante</span><span class="profile-personality" hidden>EL QUE HACE LAS PAVADAS</span><span class="profile-ability" data-profile-ability="dante-primary">Doble salto ↑↑</span><span class="profile-ability" data-profile-ability="dante-secondary">Fuerza normal</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como Dante <svg class="icon"><use href="#icon-arrow"/></svg></span></button><button class="profile-choice choice-ella" type="button" data-profile="ella"><span class="profile-avatar avatar-ella" aria-hidden="true"></span><span class="profile-name">Ella</span><span class="profile-personality" hidden>LA QUE MANDA ACÁ</span><span class="profile-ability" data-profile-ability="ella-primary">Doble fuerza ✦</span><span class="profile-ability" data-profile-ability="ella-secondary">Más alcance · salto simple</span><span class="profile-drink">♡ Coca y Nix</span><span class="profile-play">Jugar como ella <svg class="icon"><use href="#icon-arrow"/></svg></span></button></div><p class="profile-note" id="profile-note">Elegí quién va adelante. Durante la partida, usá Cambiar o E para intercambiarlos.</p></dialog>
   <dialog class="photo-dialog" id="photo-dialog" aria-label="Foto ampliada"><button class="photo-dialog-close icon-button" id="photo-dialog-close" type="button" aria-label="Cerrar foto"><svg class="icon"><use href="#icon-close"/></svg></button><img id="photo-dialog-image" alt="" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><p id="photo-dialog-caption" hidden></p></dialog>
   <noscript><p class="noscript-message">Para jugar y abrir los recuerdos, activá JavaScript en tu navegador. Las fotos siguen acá para vos.</p></noscript>
 <script>
 (function(){
   const ids = ['grab','shoot','buddy','cats','platform','spa'];
   const names = ['Mano larga simulator','Caga a tiros al novio','Desquitate con el novio','Acaricia al gatito','Plataformero 2D','Sacale los puntos negros'];
-  let handle = null;
+  let handle = null, generation = 0;
+  const picker = document.getElementById('profile-dialog');
   function isFallback(){return !window.__rinconcitoAppReady;}
   function route(){
     if(!isFallback()) return;
+    generation++;
+    if(picker.open)picker.close();
+    document.getElementById('profile-button').hidden=true;
     const mode=decodeURIComponent(location.hash.slice(1));
     const idx=ids.indexOf(mode);
     const game=document.getElementById('game-view');
@@ -203,29 +207,41 @@
     document.getElementById('start-button').textContent='A jugar';
     window.scrollTo(0,0);
   }
-  async function play(){
+  async function play(profileChoice){
     if(!isFallback())return;
     const mode=location.hash.slice(1);
     if(!ids.includes(mode))return;
     const b=document.getElementById('start-button');
+    if(b.disabled)return;
+    if(mode==='platform' && profileChoice!=='dante' && profileChoice!=='ella'){
+      document.getElementById('profile-close').hidden=false;
+      if(!picker.open)picker.showModal();
+      return;
+    }
+    const token=++generation;
+    if(picker.open)picker.close();
     b.disabled=true;b.textContent='Cargando…';
     try{
       const file=mode==='spa'?'nose-spa':mode==='cats'?'cats-walk':mode==='platform'?'platformer':mode==='buddy'?'buddy':'arena';
       const mod=await import('./js/'+file+'.js?v=20261219-j');
-      if(!isFallback())return;
+      if(!isFallback()||token!==generation)return;
       const factory=mode==='spa'?mod.createNoseSpaGame:mode==='cats'?mod.createCatsGame:mode==='platform'?mod.createPlatformerGame:mode==='buddy'?mod.createBuddyGame:mod.createArenaGame;
       if(typeof factory!=='function')throw new Error('No se encontró el motor del juego.');
       const mount=document.getElementById('game-mount');
       mount.replaceChildren();
-      const profile=(mode==='grab'||mode==='spa')?'ella':(localStorage.getItem('rinconcito-profile-v1')||'ella');
-      handle=await factory(mount,{mode,profile,externalUI:true,onUpdate:s=>{
+      const profile=mode==='platform'?profileChoice:'ella';
+      const nextHandle=await factory(mount,{mode,profile,externalUI:true,onUpdate:s=>{
+        if(token!==generation)return;
         for(const [id,value] of [['hud-level',s.level],['hud-points',s.pointsInLevel],['hud-target',s.target],['hud-total',s.total]]){
           if(value!=null)document.getElementById(id).textContent=String(value);
         }
       }});
+      if(token!==generation||!isFallback()){nextHandle?.destroy?.();return;}
+      handle=nextHandle;
       document.getElementById('game-overlay').hidden=true;mount.inert=false;
       handle.resume?.();b.disabled=false;b.textContent='Continuar';
     }catch(error){
+      if(token!==generation||!isFallback())return;
       document.getElementById('game-overlay').hidden=false;
       document.getElementById('overlay-title').textContent='No se pudo cargar el juego';
       document.getElementById('overlay-description').textContent=String(error&&error.message||error).slice(0,250);
@@ -237,7 +253,9 @@
     setTimeout(()=>{
       if(!isFallback())return;
       window.addEventListener('hashchange',route);
-      document.getElementById('start-button')?.addEventListener('click',play);
+      document.getElementById('start-button')?.addEventListener('click',()=>play());
+      picker.querySelectorAll('[data-profile]').forEach(button=>button.addEventListener('click',()=>{if(isFallback()&&picker.open&&location.hash==='#platform')play(button.dataset.profile);}));
+      document.getElementById('profile-close')?.addEventListener('click',()=>{if(isFallback()&&picker.open)picker.close();});
       document.getElementById('exit-button')?.addEventListener('click',()=>{location.hash='inicio';});
       route();
     },500);
