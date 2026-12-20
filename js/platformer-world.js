@@ -5,6 +5,17 @@ export const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 export const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 export const runnerBox = p => ({ x: p.x - p.w / 2, y: p.y - p.h, w: p.w, h: p.h });
 
+// Each map contains distinct small neighborhoods, with safe optional side routes.
+export const PLATFORM_DISTRICTS=Object.freeze([
+ {name:'Paseo de los faroles',sky:['#111727','#151b2d','#1a2033','#20253a','#282940','#302c44'],cloud:'#34364d',light:'#414259',accent:'#e5bd80',kind:'lantern'},
+ {name:'Jardín de las luciérnagas',sky:['#0d202c','#132d36','#1b3c42','#284b48','#3b5b4d','#546b55'],cloud:'#304d50',light:'#55796d',accent:'#c7e1a1',kind:'garden'},
+ {name:'Café de medianoche',sky:['#20182c','#2e2038','#422b43','#5b384d','#754753','#96616a'],cloud:'#654056',light:'#8a6678',accent:'#ffcb92',kind:'cafe'},
+ {name:'Terrazas de la luna',sky:['#10172c','#172b43','#243d58','#304b68','#405e77','#526e8a'],cloud:'#3c5673',light:'#66829d',accent:'#b9dffa',kind:'roof'},
+ {name:'Camino de los recuerdos',sky:['#17162d','#28203e','#3a2b52','#4c3867','#654b78','#835b87'],cloud:'#594769',light:'#846c93',accent:'#e4b6df',kind:'memory'}
+]);
+export function platformDistrict(level){return PLATFORM_DISTRICTS[(Math.max(1,Math.floor(Number(level)||1))-1)%PLATFORM_DISTRICTS.length];}
+export function districtAt(world,x){return world.districts[Math.max(0,Math.min(world.districts.length-1,Math.floor(x/680)))];}
+
 /** Ground routes and low ledges are traversable with a single jump. The first
  * gate teaches each power: Dante clears it in the air; Ella breaks it.
  * Later low ledges offer alternatives. High roofs never hold required hearts.
@@ -13,11 +24,17 @@ export function generatePlatformWorld(level = 1, random = Math.random) {
   const n = Math.max(1, Math.floor(Number(level) || 1));
   const sections = n <= 3 ? 5 : n <= 5 ? 7 : 9;
   const width = sections * 680 + 240, floor = PHYSICS.floor;
-  const world = { level: n, width, height: 760, floor, sections, platforms: [], gates: [], crates: [], coins: [], gaps: [], checkpoints: [{ x: 80, y: floor }], decorations: [], portal: { x: width - 110, y: floor - 82, w: 55, h: 82 }, seed: Math.floor(random() * 1e6) };
+  const world = { level: n, width, height: 760, floor, sections, platforms: [], gates: [], crates: [], coins: [], gaps: [], checkpoints: [{ x: 80, y: floor }], decorations: [], districts: [], postcards: [], springs: [], postcardBonus:false, theme:platformDistrict(n), portal: { x: width - 110, y: floor - 82, w: 55, h: 82 }, seed: Math.floor(random() * 1e6) };
   for (let i = 0; i < sections; i++) {
     const origin = i * 680 + 70 + Math.floor(random() * 5) * 8 - 16, variation = Math.floor(random() * 4) * 8;
-    world.gates.push({ x: origin + 240, y: floor - 120, w: 34 + Math.floor(random() * 3) * 7, h: 120, broken: false, id: i });
-    world.crates.push({ x: origin + 398 + Math.floor(random() * 3) * 8, y: floor - 42, w: 42, h: 42, vx: 0, vy: 0, heavy: true, id: i });
+    const district=PLATFORM_DISTRICTS[(n-1+i)%PLATFORM_DISTRICTS.length];
+    world.districts.push({id:i,name:district.name,kind:district.kind,accent:district.accent,x:i*680});
+    // Keep the introductory power wall; later blocks alternate open gardens,
+    // roof shortcuts, cafe crates and the familiar walls.
+    if(i===0||district.kind==='lantern'||district.kind==='roof'||district.kind==='memory')
+      world.gates.push({x:origin+240,y:floor-120,w:34+Math.floor(random()*3)*7,h:120,broken:false,id:i});
+    if(i===0||district.kind!=='garden')
+      world.crates.push({x:origin+398+Math.floor(random()*3)*8,y:floor-42,w:42,h:42,vx:0,vy:0,heavy:true,id:i});
     if (i > 0) world.platforms.push({ x: origin + 76, y: floor - (56 + Math.floor(random() * 4) * 4), w: 102 + variation, h: 15, kind: 'flower' });
     world.platforms.push({ x: origin + 207, y: floor - (164 + Math.floor(random() * 3) * 8), w: 104 + variation, h: 16, kind: 'roof' });
     // An optional staircase of balconies climbs into a pocket roof garden.
@@ -27,6 +44,15 @@ export function generatePlatformWorld(level = 1, random = Math.random) {
     world.platforms.push({ x: origin + 433, y: floor - 116, w: 88, h: 16, kind: 'balcony' });
     world.platforms.push({ x: origin + 519, y: floor - 176, w: 90, h: 16, kind: 'balcony' });
     world.platforms.push({ x: origin + 605, y: floor - 236, w: 106, h: 18, kind: 'garden' });
+    // Optional terraces never remove a required ground route.
+    if(district.kind==='garden'||district.kind==='memory')world.platforms.push({x:origin+34,y:floor-48,w:72,h:14,kind:'flower'});
+    if(district.kind==='cafe')world.platforms.push({x:origin+129,y:floor-108,w:90,h:16,kind:'balcony'});
+    if(district.kind==='roof')world.platforms.push({x:origin+265,y:floor-222,w:79,h:15,kind:'roof'});
+    if(i%2===0)world.springs.push({x:origin+357,y:floor-56,w:30,h:8,id:i});
+    // Three optional memory postcards, reachable with either character.
+    if(i===1||i===Math.floor(sections/2)+1||i===sections-1){
+      world.postcards.push({id:world.postcards.length,x:origin+390,y:floor-84,collected:false,value:3,label:['Una vuelta juntos','Un ratito para nosotros','Nuestro rinconcito'][world.postcards.length]});
+    }
     // A gap is narrow enough for either character's normal jump at full speed.
     if (i > 0 || n > 1) world.gaps.push({ x: origin + 510, w: 66 + Math.floor(random() * 3) * 4 });
     world.checkpoints.push({ x: origin + 330, y: floor });
@@ -170,7 +196,14 @@ export function stepRunner(world, player, input, elapsed) {
     if (move) player.facing = Math.sign(move);
     player.cooldown = Math.max(0, player.cooldown - step); player.powerTime = Math.max(0, player.powerTime - step); player.airTrail = Math.max(0, player.airTrail - step); player.respawnTime = Math.max(0, player.respawnTime - step);
     player.jumpBuffer = Math.max(0, player.jumpBuffer - step);
-    if (player.jumpBuffer > 0) { const type = jumpRunner(player); if (type) events.push({ type, x: player.x, y: player.y }); }
+    if (player.jumpBuffer > 0) {
+      const spring=player.grounded&&world.springs?.find(p=>Math.abs(player.y-p.y)<2&&player.x>=p.x-5&&player.x<=p.x+p.w+5);
+      const type=jumpRunner(player);
+      if(type){
+        if(spring&&type==='jump'){player.vy=-650;player.airTrail=.42;events.push({type:'spring',x:player.x,y:player.y});}
+        else events.push({type,x:player.x,y:player.y});
+      }
+    }
     player.coyote = player.grounded ? .1 : Math.max(0, player.coyote - step);
     for (const crate of world.crates) if (crate.x > -500) moveCrate(world, crate, step);
     player.x = clamp(player.x + player.vx * step, player.w / 2, world.width - player.w / 2);
@@ -194,6 +227,10 @@ export function stepRunner(world, player, input, elapsed) {
     if (player.y > world.height) { respawn(player); events.push({ type: 'respawn', x: player.x, y: player.y }); }
     const box = runnerBox(player);
     for (const coin of world.coins) if (!coin.collected && overlap(box, { x: coin.x - 12, y: coin.y - 12, w: 24, h: 24 })) { coin.collected = true; events.push({ type: 'coin', x: coin.x, y: coin.y, value: coin.value }); }
+    for(const card of world.postcards||[])if(!card.collected&&overlap(box,{x:card.x-14,y:card.y-11,w:28,h:22})){
+      card.collected=true;events.push({type:'memory',x:card.x,y:card.y,value:card.value,label:card.label});
+      if(!world.postcardBonus&&world.postcards.every(c=>c.collected)){world.postcardBonus=true;events.push({type:'album',x:card.x,y:card.y,value:5});}
+    }
   }
   return events;
 }
