@@ -13,6 +13,7 @@
     "test:platform-animation": "node tests/platform-animation-check.mjs",
     "test:platform-route": "node tests/platform-route-check.mjs",
     "test:cats-neighborhood": "node tests/cats-neighborhood-check.mjs",
-    "test:buddy-challenges": "node tests/buddy-challenges-check.mjs"
+    "test:buddy-challenges": "node tests/buddy-challenges-check.mjs",
+    "test:arena-walk": "node tests/arena-walk-check.mjs"
   }
 }

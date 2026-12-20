@@ -4,6 +4,7 @@ import { loadWorldProps, worldPropFrame } from './world-props.js?v=20261219-g';
 import { SoftwareRenderer } from './software-renderer.js?v=20261219-f';
 import { createEffects } from './sound-effects.js?v=20261218-c';
 import { arenaTheme,sectorPlan,paintArenaSky,PICKUP_RULES,activeEffects,applyPickup,nextStreak,directionLabel } from './arena-expansion.js?v=20261220-items';
+import { createWalkChallenge,visitWalkChallenge,collectWalkDrink,walkChallengeProgress,markerKind,arrivedAtLure } from './arena-walk-challenge.js?v=20261220-a';
 import { loadPlayerHands } from './player-hands.js?v=20261218-c';
 
 // The arena grows at levels 4 and 6. Its actors remain capped while the
@@ -55,6 +56,10 @@ const CSS = `
 .dante-arena .arena-map{position:absolute;right:12px;top:12px;width:120px;background:#182132ee;border:1px solid #83748c;padding:6px;border-radius:10px;z-index:5;box-shadow:0 3px 0 #11162588}
 .dante-arena:not(.has-external-ui) .arena-map{top:54px}.dante-arena .arena-map canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:4px}.dante-arena .arena-map strong,.dante-arena .arena-map small{display:block;text-align:center;font:700 9px/1.5 monospace;color:#f2d2bb;margin:2px 0}.dante-arena .arena-map strong{color:#e7a9c3}
 .dante-arena button.arena-bait{display:block;width:100%;padding:5px 2px;margin-top:4px;background:#633e53;border:1px solid #c58fa2;border-radius:5px;color:#fff2dc;font:700 10px/1.3 monospace;cursor:pointer}.dante-arena button.arena-bait:disabled{opacity:.45;cursor:default}
+.dante-arena .arena-map-toggle{width:100%;margin-top:4px;background:#324654;color:#f7e3ce;border:1px solid #7c829b;border-radius:5px;padding:4px;font:700 9px monospace;cursor:pointer}
+.dante-arena .arena-map.is-expanded{width:min(205px,42%)}.dante-arena .arena-map-legend{font:600 9px/1.35 monospace;color:#d7baca;text-align:left;margin:5px 0 0}
+.dante-arena .arena-walk{font:600 9px/1.4 monospace;color:#e8c99b;border-top:1px solid #65556d;padding-top:4px;margin-top:2px;max-width:100%;white-space:normal}
+@media(max-height:440px){.dante-arena .arena-map.is-expanded{width:min(145px,34%)}}
 .dante-arena .arena-ability,.dante-arena.has-external-ui .arena-ability{max-width:min(255px,calc(100% - 152px))}.dante-arena .arena-powerups{color:#eac68d;font:700 9px/1.45 monospace}.dante-arena .arena-banner{max-width:calc(100% - 22px);white-space:normal}
 @media(max-width:480px){.dante-arena .arena-map{width:90px;right:7px;top:7px;padding:4px}.dante-arena .arena-map strong,.dante-arena .arena-map small{font-size:7px}.dante-arena button.arena-bait{font-size:9px}.dante-arena .arena-ability,.dante-arena.has-external-ui .arena-ability{left:7px;top:7px;max-width:calc(100% - 110px);padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){.dante-arena .arena-tool.is-acting{animation:none}.dante-arena .arena-banner,.dante-arena .arena-target-hint{transition:none}}
@@ -87,6 +92,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   let worldAtlas = null;
   let scenery = [];
   let theme=arenaTheme(1,mode),lampLights=0,landmarks=[],visited=new Set(),radarUntil=0,lures=[],bait=2,streak=0,bestStreak=0,lastSuccess=-Infinity,lastMap=-Infinity,lastHud='';
+  let walkChallenge=createWalkChallenge(),lastWalkHud='',expandedMap=false;
   let disposed = false;
   let paused = false;
   let started = false;
@@ -149,8 +155,8 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     <div class="arena-look" aria-hidden="true"></div>
     <div class="arena-reticle" aria-hidden="true"></div>
     <div class="arena-target-hint" aria-hidden="true"></div>
-    <div class="arena-ability" role="group" aria-label="Poder del personaje"><strong>${selectedProfile === 'dante' ? 'Dante · Doble salto' : shoot ? 'Ella · Fuerza ×2' : 'Ella · Más alcance'}</strong><span></span><div class="arena-powerups"></div></div>
-    <aside class="arena-map" aria-label="Minimapa"><strong></strong><canvas width="112" height="112" aria-hidden="true"></canvas><small></small><button class="arena-bait" type="button">Coca · 2</button></aside>
+    <div class="arena-ability" role="group" aria-label="Poder del personaje"><strong>${selectedProfile === 'dante' ? 'Dante · Doble salto' : shoot ? 'Ella · Fuerza ×2' : 'Ella · Más alcance'}</strong><span></span><div class="arena-powerups"></div><div class="arena-walk" aria-label="Paseo del barrio"></div></div>
+    <aside class="arena-map" aria-label="Minimapa"><strong></strong><canvas width="112" height="112" aria-hidden="true"></canvas><small></small><button class="arena-bait" type="button">Coca · 2</button><button class="arena-map-toggle" type="button" aria-expanded="false">Ampliar</button><div class="arena-map-legend" hidden>◆ Dorado: paseo<br>■ Rosa: visible<br>■ Celeste: radar<br>■ Rojo: Coca</div></aside>
     <canvas class="arena-tool" aria-hidden="true"></canvas>
     <div class="arena-mini"><button class="arena-icon arena-sound" type="button" aria-label="Silenciar sonidos" title="Sonidos">♫</button><button class="arena-icon arena-pause" type="button" aria-label="Pausar" title="Pausar">Ⅱ</button></div>
     <div class="arena-stick" role="group" aria-label="Joystick para caminar"><div class="arena-stick-knob"></div></div>
@@ -215,7 +221,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
 
   function getState() {
-    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode,maxJumps,damage,grabRange:grabRange*(powered('reach')?1.36:1),district:theme.name,bait,radar:Math.max(0,radarUntil-time),streak,bestStreak };
+    return { mode: shoot ? 'shoot' : 'grab', profile: selectedProfile, level, pointsInLevel, target: getLevelConfig(level).target, total, ammo, mapSize, started, paused: paused || !started, renderMode,maxJumps,damage,grabRange:grabRange*(powered('reach')?1.36:1),district:theme.name,bait,radar:Math.max(0,radarUntil-time),streak,bestStreak,paseo:walkChallengeProgress(walkChallenge) };
   }
 
   function emit() {
@@ -245,12 +251,16 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     if(streak>1&&time-lastSuccess<=11)details.push('Racha ×'+streak);
     else if(bestStreak>1)details.push('Mejor ×'+bestStreak);
     const next=details.join(' · ');if(next!==lastHud){lastHud=next;powerups.textContent=next;}
+    const stroll=walkChallengeProgress(walkChallenge);
+    const walkText=stroll.complete?'Paseo completado ♡':'Paseo · '+stroll.cells+'/'+stroll.goal+' zonas · '+stroll.places+'/'+stroll.landmarkGoal+' lugares · '+stroll.drinks+'/'+stroll.drinkGoal+' bebidas';
+    if(walkText!==lastWalkHud){lastWalkHud=walkText;$('.arena-walk').textContent=walkText;}
     baitButton.disabled=!started||paused||transition>0||!bait||lures.length>=2;
     baitButton.textContent='Coca '+bait+(touch?'':' · Q');
   }
 
   function powered(key){return (player.boosts[key]||0)>time;}
   function npcVisible(npc){
+    if(npc.sprite?.visible===false||Math.hypot(npc.x-player.x,npc.z-player.z)>scene.fog.near+(scene.fog.far-scene.fog.near)*.78)return false;
     // A target must actually lie inside the camera frustum and be unobstructed.
     for(const y of [.65,1.25,1.9]){
       const point=new THREE.Vector3(npc.x,y,npc.z),p=point.clone().project(camera);
@@ -259,7 +269,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
   }
   function drawMap(force=false){
     if(!mapCtx||(!force&&time-lastMap<.16))return;lastMap=time;
-    const g=mapCtx,n=112,margin=7,span=n-margin*2,half=worldSide/2,scale=span/worldSide,cell=span/mapSize;
+    const g=mapCtx,n=mapCanvas.width,margin=7,span=n-margin*2,half=worldSide/2,scale=span/worldSide,cell=span/mapSize;
     const project=(x,z)=>[margin+(x+half)*scale,margin+(z+half)*scale];
     const sector=(x,z)=>clamp(Math.floor((z+half)/CELL),0,mapSize-1)*mapSize+clamp(Math.floor((x+half)/CELL),0,mapSize-1);
     const col=clamp(Math.floor((player.x+half)/CELL),0,mapSize-1),row=clamp(Math.floor((player.z+half)/CELL),0,mapSize-1);
@@ -268,17 +278,35 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     for(let y=0;y<mapSize;y++)for(let x=0;x<mapSize;x++){g.fillStyle=visited.has(y*mapSize+x)?theme.grass:'#273340';g.fillRect(margin+x*cell+1,margin+y*cell+1,Math.max(1,cell-2),Math.max(1,cell-2));}
     for(const o of obstacles)if(o.top>.45&&visited.has(sector(o.x,o.z))){const [x,y]=project(o.x-o.hw,o.z-o.hd);g.fillStyle=theme.stone;g.fillRect(x,y,Math.max(1,o.hw*2*scale),Math.max(1,o.hd*2*scale));}
     const mark=(x,z,c,size=3)=>{const [px,py]=project(x,z);g.fillStyle=c;g.fillRect(px-size/2,py-size/2,size,size);};
-    for(const l of landmarks)if(visited.has(sector(l.x,l.z)))mark(l.x,l.z,theme.accent,4);
+    for(const l of landmarks){const [px,py]=project(l.x,l.z);g.fillStyle=walkChallenge.places.has(l.id)?'#a8d9a5':theme.accent;g.beginPath();g.moveTo(px,py-3);g.lineTo(px+3,py);g.lineTo(px,py+3);g.lineTo(px-3,py);g.closePath();g.fill();}
     for(const p of pickups)if(visited.has(sector(p.x,p.z)))mark(p.x,p.z,p.type==='radar'?'#7ce6e4':PICKUP_RULES[p.type]?.color||'#ecca85',3);
     for(const l of lures)mark(l.x,l.z,'#ec746e',4);
     for(const npc of npcs){
-      if(npcVisible(npc))mark(npc.x,npc.z,'#fa99b8',4);
-      else if(time<radarUntil&&Math.hypot(npc.x-player.x,npc.z-player.z)<24)mark(npc.x,npc.z,'#7ce6e4',4);
+      const kind=markerKind(npcVisible(npc),time<radarUntil,Math.hypot(npc.x-player.x,npc.z-player.z));if(kind)mark(npc.x,npc.z,kind==='visible'?'#fa99b8':'#7ce6e4',4);
     }
     const [x,y]=project(player.x,player.z);g.save();g.translate(x,y);g.rotate(-player.yaw);g.fillStyle='#fff4da';g.beginPath();g.moveTo(0,-5);g.lineTo(3,3);g.lineTo(-3,3);g.closePath();g.fill();g.restore();
     if(time<radarUntil){g.strokeStyle='#7ce6e488';g.beginPath();g.arc(x,y,Math.max(2,24*scale*((time%1.4)/1.4)),0,Math.PI*2);g.stroke();}
     g.strokeStyle='#9b8da6';g.strokeRect(margin-.5,margin-.5,span+1,span+1);g.font='6px monospace';g.textAlign='center';g.fillStyle='#f3d9bf';g.fillText('N',n/2,6);
     mapTitle.textContent=theme.short;mapStatus.textContent=directionLabel(player.yaw)+' · '+(time<radarUntil?'RADAR':visited.size+'/'+mapSize*mapSize);
+  }
+  function toggleMap(){
+    if(disposed)return;expandedMap=!expandedMap;
+    $('.arena-map').classList.toggle('is-expanded',expandedMap);
+    $('.arena-map-toggle').textContent=expandedMap?'Reducir':'Ampliar';
+    $('.arena-map-toggle').setAttribute('aria-expanded',String(expandedMap));
+    $('.arena-map-legend').hidden=!expandedMap;
+    mapCanvas.width=mapCanvas.height=expandedMap?224:112;drawMap(true);
+  }
+  function rewardWalk(){
+    showPower('¡Paseo completado! ♡',2.8);toast('Paseo del barrio completado · regalo sorpresa',true);sound('pickup');
+    spawnPickup(shoot?'star':'heart',true);emit();
+  }
+  function updateWalk(){
+    if(walkChallenge.complete)return;
+    const half=worldSide/2,col=clamp(Math.floor((player.x+half)/CELL),0,mapSize-1),row=clamp(Math.floor((player.z+half)/CELL),0,mapSize-1);
+    const arrived=landmarks.filter(l=>Math.hypot(l.x-player.x,l.z-player.z)<1.7);
+    for(const l of arrived)if(!walkChallenge.places.has(l.id)){if(l.marker)l.marker.visible=false;if(l.ring)l.ring.visible=false;toast('Descubriste: '+l.name,true);sound('pickup');}
+    if(visitWalkChallenge(walkChallenge,row*mapSize+col,arrived.map(l=>l.id)))rewardWalk();
   }
   function placeCoca(){
     if(!started||paused||transition>0||!bait||lures.length>=2)return;
@@ -286,12 +314,14 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     const x=player.x-Math.sin(player.yaw)*1.5,z=player.z-Math.cos(player.yaw)*1.5;
     if(isBlocked(x,z,.45)){toast('Necesitás un lugar libre.');return;}
     const group=new THREE.Group();group.position.set(x,0,z);world.add(group);
-    mesh('cylinder',0,.31,0,.35,.62,.35,'#bc5369',group);mesh('cylinder',0,.64,0,.33,.06,.33,'#fff0d7',group);mesh('box',0,.32,.18,.25,.21,.02,'#fff0d7',group);
+    const data=asset('bebidas','coca_original');let sprite=null;
+    if(data){sprite=new THREE.Sprite(spriteMaterial(data));setSpriteFrame(sprite,data,{height:.75});group.add(sprite);}
+    else{mesh('cylinder',0,.31,0,.35,.62,.35,'#bc5369',group);mesh('cylinder',0,.64,0,.33,.06,.33,'#fff0d7',group);mesh('box',0,.32,.18,.25,.21,.02,'#fff0d7',group);}
     const circle=mesh('circle',0,.035,0,2.3,2.3,1,'#ef9da8',group,.18,true);circle.rotation.x=-Math.PI/2;
-    lures.push({x,z,group,until:time+14});bait--;sound('pickup');toast('Coca de señuelo colocada ♡',true);emit();drawMap(true);
+    lures.push({x,z,group,sprite,until:time+14});bait--;sound('pickup');toast('Coca de señuelo colocada ♡',true);emit();drawMap(true);
   }
   function updateLures(){
-    for(let i=lures.length-1;i>=0;i--)if(lures[i].until<=time){world.remove(lures[i].group);lures.splice(i,1);}
+    for(let i=lures.length-1;i>=0;i--)if(lures[i].until<=time){world.remove(lures[i].group);lures[i].sprite?.material.dispose();lures.splice(i,1);}
   }
   function showPower(message, seconds = 1.35) {
     powerFeedbackText = message;
@@ -455,6 +485,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     scenery = [];
     for (const npc of npcs) npc.sprite.material.dispose();
     for (const pickup of pickups) pickup.sprite?.material.dispose();
+    for(const lure of lures)lure.sprite?.material.dispose();
     for (const effect of effects) if (effect.sprite) effect.object.material.dispose();
     npcs = [];
     pickups = [];
@@ -496,7 +527,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
 
     const {landmark,sectors}=plan;
     // A welcoming landmark gives the first clearing a recognizable silhouette.
-    addProp('arch',0,half-7,4.6);landmarks.push({x:0,z:half-7});
+    addProp('arch',0,half-7,4.6);landmarks.push({x:0,z:half-7,name:'Entrada de los faroles'});
     addProp('lamp', -2.3, half - 3.9, 3.5); lampGlow(-2.3, half - 3.9);
     addProp('flowers', 2.3, half - 3.7, .95);
     for (let row = 0; row < mapSize; row++) for (let col = 0; col < mapSize; col++) {
@@ -537,17 +568,17 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       } else if(kind===5){
         const roof=addLookout(x,z,Math.floor(Math.random()*4),sector===landmark?6:4+Math.floor(Math.random()*3));
         if(sector%2===0)addProp('cafe',roof.x,roof.z,2.4,roof.top+.035);
-        if(sector===landmark)landmarks.push({x,z});
+        if(sector===landmark)landmarks.push({x,z,name:'Mirador de la luna'});
       } else if(kind===6){
         addObstacle(x,z,3.5,3.5,.32,theme.stone,'platform');mesh('box',x,.34,z,3.1,.04,3.1,theme.water);
         for(const [dx,dz,w,d]of [[0,-1.64,3.45,.20],[0,1.64,3.45,.20],[-1.64,0,.20,3.45],[1.64,0,.20,3.45]])mesh('box',x+dx,.42,z+dz,w,.17,d,theme.curb);
         addObstacle(x,z,.68,.68,.95,theme.stone,'platform');mesh('box',x,1.03,z,1,.13,1,theme.curb);mesh('diamond',x,1.27,z,.27,.42,.27,theme.water,world,1,true);
-        if(landmarks.length<6)landmarks.push({x,z});
+        if(!landmarks.some(l=>l.name==='Fuente de los deseos'))landmarks.push({x,z,name:'Fuente de los deseos'});
       } else if(kind===7){
         const stall=addObstacle(x,z,2.8,1.8,1.5,theme.stone,'box');if(addProp('cafe',x,z,2.65))stall.object.visible=false;
         else{mesh('box',x,1.8,z,3,.45,2.05,theme.accent);mesh('box',x,.85,z+.91,1.6,.55,.04,theme.lamp,world,1,true);}
         const step=addObstacle(x,z+1.45,1.45,.70,.46,theme.curb,'platform');mesh('box',step.x,.49,step.z,1.48,.05,.74,theme.accent);
-        if(landmarks.length<6)landmarks.push({x,z});
+        if(!landmarks.some(l=>l.name==='Café del barrio'))landmarks.push({x,z,name:'Café del barrio'});
       } else {
         mesh('box',x,.027,z,4.25,.045,4.25,theme.path);mesh('box',x,.056,z,3.6,.025,3.6,theme.grass);
         const seat=addObstacle(x-1.15,z+.75,1.5,.65,.55,theme.stone,'platform');if(addProp('bench',seat.x,seat.z,.9))seat.object.visible=false;
@@ -578,6 +609,14 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     for (let i = 0; i < count; i++) spawnNpc(i === 0);
     if (shoot) for (let i = 0; i < 5; i++) spawnPickup('ammo');
     for (let i = 0; i < 2; i++) for (const drink of ['coca_original', 'coca_zero', 'nix_pomelo']) spawnPickup(drink);
+    landmarks=landmarks.map((l,id)=>{
+      const candidates=[[l.x,l.z],[l.x-CELL/2,l.z],[l.x+CELL/2,l.z],[l.x,l.z-CELL/2],[l.x,l.z+CELL/2]].filter(([x,z])=>!isBlocked(x,z,.7));
+      const p=candidates.length?{x:candidates[0][0],z:candidates[0][1]}:findFreePoint({near:l});
+      const marker=mesh('diamond',p.x,.65,p.z,.3,.48,.3,theme.accent,world,1,true);
+      const ring=mesh('circle',p.x,.041,p.z,1.35,1.35,1,theme.accent,world,.22,true);ring.rotation.x=-Math.PI/2;
+      return {...l,...p,id,marker,ring};
+    });
+    walkChallenge=createWalkChallenge(level,landmarks);lastWalkHud='';
     spawnPickup('radar',true);spawnPickup(shoot?'star':'heart');
     nextDrinkSpawn=time+8;
     spawnCooldown = 0.4;
@@ -789,7 +828,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       }
       if(npc.state==='investigate'){
         if(seesPlayer||!lures.includes(npc.baitTarget)||time>npc.stateUntil){npc.state='idle';npc.path=[];npc.stateUntil=time+.4;}
-        else if(!npc.path.length){npc.state='drinking';npc.drinking=true;npc.stateUntil=time+3;npc.facing=Math.atan2(npc.baitTarget.x-npc.x,npc.baitTarget.z-npc.z);sound('sip',.35,npc);}
+        else if(!npc.path.length){if(arrivedAtLure(npc,npc.baitTarget)){npc.state='drinking';npc.drinking=true;npc.stateUntil=time+3;npc.facing=Math.atan2(npc.baitTarget.x-npc.x,npc.baitTarget.z-npc.z);sound('sip',.35,npc);}else{npc.state='idle';npc.stateUntil=time+.8;npc.baitTarget=null;}}
       }else if(npc.state==='drinking'&&time>npc.stateUntil){npc.state='idle';npc.stateUntil=time+1.5;npc.baitCheckAt=time+4;npc.drinking=false;npc.baitTarget=null;}
       if ((npc.state === 'idle' || npc.state === 'hidden') && seesPlayer) {
         npc.state = 'alert';
@@ -912,6 +951,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       if (pickup.type === 'ammo') { ammo = Math.min(99, ammo + 14); toast('+14 municiones', true); emit(); }
       else if(pickup.type==='radar'){radarUntil=time+12;showPower('Radar de Dantes · 12s',2);toast('Radar activo: puntos celestes cercanos.',true);}
       else{const rule=applyPickup(player.boosts,pickup.type,time);if(pickup.type==='coca_original'||pickup.type==='coca_zero')bait=Math.min(4,bait+1);if(rule){showPower(rule.name+' · '+rule.label+' '+rule.seconds+'s',2);toast(rule.name+' ♡ '+rule.label,true);}}
+      if(collectWalkDrink(walkChallenge,pickup.type))rewardWalk();
       sound(pickup.type === 'ammo' ? 'ammo' : 'pickup');
       burst(pickup.x, 0.7, pickup.z, '#f7d9e8', 6);
     }
@@ -1306,7 +1346,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
         for (let i = 0; i < steps; i++) updatePlayer(dt / steps);
         updateCamera(dt);
         updateLures();updateNpcs(dt);
-        updatePickups(dt);drawMap();
+        updatePickups(dt);updateWalk();drawMap();
         updateEffects(dt);
         spawnCooldown -= dt;
         if (spawnCooldown <= 0 && npcs.length < desiredNpcCount()) { spawnNpc(); spawnCooldown = 0.75; }
@@ -1331,7 +1371,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
     raf = requestAnimationFrame(frame);
   }
 
-  listen(startButton,'click',startPlaying);listen(baitButton,'click',placeCoca);
+  listen(startButton,'click',startPlaying);listen(baitButton,'click',placeCoca);listen($('.arena-map-toggle'),'click',toggleMap);
   listen($('.arena-pause'), 'click', pause);
   function setMuted(value) {
     muted = Boolean(value);
@@ -1396,6 +1436,7 @@ export async function createArenaGame(container, { mode = 'grab', profile = 'dan
       if (event.code === 'Space' && !event.repeat) jump();
     }
     if (event.code === 'Escape' && !externalUI) pause();
+    if(event.code==='KeyM'&&!event.repeat){event.preventDefault();toggleMap();}
     if(event.code==='KeyQ'&&!event.repeat){event.preventDefault();placeCoca();}
     if(event.code==='KeyE'&&!event.repeat){event.preventDefault();act();}
   });
